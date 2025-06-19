@@ -57,6 +57,18 @@ Le bot permet d’interroger un service Matomo et d’afficher les statistiques 
   docker compose up -d
    ```
 
+### Linter
+```bash
+uvx ruff check .
+```
+
+```bash
+uvx ruff check . --fix
+```
+
+```bash
+uvx ruff format
+```
 ---
 
 ## Fonctionnalités à venir
