@@ -1,0 +1,13 @@
+services:
+  bot:
+    platform: linux/amd64
+    env_file:
+      - .env
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./src:/app/src
+    restart: always
