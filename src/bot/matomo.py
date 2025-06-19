@@ -38,9 +38,20 @@ class MatomoClient:
     async def get_stats(
         self, session: aiohttp.ClientSession, date: str = "today"
     ) -> dict:
-        """Récupère les statistiques Matomo pour une date donnée"""
+        """Récupère les statistiques Matomo pour une date ou une période donnée"""
         if not self.is_configured():
             logger.error("Client Matomo non configuré")
+            return {}
+
+        # Détection de la période
+        if date in ("today", "yesterday") or self._is_valid_date(date):
+            period = "day"
+            date_param = date
+        elif date in ("week", "month"):
+            period = date
+            date_param = "today"
+        else:
+            logger.error(f"Période/date non reconnue : {date}")
             return {}
 
         try:
@@ -49,17 +60,20 @@ class MatomoClient:
                 "module": "API",
                 "method": "VisitsSummary.get",
                 "idSite": self.site_id,
-                "period": "day",
-                "date": date,
+                "period": period,
+                "date": date_param,
                 "format": "json",
             }
 
-            logger.info(f"Appel API Matomo: {api_url} avec date={date}")
+            logger.info(
+                f"Appel API Matomo: {api_url} avec period={period}, date={date_param}"
+            )
 
             async with session.get(api_url, params=params) as response:
                 if response.status == 200:
                     data = await response.json()
-                    # Ajout : gestion des erreurs Matomo
+                    logger.info(data)
+                    # Gestion des erreurs Matomo
                     if isinstance(data, dict) and data.get("result") == "error":
                         logger.error(f"Erreur API Matomo: {data.get('message')}")
                         return {}
@@ -421,3 +435,54 @@ class MatomoClient:
             data = await response.json()
             logger.info(f"Structure des données Matomo (semaine): {data}")
             return data
+
+    def _is_valid_date(self, date_str: str) -> bool:
+        """Vérifie si la chaîne est une date au format YYYY-MM-DD"""
+        try:
+            datetime.strptime(date_str, "%Y-%m-%d")
+            return True
+        except Exception:
+            return False
+
+    def format_stats_period_table(self, data: dict, period: str) -> str:
+        """
+        Affiche les données brutes Matomo pour une période (week, month)
+        sous forme de tableau Markdown.
+        """
+        if not data or not isinstance(data, dict):
+            return "❌ Aucune donnée disponible pour cette période."
+
+        # Cas 1 : dictionnaire de dictionnaires (plusieurs dates)
+        if all(isinstance(v, dict) for v in data.values()):
+            columns = list(next(iter(data.values())).keys())
+            table = "| Date | " + " | ".join(columns) + " |\n"
+            table += "|------" + "|".join(["------" for _ in columns]) + "|\n"
+            for date_key, values in data.items():
+                row = [str(values.get(col, "")) for col in columns]
+                table += f"| {date_key} | " + " | ".join(row) + " |\n"
+            return table
+
+        # Cas 2 : dictionnaire plat (une seule période)
+        columns = list(data.keys())
+        table = "| " + " | ".join(columns) + " |\n"
+        table += "|" + "|".join(["------" for _ in columns]) + "|\n"
+        row = [str(data.get(col, "")) for col in columns]
+        table += "| " + " | ".join(row) + " |\n"
+        return table
+
+    def format_period_stats_message(
+        self, data: dict, period: str, site_name: str = None, site_url: str = None
+    ) -> str:
+        """
+        Formate les statistiques Matomo pour une période (week, month)
+        comme pour une journée.
+        """
+        if not data:
+            return "❌ Aucune donnée disponible pour cette période."
+
+        # Si data est un dict de jours, on agrège
+        if isinstance(data, dict) and all(isinstance(v, dict) for v in data.values()):
+            data = self._aggregate_period_stats(data)
+
+        # Utilise le même affichage que pour une journée
+        return self.format_stats_message(data, period, site_name, site_url)

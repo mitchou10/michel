@@ -113,8 +113,11 @@ class MattermostBot:
                         try:
                             args = message.split()
                             site_id = args[1]
-                            # Force la période à "today" pour /matomo <id>
                             period = "today"
+                            if len(args) > 2 and args[2] in ("week", "month"):
+                                period = args[2]
+
+                            logger.info(f"Période demandée : {period}")
 
                             matomo_tmp = MatomoClient(
                                 matomo_url=self.matomo_client.matomo_url,
@@ -126,11 +129,20 @@ class MattermostBot:
                             )
                             site_name = site_info.get("name")
                             site_url = site_info.get("main_url")
-                            response_text = (
-                                await matomo_tmp.format_stats_message_enriched(
-                                    self.session, period, site_name, site_url
+
+                            if period in ("week", "month"):
+                                logger.info(
+                                    f"Données brutes Matomo pour {period}: {data}"
                                 )
-                            )
+                                response_text = matomo_tmp.format_period_stats_message(
+                                    data, period, site_name, site_url
+                                )
+                            else:
+                                response_text = (
+                                    await matomo_tmp.format_stats_message_enriched(
+                                        self.session, period, site_name, site_url
+                                    )
+                                )
                         except Exception as e:
                             logger.error(
                                 "Erreur lors de la récupération des stats pour le site "
