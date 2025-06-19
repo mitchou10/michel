@@ -236,11 +236,15 @@ class MatomoClient:
         else:
             pages_md = "Aucune"
 
-        # Tableau Markdown pour les appareils
+        # Tableau Markdown pour les appareils (on filtre ceux à 0)
         if devices:
-            devices_md = "| Appareil | Visites |\n|----------|---------|\n"
-            for k, v in devices.items():
-                devices_md += f"| {k} | {v} |\n"
+            filtered_devices = {k: v for k, v in devices.items() if v != 0}
+            if filtered_devices:
+                devices_md = "| Appareil | Visites |\n|----------|---------|\n"
+                for k, v in filtered_devices.items():
+                    devices_md += f"| {k} | {v} |\n"
+            else:
+                devices_md = "Aucune donnée"
         else:
             devices_md = "Aucune donnée"
 
