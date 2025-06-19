@@ -207,7 +207,7 @@ class MatomoClient:
         self, session, date: str, site_name: str = None, site_url: str = None
     ) -> str:
         """
-        Formate les statistiques Matomo enrichies pour l'affichage en tableau Markdown
+        Formate les statistiques Matomo enrichies pour l'affichage en tableaux Markdown
         """
         data = await self.get_stats(session, date)
         if not data:
@@ -228,36 +228,47 @@ class MatomoClient:
         devices = await self.get_device_types(session, date)
         countries = await self.get_top_countries(session, date)
 
-        # Formatage des enrichissements
-        pages_str = (
-            " · ".join(
-                [f"{p.get('label')} ({p.get('nb_hits', 0)} vues)" for p in top_pages]
-            )
-            or "Aucune"
-        )
-        devices_str = (
-            ", ".join([f"{k}: {v}" for k, v in devices.items()]) or "Aucune donnée"
-        )
-        countries_str = (
-            ", ".join([f"{c.get('label')}: {c.get('nb_visits', 0)}" for c in countries])
-            or "Aucune donnée"
-        )
+        # Tableau Markdown pour les pages populaires
+        if top_pages:
+            pages_md = "| Page | Vues |\n|------|------|\n"
+            for p in top_pages:
+                pages_md += f"| {p.get('label', '-')} | {p.get('nb_hits', 0)} |\n"
+        else:
+            pages_md = "Aucune"
 
-        message = f"""📊 **Statistiques Matomo - {date_display}**
+        # Tableau Markdown pour les appareils
+        if devices:
+            devices_md = "| Appareil | Visites |\n|----------|---------|\n"
+            for k, v in devices.items():
+                devices_md += f"| {k} | {v} |\n"
+        else:
+            devices_md = "Aucune donnée"
 
-| Élément                | Valeur                       |
-|------------------------|------------------------------|
-| 🏷️ **Site**            | {site_name}                  |
-| 🔗 **URL**             | {site_url}                   |
-| 🔹 **Visites**         | {visits:,}                   |
-| 👥 **Visiteurs uniques** | {unique_visitors:,}         |
-| 📄 **Pages vues**      | {page_views:,}               |
-| ⏱️ **Temps moyen**     | {avg_time_formatted}         |
-| 📈 **Taux de rebond**  | {bounce_rate}                |
-| 🔝 **Pages populaires**| {pages_str}                  |
-| 📱 **Appareils**       | {devices_str}                |
-| 🌍 **Pays principaux** | {countries_str}              |
-"""
+        # Tableau Markdown pour les pays
+        if countries:
+            countries_md = "| Pays | Visites |\n|------|---------|\n"
+            for c in countries:
+                countries_md += f"| {c.get('label', '-')} | {c.get('nb_visits', 0)} |\n"
+        else:
+            countries_md = "Aucune donnée"
+
+        message = (
+            f"📊 **Statistiques Matomo - {date_display}**\n"
+            f"🏷️ **Site :** {site_name}\n"
+            f"🔗 **URL :** {site_url}\n\n"
+            f"**Général**\n\n"
+            f"- 🔹 **Visites :** {visits:,}\n"
+            f"- 👥 **Visiteurs uniques :** {unique_visitors:,}\n"
+            f"- 📄 **Pages vues :** {page_views:,}\n"
+            f"- ⏱️ **Temps moyen :** {avg_time_formatted}\n"
+            f"- 📈 **Taux de rebond :** {bounce_rate}\n\n"
+            f"**Pages populaires**\n\n"
+            f"{pages_md}\n"
+            f"\n**Appareils**\n\n"
+            f"{devices_md}\n"
+            f"\n**Pays principaux**\n\n"
+            f"{countries_md}\n"
+        )
         return message
 
     def format_sites_message(self, sites: list) -> str:
