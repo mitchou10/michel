@@ -120,9 +120,13 @@ class MattermostBot:
             if len(args) >= 3:
                 table_id = args[2]
                 limit = int(args[3]) if len(args) > 3 and args[3].isdigit() else 10
-                await self.grist_handler.handle_records(self, channel_id, table_id, limit)
+                await self.grist_handler.handle_records(
+                    self, channel_id, table_id, limit
+                )
             else:
-                await self.send_message(channel_id, "❌ Usage: `/grist records <table_id> [limit]`")
+                await self.send_message(
+                    channel_id, "❌ Usage: `/grist records <table_id> [limit]`"
+                )
             return
         # Matomo commands
         if message.strip() == "/matomo":

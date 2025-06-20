@@ -66,7 +66,8 @@ class GristClient:
         """Récupère les enregistrements d'une table"""
         url = f"{self.base_url}/api/docs/{self.doc_id}/tables/{table_id}/records"
 
-        params = {}
+        params = {"sort": "-id"}
+
         if limit:
             params["limit"] = limit
 
@@ -115,9 +116,14 @@ class GristClient:
         rows = ""
         for record in records[:10]:
             fields = record.get("fields", {})
-            row = "| " + " | ".join(
-                str(clean(record.get(col[0], fields.get(col[0], "")))) for col in columns
-            ) + " |\n"
+            row = (
+                "| "
+                + " | ".join(
+                    str(clean(record.get(col[0], fields.get(col[0], ""))))
+                    for col in columns
+                )
+                + " |\n"
+            )
             rows += row
 
         message = f"📊 **Enregistrements de la table `{table_id}`:**\n\n"
