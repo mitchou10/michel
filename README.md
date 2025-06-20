@@ -69,6 +69,10 @@ uvx ruff check . --fix
 ```bash
 uvx ruff format
 ```
+
+```bash
+uvx ruff check . --fix && uvx ruff format
+```
 ---
 
 ## Fonctionnalités à venir
