@@ -5,7 +5,9 @@ from typing import Optional
 
 import aiohttp
 
-from .matomo import MatomoClient
+from ..matomo import MatomoClient
+from ..grist.client import GristClient
+from .grist_handler import GristHandler
 
 logger = logging.getLogger(__name__)
 
@@ -28,11 +30,17 @@ class MattermostBot:
             self.matomo_client = None
             logger.warning(f"Impossible d'initialiser le client Matomo: {e}")
 
+        try:
+            grist_client = GristClient.from_env()
+            self.grist_handler = GristHandler(grist_client)
+            logger.info("Client Grist initialisé avec succès")
+        except ValueError as e:
+            self.grist_handler = GristHandler(None)
+            logger.warning(f"Impossible d'initialiser le client Grist: {e}")
+
     async def start(self):
         self.session = aiohttp.ClientSession()
-
         await self._get_bot_info()
-        # await self.send_message("CHANNEL_ID", "🤖 Bot démarré !")
         await self._connect_websocket()
 
     async def send_message(self, channel_id: str, message: str) -> Optional[dict]:
@@ -98,65 +106,72 @@ class MattermostBot:
                 channel_id = post.get("channel_id")
 
                 logger.info(f"💬 Reçu: {message}")
+                await self._route_command(channel_id, message)
 
-                if message.strip() == "/matomo":
-                    if self.matomo_client:
-                        sites = await self.matomo_client.get_sites(self.session)
-                        response_text = self.matomo_client.format_sites_message(sites)
+    async def _route_command(self, channel_id: str, message: str):
+        """Route les commandes vers les handlers appropriés"""
+        # Grist commands
+        if message.strip() == "/grist":
+            await self.grist_handler.handle_help(self, channel_id)
+        elif message.strip() == '/grist tables':
+            await self.grist_handler.handle_tables(self, channel_id)
+            return
+        # Matomo commands
+        elif message.strip() == "/matomo":
+            if self.matomo_client:
+                sites = await self.matomo_client.get_sites(self.session)
+                response_text = self.matomo_client.format_sites_message(sites)
+            else:
+                response_text = "❌ Service Matomo non configuré."
+            await self.send_message(channel_id, response_text)
+            return
+        elif message.startswith("/matomo "):
+            if self.matomo_client:
+                try:
+                    args = message.split()
+                    site_id = args[1]
+                    period = "today"
+                    if len(args) > 2 and args[2] in ("week", "month"):
+                        period = args[2]
+
+                    logger.info(f"Période demandée : {period}")
+
+                    matomo_tmp = MatomoClient(
+                        matomo_url=self.matomo_client.matomo_url,
+                        site_id=site_id,
+                    )
+                    data = await matomo_tmp.get_stats(self.session, period)
+                    site_info = await matomo_tmp.get_current_site_info(
+                        self.session
+                    )
+                    site_name = site_info.get("name")
+                    site_url = site_info.get("main_url")
+
+                    if period in ("week", "month"):
+                        logger.info(
+                            f"Données brutes Matomo pour {period}: {data}"
+                        )
+                        response_text = matomo_tmp.format_period_stats_message(
+                            data, period, site_name, site_url
+                        )
                     else:
-                        response_text = "❌ Service Matomo non configuré."
-                    await self.send_message(channel_id, response_text)
-                    return
-
-                if message.startswith("/matomo "):
-                    if self.matomo_client:
-                        try:
-                            args = message.split()
-                            site_id = args[1]
-                            period = "today"
-                            if len(args) > 2 and args[2] in ("week", "month"):
-                                period = args[2]
-
-                            logger.info(f"Période demandée : {period}")
-
-                            matomo_tmp = MatomoClient(
-                                matomo_url=self.matomo_client.matomo_url,
-                                site_id=site_id,
+                        response_text = (
+                            await matomo_tmp.format_stats_message_enriched(
+                                self.session, period, site_name, site_url
                             )
-                            data = await matomo_tmp.get_stats(self.session, period)
-                            site_info = await matomo_tmp.get_current_site_info(
-                                self.session
-                            )
-                            site_name = site_info.get("name")
-                            site_url = site_info.get("main_url")
-
-                            if period in ("week", "month"):
-                                logger.info(
-                                    f"Données brutes Matomo pour {period}: {data}"
-                                )
-                                response_text = matomo_tmp.format_period_stats_message(
-                                    data, period, site_name, site_url
-                                )
-                            else:
-                                response_text = (
-                                    await matomo_tmp.format_stats_message_enriched(
-                                        self.session, period, site_name, site_url
-                                    )
-                                )
-                        except Exception as e:
-                            logger.error(
-                                "Erreur lors de la récupération des stats pour le site "
-                                f"{site_id}: {e}"
-                            )
-                            response_text = (
-                                "❌ Erreur lors de la récupération des stats"
-                            )
-                    else:
-                        response_text = "❌ Service Matomo non configuré."
-                    await self.send_message(channel_id, response_text)
-                    return
-                # (optionnel) Réponse automatique générique pour tout autre message
-                # await self.send_message(channel_id, f'Réponse auto: "{message}"')
+                        )
+                except Exception as e:
+                    logger.error(
+                        "Erreur lors de la récupération des stats pour le site "
+                        f"{site_id}: {e}"
+                    )
+                    response_text = (
+                        "❌ Erreur lors de la récupération des stats"
+                    )
+            else:
+                response_text = "❌ Service Matomo non configuré."
+            await self.send_message(channel_id, response_text)
+            return
 
     async def stop(self):
         self._running = False
