@@ -28,11 +28,11 @@ class GristClient:
 
         return cls(base_url, api_key, doc_id)
 
-    async def get_tables(self, session: aiohttp.ClientSession) -> List[Dict]:
+    async def get_tables(self) -> List[Dict]:
         url = f"{self.base_url}/api/docs/{self.doc_id}/tables"
 
         try:
-            async with session.get(url, headers=self.headers) as response:
+            async with aiohttp.ClientSession().get(url, headers=self.headers) as response:
                 if response.status == 200:
                     data = await response.json()
                     return data.get("tables", [])
@@ -61,7 +61,7 @@ class GristClient:
         return message
 
     async def get_records(
-        self, session: aiohttp.ClientSession, table_id: str, limit: Optional[int] = None
+        self, table_id: str, limit: Optional[int] = None
     ) -> List[Dict]:
         """Récupère les enregistrements d'une table"""
         url = f"{self.base_url}/api/docs/{self.doc_id}/tables/{table_id}/records"
@@ -72,7 +72,7 @@ class GristClient:
             params["limit"] = limit
 
         try:
-            async with session.get(
+            async with aiohttp.ClientSession().get(
                 url, headers=self.headers, params=params
             ) as response:
                 if response.status == 200:
