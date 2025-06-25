@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "aiohttp>=3.12.13",
+    "duckduckgo-search>=8.0.4",
     "fastapi>=0.115.13",
+    "langchain-community>=0.3.26",
     "matplotlib>=3.10.3",
     "python-dotenv>=1.1.0",
     "python-multipart>=0.0.20",
@@ -14,8 +16,15 @@ dependencies = [
 ]
 
 [dependency-groups]
+bot-mattermost = [
+    "mmpy-bot>=2.2.1",
+    "openai>=1.91.0",
+]
 lint = [
     "ruff>=0.12.0",
+]
+test = [
+    "pytest>=8.4.1",
 ]
 
 [tool.ruff]
