@@ -5,6 +5,7 @@ from mmpy_bot import listen_to
 from mmpy_bot.scheduler import schedule
 from src.tools import search
 from src.tools.date import datetime_tool
+from src.tools.wiki import wikipedia_tool
 from langchain.chat_models.openai import ChatOpenAI
 from langchain.agents import initialize_agent
 
@@ -20,8 +21,9 @@ OPENAI_MODEL = os.environ['OPENAI_MODEL']
 
 client = openai.OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE)
 llm = ChatOpenAI(temperature=0, api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE, model=OPENAI_MODEL)
+
 agent = initialize_agent(
-    tools=[datetime_tool],
+    tools=[datetime_tool, wikipedia_tool],
     llm=llm,
     agent="zero-shot-react-description",
     verbose=True
@@ -35,7 +37,7 @@ system_prompt = """Tu es Sacados, un agent français au service du MI (Ministèr
 * Si l'utilisateur écrit "/kevin" ou "/resumer", tu dis que c’est en cours de développement.
 * Si c’est une commande inconnue, tu dis qu’elle n’est pas encore dispo et peut être suggérée.
 * Sinon, tu ne réponds pas.
-* Tu termines toujours par mentionner tes sources si besoin
+* Tu termines toujours par mentionner tes sources.
 """
 # TODO: use langgraph instead of langchain 
 

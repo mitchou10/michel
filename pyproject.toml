@@ -19,6 +19,7 @@ dependencies = [
 bot-mattermost = [
     "mmpy-bot>=2.2.1",
     "openai>=1.91.0",
+    "wikipedia>=1.4.0",
 ]
 lint = [
     "ruff>=0.12.0",
