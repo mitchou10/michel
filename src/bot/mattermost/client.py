@@ -4,6 +4,7 @@ import logging
 from typing import Optional
 
 import aiohttp
+import asyncio
 
 from ..grist.client import GristClient
 from ..matomo import MatomoClient
@@ -22,6 +23,7 @@ class MattermostBot:
         self.bot_user_id = None
         self._running = False
         self.command_id = None
+        self._listen_task = None
 
         try:
             self.matomo_client = MatomoClient.from_env()
@@ -41,7 +43,33 @@ class MattermostBot:
     async def start(self):
         self.session = aiohttp.ClientSession()
         await self._get_bot_info()
-        await self._connect_websocket()
+        await self._setup_websocket()
+
+        self._listen_task = asyncio.create_task(self._listen_websocket())
+
+    async def _setup_websocket(self):
+        ws_url = self.url.replace("http", "ws") + "/api/v4/websocket"
+        self.websocket = await self.session.ws_connect(
+            ws_url, headers=self.headers, heartbeat=30
+        )
+        logger.info("🔗 WebSocket connecté")
+        self._running = True
+
+    async def _listen_websocket(self):
+        """Écoute les messages WebSocket en boucle"""
+        try:
+            async for msg in self.websocket:
+                if not self._running:
+                    break
+
+                if msg.type == aiohttp.WSMsgType.TEXT:
+                    data = json.loads(msg.data)
+                    await self._handle_websocket_message(data)
+                elif msg.type == aiohttp.WSMsgType.ERROR:
+                    logger.error(f"Erreur WebSocket: {self.websocket.exception()}")
+                    break
+        except Exception as e:
+            logger.error(f"Erreur dans l'écoute WebSocket: {e}")
 
     async def send_message(self, channel_id: str, message: str) -> Optional[dict]:
         payload = {"channel_id": channel_id, "message": message}
@@ -70,26 +98,26 @@ class MattermostBot:
                 )
                 return None
 
-    async def _connect_websocket(self):
-        ws_url = self.url.replace("http", "ws") + "/api/v4/websocket"
+    # async def _setup_websocket(self):
+    #     ws_url = self.url.replace("http", "ws") + "/api/v4/websocket"
 
-        self.websocket = await self.session.ws_connect(
-            ws_url, headers=self.headers, heartbeat=30
-        )
+    #     self.websocket = await self.session.ws_connect(
+    #         ws_url, headers=self.headers, heartbeat=30
+    #     )
 
-        logger.info("🔗 WebSocket connecté")
-        self._running = True
+    #     logger.info("🔗 WebSocket connecté")
+    #     self._running = True
 
-        async for msg in self.websocket:
-            if not self._running:
-                break
+    #     async for msg in self.websocket:
+    #         if not self._running:
+    #             break
 
-            if msg.type == aiohttp.WSMsgType.TEXT:
-                data = json.loads(msg.data)
-                await self._handle_websocket_message(data)
-            elif msg.type == aiohttp.WSMsgType.ERROR:
-                logger.error(f"Erreur WebSocket: {self.websocket.exception()}")
-                break
+    #         if msg.type == aiohttp.WSMsgType.TEXT:
+    #             data = json.loads(msg.data)
+    #             await self._handle_websocket_message(data)
+    #         elif msg.type == aiohttp.WSMsgType.ERROR:
+    #             logger.error(f"Erreur WebSocket: {self.websocket.exception()}")
+    #             break
 
     async def _handle_websocket_message(self, data: dict):
         if data.get("event") == "posted":
@@ -180,6 +208,14 @@ class MattermostBot:
     async def stop(self):
         self._running = False
 
+        # Arrêter la tâche d'écoute
+        if self._listen_task and not self._listen_task.done():
+            self._listen_task.cancel()
+            try:
+                await self._listen_task
+            except asyncio.CancelledError:
+                logger.info("Tâche d'écoute WebSocket annulée")
+
         if self.websocket:
             await self.websocket.close()
 
@@ -188,17 +224,3 @@ class MattermostBot:
 
         logger.info("Bot arrêté")
 
-    async def send_image(
-        self, channel_id: str, image_buf: io.BytesIO, filename="stats.png"
-    ):
-        files = {"files": (filename, image_buf, "image/png")}
-        data = {"channel_id": channel_id}
-        async with self.session.post(
-            f"{self.url}/api/v4/files", data=data, headers=self.headers, files=files
-        ) as response:
-            if response.status == 201:
-                file_info = await response.json()
-                file_id = file_info["file_infos"][0]["id"]
-                await self.send_message(
-                    channel_id, f"![stats](/api/v4/files/{file_id})"
-                )
