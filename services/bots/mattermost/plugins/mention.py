@@ -1,8 +1,6 @@
 import os
 from mmpy_bot import Plugin, Message
 from mmpy_bot import listen_to
-from mmpy_bot.scheduler import schedule
-from src.tools import search
 from src.tools.date import datetime_tool
 from src.tools.wiki import wikipedia_tool
 from langchain.chat_models.openai import ChatOpenAI
@@ -47,26 +45,7 @@ class MentionBotPlugin(Plugin):
     def __init__(self):
         super().__init__()
         self.history = [] 
-        
-    def on_start(self):
-        # ID du canal où envoyer le message
-        channel_id = " 1dp5e6mpoinstcgjus8y9ws3so"
-        result = search.invoke('Latest llm')
-        prompt = f"Voici la recherche internet de la recherche 'Latest llm' {result} fait moi un résumer en mentionnant la source. "
-        
-        completion = client.chat.completions.create(
-            model=OPENAI_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                *[{"role": "user", "content": prompt}],
-            ],
-        )
-        message = str(completion.choices[0].message.content) 
-
-        schedule.every().day.at("09:00").do(
-            lambda: self.driver.create_post(channel_id=channel_id, message=message)
-        )
-    @listen_to(".*", allowed_channels=ALLOWED_CHANNELS,needs_mention=True)  
+    @listen_to(".*", allowed_channels=ALLOWED_CHANNELS,needs_mention=True, silence_fail_msg=True)  
     async def listen_everything(self, message: Message):
         """Réagit à tout message dans un canal spécifique."""
         user = message.sender_name
@@ -75,19 +54,31 @@ class MentionBotPlugin(Plugin):
 
         if len(self.history) > 50:
             self.history.pop(0)
-        # Génère la réponse
-        # completion = client.chat.completions.create(
-        #     model=OPENAI_MODEL,
-        #     messages=[
-        #         {"role": "system", "content": system_prompt},
-        #         *[{"role": "user", "content": f"{m['user']}: {m['text']}"} for m in self.history],
-        #     ],
-        # )
-        # res = str(completion.choices[0].message.content) 
-        res = agent.invoke(text)  
-        print(res)
+        res = await agent.ainvoke(text)  
+        
         return self.driver.create_post(
             channel_id=message.channel_id, 
             message=res.get('output'), 
             
         )
+        
+        
+class DirectChatPlugin(Plugin):
+    def __init__(self):
+        super().__init__()
+        self.history = [] 
+
+    @listen_to(".*", direct_only=True)
+    async def on_direct_message(self, message: Message):
+        """Réagit à tout message dans un canal spécifique."""
+        if message.user_id == self.driver.user_id:
+            return 
+        user = message.sender_name
+        text = message.text
+        self.history.append({"user": user, "text": text})
+
+        if len(self.history) > 50:
+            self.history.pop(0)
+        res = await agent.ainvoke(text)
+    
+        self.driver.create_post(message.channel_id, res.get('output'))
