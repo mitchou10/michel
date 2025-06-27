@@ -11,5 +11,5 @@ def get_current_datetime(*args, **kwargs) -> str:
 datetime_tool = Tool(
     name="get_current_datetime",
     func=get_current_datetime,
-    description="Utile pour obtenir la date et l'heure actuelles appelable seulement en utilisant le mot clés /date."
+    description="Utile pour obtenir la date et l'heure actuelles francçaise"
 )
