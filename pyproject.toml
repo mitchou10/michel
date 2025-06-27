@@ -17,6 +17,7 @@ dependencies = [
 
 [dependency-groups]
 bot-mattermost = [
+    "arxiv>=2.2.0",
     "mmpy-bot>=2.2.1",
     "openai>=1.91.0",
     "wikipedia>=1.4.0",
