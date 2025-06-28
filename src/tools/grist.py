@@ -59,5 +59,3 @@ class GristHandler:
             await bot.send_message(channel_id, response_text)
         except Exception as e:
             logger.error(f"Erreur lors de la récupération des enregistrements: {e}")
-
-

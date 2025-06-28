@@ -4,7 +4,9 @@ from langchain_openai.chat_models import ChatOpenAI
 from langchain.tools import Tool
 
 
-def react_agent_creator(llm: ChatOpenAI, tools: list[Tool], prompt: str) -> AgentExecutor   :
+def react_agent_creator(
+    llm: ChatOpenAI, tools: list[Tool], prompt: str
+) -> AgentExecutor:
     """
     Create a REACT agent with the given LLM and tools.
 
@@ -16,7 +18,7 @@ def react_agent_creator(llm: ChatOpenAI, tools: list[Tool], prompt: str) -> Agen
     Returns:
         AgentExecutor: An agent executor that can handle tasks using the provided tools.
     """
-    
+
     agent_executor = create_react_agent(
         model=llm,
         tools=tools,

@@ -32,7 +32,9 @@ class GristClient:
         url = f"{self.base_url}/api/docs/{self.doc_id}/tables"
 
         try:
-            async with aiohttp.ClientSession().get(url, headers=self.headers) as response:
+            async with aiohttp.ClientSession().get(
+                url, headers=self.headers
+            ) as response:
                 if response.status == 200:
                     data = await response.json()
                     return data.get("tables", [])

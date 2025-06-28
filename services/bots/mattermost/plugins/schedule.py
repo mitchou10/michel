@@ -3,18 +3,16 @@ from datetime import datetime
 from abc import ABC, abstractmethod
 from mmpy_bot import Plugin
 from mmpy_bot.scheduler import schedule
-import openai 
-from dotenv import load_dotenv
-load_dotenv()
+import openai
 
-OPENAI_API_KEY= os.environ['OPENAI_API_KEY']
-OPENAI_API_BASE = os.environ['OPENAI_API_BASE']
-MATTERMOST_TOKEN = os.environ['MATTERMOST_TOKEN']
-MATTERMOST_URL= os.environ['MATTERMOST_URL']
-OPENAI_MODEL = os.environ['OPENAI_MODEL']
+
+OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
+OPENAI_API_BASE = os.environ["OPENAI_API_BASE"]
+MATTERMOST_TOKEN = os.environ["MATTERMOST_TOKEN"]
+MATTERMOST_URL = os.environ["MATTERMOST_URL"]
+OPENAI_MODEL = os.environ["OPENAI_MODEL"]
 
 client = openai.OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE)
-
 
 
 system_prompt = """
@@ -50,61 +48,74 @@ Tu es **Michaton**, un agent discret et bienveillant, chargé de transmettre ave
 
 
 class BaseNewsLetterBotPlugin(Plugin, ABC):
-    def __init__(self, channel_id=None, schedule_at: str = "09:00", system_prompt : str=system_prompt):
+    def __init__(
+        self,
+        channel_id=None,
+        schedule_at: str = "09:00",
+        system_prompt: str = system_prompt,
+    ):
         super().__init__()
-        self.history = [] 
+        self.history = []
         self.channel_id = channel_id
         self.schedule_at = schedule_at
         self.system_prompt = system_prompt
-        assert self.channel_id is not None, "Channel ID must be provided for NewsLetterBotPlugin"
-        
+        assert self.channel_id is not None, (
+            "Channel ID must be provided for NewsLetterBotPlugin"
+        )
+
     @abstractmethod
     def get_information(self) -> str:
         raise NotImplementedError("This method should be implemented by subclasses")
-        
+
     def on_start(self):
         # ID du canal où envoyer le message
         information = self.get_information()
         prompt = f"Date d'aujourd'hui: {datetime.now().isoformat()} \n Voici l'information à résumer : {information}\nFais un résumé clair et structuré en mentionnant les sources."
-        
+
         def send_newsletter():
-            print(datetime.now(), f"Sending newsletter to channel {self.channel_id} at {self.schedule_at}")
+            print(
+                datetime.now(),
+                f"Sending newsletter to channel {self.channel_id} at {self.schedule_at}",
+            )
             if self.channel_id is None:
                 print("Channel ID is not set. Cannot send newsletter.")
                 return
-            
+
             completion = client.chat.completions.create(
-            model=OPENAI_MODEL,
-            messages=[
-                {"role": "system", "content": self.system_prompt},
-                *[{"role": "user", "content": prompt}],
-            ],
-        )
-            message = str(completion.choices[0].message.content) 
-            
+                model=OPENAI_MODEL,
+                messages=[
+                    {"role": "system", "content": self.system_prompt},
+                    *[{"role": "user", "content": prompt}],
+                ],
+            )
+            message = str(completion.choices[0].message.content)
+
             self.driver.create_post(channel_id=self.channel_id, message=message)
             print(f"Newsletter sent to channel {self.channel_id} at {self.schedule_at}")
-        
-        print(datetime.now(), f"Scheduling newsletter to be sent at {self.schedule_at} every day.")
-        schedule.every().day.at(self.schedule_at).do(
-            lambda: send_newsletter()
+
+        print(
+            datetime.now(),
+            f"Scheduling newsletter to be sent at {self.schedule_at} every day.",
         )
-    
-    
+        schedule.every().day.at(self.schedule_at).do(lambda: send_newsletter())
+
+
 class LLMNewsLetterBotPlugin(BaseNewsLetterBotPlugin):
     def __init__(self, channel_id=None, schedule_at: str = "09:00"):
         super().__init__(channel_id=channel_id, schedule_at=schedule_at)
-    
+
     def get_information(self) -> str:
         import arxiv
 
         results = arxiv.Search(query="large language model", max_results=5).results()
         data = []
         for paper in results:
-            data.append({
-                "title": paper.title,
-                "summary": paper.summary,
-                "published": paper.published,
-                "pdf_url": paper.pdf_url
-            })
+            data.append(
+                {
+                    "title": paper.title,
+                    "summary": paper.summary,
+                    "published": paper.published,
+                    "pdf_url": paper.pdf_url,
+                }
+            )
         return data
