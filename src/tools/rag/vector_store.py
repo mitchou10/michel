@@ -1,6 +1,5 @@
 from pathlib import Path
-from typing import Optional, Protocol, runtime_checkable
-from langchain_core.embeddings import Embeddings
+from typing import Protocol, runtime_checkable
 from langchain_core.vectorstores import VectorStore
 from langchain_core.documents import Document
 
