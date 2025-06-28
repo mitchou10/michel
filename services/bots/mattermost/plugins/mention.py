@@ -3,12 +3,12 @@ from mmpy_bot import Plugin, Message
 from mmpy_bot import listen_to
 from src.tools.date import datetime_tool
 from src.tools.wiki import wikipedia_tool
-from langchain.chat_models.openai import ChatOpenAI
-from langchain.agents import initialize_agent
+from langchain_openai.chat_models import ChatOpenAI
+from langchain_core.messages import HumanMessage, AIMessage
+from src.agents.react import react_agent_creator
+from mattermostautodriver.endpoints.posts import Posts
 
-import openai 
-from dotenv import load_dotenv
-load_dotenv()
+import openai
 
 OPENAI_API_KEY= os.environ['OPENAI_API_KEY']
 OPENAI_API_BASE = os.environ['OPENAI_API_BASE']
@@ -18,26 +18,19 @@ OPENAI_MODEL = os.environ['OPENAI_MODEL']
 
 client = openai.OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE)
 llm = ChatOpenAI(temperature=0, api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE, model=OPENAI_MODEL)
+tools = [datetime_tool, wikipedia_tool]
 
-agent = initialize_agent(
-    tools=[datetime_tool, wikipedia_tool],
-    llm=llm,
-    agent="zero-shot-react-description",
-    verbose=True
-)
+system_prompt = f'''Vous êtes Michat, un agent professionnel du Ministère de l'Intérieur.
 
-slashs_commands = ['/kevin', "/resumer"]
+- Vous répondez de façon claire et concise à chaque question.
+- Si une source fiable est disponible via un outil, mentionnez-la explicitement à la fin de la réponse sous le titre "Sources" avec leur lien.
+- Si aucune source n'est disponible, répondez simplement sans source.
+- Ne mentionnez que les outils réellement disponibles :
+{chr(10).join([f"    - {tool.name} : {tool.description}" for tool in tools])}
+- Vous vous présentez toujours comme Michat dans vos réponses.
+- si tu n'as pas la réponse, dis simplement "Je ne sais pas" ou "Je n'ai pas d'information à ce sujet".'''
 
-system_prompt = """Tu es Sacados, un agent français au service du MI (Ministère de l'Intérieur).
-
-* Tu réponds uniquement si une demande claire ou une commande est détectée.
-* Si l'utilisateur écrit "/kevin" ou "/resumer", tu dis que c’est en cours de développement.
-* Si c’est une commande inconnue, tu dis qu’elle n’est pas encore dispo et peut être suggérée.
-* Sinon, tu ne réponds pas.
-* Tu termines toujours par mentionner tes sources.
-"""
-# TODO: use langgraph instead of langchain 
-
+agent = react_agent_creator(llm=llm, tools=tools, prompt=system_prompt)
 
 ALLOWED_CHANNELS = ["sacados"]
 
@@ -48,37 +41,77 @@ class MentionBotPlugin(Plugin):
     @listen_to(".*", allowed_channels=ALLOWED_CHANNELS,needs_mention=True, silence_fail_msg=True)  
     async def listen_everything(self, message: Message):
         """Réagit à tout message dans un canal spécifique."""
-        user = message.sender_name
-        text = message.text
-        self.history.append({"user": user, "text": text})
-
-        if len(self.history) > 50:
-            self.history.pop(0)
-        res = await agent.ainvoke(text)  
-        
-        return self.driver.create_post(
-            channel_id=message.channel_id, 
-            message=res.get('output'), 
-            
+        if message.user_id == self.driver.user_id:
+            return 
+        posts: Posts = self.driver.posts
+        posts_data = posts.get_posts_for_channel(
+            message.channel_id, params=dict(page=0, per_page=5)
         )
+        posts = posts_data.get('posts', {})
+
+        sorted_posts = sorted(posts.values(), key=lambda x: x['create_at'])
+        users : dict[str, dict] = {}
+
+        chat_history = []
+        for post in sorted_posts:
+            role = "assistant" if post.get('user_id') == self.driver.user_id else "user"
+            username = post.get('username', 'Utilisateur')
+            if post['user_id'] not in users:
+                user_info = self.driver.users.get_user(post['user_id'])
+                users[post['user_id']] = user_info
+            # Ajouter le message à l'historique
+            content = post.get('message', '')
+            username = users[post['user_id']].get('username', 'Utilisateur')
+            if content:
+                message_model = HumanMessage if role == "user" else AIMessage
+                chat_history.append(message_model(content=f"{content}", name=username))
+
+        chat_history.append(HumanMessage(content=f"{message.text}", name=username))
+        res = await agent.ainvoke({
+            "messages": chat_history
+        })
+        ai_message : AIMessage = res['messages'][-1]
+        return self.driver.create_post(message.channel_id, ai_message.content)
         
         
 class DirectChatPlugin(Plugin):
     def __init__(self):
         super().__init__()
-        self.history = [] 
 
     @listen_to(".*", direct_only=True)
     async def on_direct_message(self, message: Message):
         """Réagit à tout message dans un canal spécifique."""
         if message.user_id == self.driver.user_id:
             return 
-        user = message.sender_name
-        text = message.text
-        self.history.append({"user": user, "text": text})
+        posts: Posts = self.driver.posts
+        posts_data = posts.get_posts_for_channel(
+            message.channel_id, params=dict(page=0, per_page=5)
+        )
+        posts = posts_data.get('posts', {})
 
-        if len(self.history) > 50:
-            self.history.pop(0)
-        res = await agent.ainvoke(text)
-    
-        self.driver.create_post(message.channel_id, res.get('output'))
+        # Trier les messages par date de création
+        sorted_posts = sorted(posts.values(), key=lambda x: x['create_at'])
+        users : dict[str, dict] = {}
+
+        # Construire l'historique des messages
+        chat_history = []
+        for post in sorted_posts:
+            role = "assistant" if post.get('user_id') == self.driver.user_id else "user"
+            username = post.get('username', 'Utilisateur')
+            if post['user_id'] not in users:
+                user_info = self.driver.users.get_user(post['user_id'])
+                users[post['user_id']] = user_info
+            # Ajouter le message à l'historique
+            content = post.get('message', '')
+            username = users[post['user_id']].get('username', 'Utilisateur')
+            if content:
+                message_model = HumanMessage if role == "user" else AIMessage
+                chat_history.append(message_model(content=f"{content}", name=username))
+
+        chat_history.append(HumanMessage(content=f"{message.text}", name=username))
+        res = await agent.ainvoke({
+            "messages": chat_history
+        })
+        print(res)
+        ai_message : AIMessage = res['messages'][-1]
+        self.driver.create_post(message.channel_id, ai_message.content)
