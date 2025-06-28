@@ -1,0 +1,79 @@
+from langchain.tools import StructuredTool
+from langchain_core.documents import Document
+from services.bots.mattermost.utils.load_files import get_gdrant_collection
+
+
+def retrieve_from_vector_store(
+    query: str, collection_name: str, filter: dict = None, **kwargs
+) -> str:
+    """
+    Interroge la base de données vectorielle pour récupérer les documents pertinents.
+    Args:
+        query (str): La requête à interroger dans la base de données vectorielle.
+        collection_name (str): Le nom de la collection dans laquelle interroger les documents.
+        filter (dict, optional): Un filtre optionnel pour restreindre les résultats. Par exemple, {'file_id': '12345'} pour ne récupérer que les documents associés à un fichier spécifique.
+    Returns:
+        str: Les résultats trouvés, formatés en texte.
+    """
+    vector_store = get_gdrant_collection(collection=collection_name)
+    results: list[Document] = vector_store.similarity_search(query, k=5, filter=filter)
+    if not results:
+        return "Aucun résultat trouvé."
+
+    # Formater les résultats
+    formatted_results = "\n".join(
+        [
+            f"- {doc.page_content}  Source: {doc.metadata.get('source', 'inconnu')}"
+            for doc in results
+        ]
+    )
+    return f"Résultats trouvés :\n{formatted_results}"
+
+
+def tool_retriver_from_collection(collection_name: str) -> StructuredTool:
+    """
+    Crée un tool pour interroger la base de données vectorielle avec un nom de collection et un filtre.
+
+    Args:
+        collection_name (str): Le nom de la collection à interroger.
+        filter (dict, optional): Un filtre optionnel pour restreindre les résultats.
+
+    Returns:
+        StructuredTool: Un tool configuré pour interroger la base de données vectorielle.
+    """
+    return StructuredTool.from_function(
+        name="retrieve_from_vector_store",
+        func=lambda query, filter: retrieve_from_vector_store(
+            query, collection_name, filter
+        ),
+        description=(
+            "Utilisez ce tool pour interroger la base de données vectorielle sur tout les documents de la conversation. "
+            "Il renvoie les documents les plus pertinents en fonction de la requête. "
+        ),
+        return_direct=False,
+    )
+
+
+def tool_retriver_last_document_from_collection(
+    collection_name: str, filter: dict
+) -> StructuredTool:
+    """
+    Crée un tool pour interroger la base de données vectorielle avec un nom de collection et un filtre.
+
+    Args:
+        collection_name (str): Le nom de la collection à interroger.
+        filter (dict, optional): Un filtre optionnel pour restreindre les résultats.
+
+    Returns:
+        StructuredTool: Un tool configuré pour interroger la base de données vectorielle.
+    """
+    return StructuredTool.from_function(
+        name="last_retrieve_from_vector_store",
+        func=lambda query: retrieve_from_vector_store(query, collection_name, filter),
+        description=(
+            "Utilisez ce tool pour interroger la base de données vectorielle sur les derniers documents de la conversation. "
+            "Il renvoie les documents les plus pertinents en fonction de la requête. "
+        ),
+        return_direct=False,
+    )
+
