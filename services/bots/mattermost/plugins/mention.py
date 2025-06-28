@@ -3,6 +3,7 @@ from mmpy_bot import Plugin, Message
 from mmpy_bot import listen_to
 from src.tools.date import datetime_tool
 from src.tools.wiki import wikipedia_tool
+from src.tools.search import arxiv_tool
 from langchain_openai.chat_models import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage
 from src.agents.react import react_agent_creator
@@ -18,7 +19,7 @@ OPENAI_MODEL = os.environ['OPENAI_MODEL']
 
 client = openai.OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE)
 llm = ChatOpenAI(temperature=0, api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE, model=OPENAI_MODEL)
-tools = [datetime_tool, wikipedia_tool]
+tools = [datetime_tool, wikipedia_tool, arxiv_tool]
 
 system_prompt = f'''Vous êtes Michat, un agent professionnel du Ministère de l'Intérieur.
 
