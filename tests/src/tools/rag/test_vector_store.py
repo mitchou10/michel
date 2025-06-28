@@ -1,9 +1,10 @@
+import asyncio
 import pytest
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
+from langchain_core.vectorstores import VectorStore
 from src.tools.rag.vector_store import (
     BaseVectorStore,
-    VectorStoreFactoryProtocol,
     FileToDocumentConverter,
 )
 
@@ -53,16 +54,6 @@ class DummyEmbeddings(Embeddings):
 
 
 @pytest.fixture
-def dummy_factory() -> VectorStoreFactoryProtocol:
-    store = DummyVectorStore()
-
-    def factory(embedding, collection=None) -> DummyVectorStore:
-        return store
-
-    return factory
-
-
-@pytest.fixture
 def file_to_document_converter() -> FileToDocumentConverter:
     def converter(file_path, file_id):
         # Convertit le contenu du fichier en Document
@@ -80,8 +71,21 @@ def file_to_document_converter() -> FileToDocumentConverter:
 
 
 @pytest.fixture
-def base_vector_store(dummy_factory, file_to_document_converter) -> BaseVectorStore:
-    return BaseVectorStore(DummyEmbeddings(), dummy_factory, file_to_document_converter)
+def dummy_vector_store() -> DummyVectorStore:
+    """
+    Fixture to provide a dummy vector store for testing.
+    """
+    return DummyVectorStore()
+
+
+@pytest.fixture
+def base_vector_store(
+    dummy_vector_store: DummyVectorStore, file_to_document_converter
+) -> BaseVectorStore:
+    return BaseVectorStore(
+        vector_store=dummy_vector_store,
+        file_to_document_converter=file_to_document_converter,
+    )
 
 
 def test_add_file(tmp_path, base_vector_store: BaseVectorStore):
@@ -94,9 +98,11 @@ def test_add_file(tmp_path, base_vector_store: BaseVectorStore):
 
     asyncio.run(base_vector_store.add_file(file_path, file_id))
     # Vérifie que le document a bien été ajouté
-    vector_store = base_vector_store.get_vector_store()
 
-    assert any(doc.metadata.get("file_id") == file_id for doc in vector_store.docs)
+    assert any(
+        doc.metadata.get("file_id") == file_id
+        for doc in base_vector_store.vector_store.docs
+    )
 
 
 def test_query(tmp_path, base_vector_store: BaseVectorStore):
@@ -123,6 +129,6 @@ def test_delete_file(tmp_path, base_vector_store: BaseVectorStore):
     asyncio.run(base_vector_store.add_file(file_path, file_id))
     # Teste la suppression
     asyncio.run(base_vector_store.delete_file(file_id))
-    vector_store = base_vector_store.get_vector_store()
+
     # Vérifie que l'id a bien été marqué pour suppression
-    assert file_id in vector_store.deleted_ids
+    assert file_id in base_vector_store.vector_store.deleted_ids
