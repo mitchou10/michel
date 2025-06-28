@@ -9,15 +9,12 @@ from langchain_core.messages import HumanMessage, AIMessage
 from src.agents.react import react_agent_creator
 from mattermostautodriver.endpoints.posts import Posts
 
-import openai
-
 OPENAI_API_KEY= os.environ['OPENAI_API_KEY']
 OPENAI_API_BASE = os.environ['OPENAI_API_BASE']
 MATTERMOST_TOKEN = os.environ['MATTERMOST_TOKEN']
 MATTERMOST_URL= os.environ['MATTERMOST_URL']
 OPENAI_MODEL = os.environ['OPENAI_MODEL']
 
-client = openai.OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE)
 llm = ChatOpenAI(temperature=0, api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE, model=OPENAI_MODEL)
 tools = [datetime_tool, wikipedia_tool, arxiv_tool]
 
