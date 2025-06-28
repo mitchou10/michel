@@ -22,9 +22,11 @@ dependencies = [
 [dependency-groups]
 bot-mattermost = [
     "arxiv>=2.2.0",
-    "markitdown>=0.1.2",
+    "langchain-qdrant>=0.2.0",
+    "markitdown[all]>=0.1.2",
     "mmpy-bot>=2.2.1",
     "openai>=1.91.0",
+    "qdrant-client>=1.14.3",
     "wikipedia>=1.4.0",
 ]
 lint = [
