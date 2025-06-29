@@ -11,13 +11,13 @@ class RetrieverTool(BaseTool):
     Il permet de récupérer des documents pertinents en fonction d'une requête.
     """
 
-    def __init__(self, vector_store: VectorStore):
-        super().__init__(
-            name="retrieve_from_vector_store",
-            description=(
+    def __init__(self,  vector_store: VectorStore, name:str = "retrieve_from_vector_store",description: str =(
                 "Interroge la base de données vectorielle pour récupérer les documents pertinents. "
                 "Utilisez ce tool pour obtenir des informations sur les documents stockés."
-            ),
+            )):
+        super().__init__(
+            name=name,
+            description=description,
         )
         self.vector_store = vector_store
 
@@ -61,6 +61,7 @@ class RetrieverToolFiltered(RetrieverTool):
         custom_description: str = None,
     ):
         super().__init__(
+            vector_store=vector_store,
             name="retrieve_from_vector_store_filtered",
             description=(
                 "Interroge la base de données vectorielle pour récupérer les documents pertinents avec un filtre. "
@@ -68,7 +69,6 @@ class RetrieverToolFiltered(RetrieverTool):
                 "" + (custom_description if custom_description else "")
             ),
         )
-        self.vector_store = vector_store
         self.filter = filter
 
     def execute(self, query: str) -> str:
