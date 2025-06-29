@@ -1,4 +1,4 @@
-from src.tools.search import arxiv_search, arxiv_tool
+from tools.search import arxiv_search, arxiv_tool
 
 def test_arxiv_search():
     """Test de la fonction arxiv_search."""

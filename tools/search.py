@@ -6,7 +6,7 @@ def arxiv_search(query: str) -> str:
     """Recherche des articles sur arXiv et retourne les titres, résumés et liens."""
     results = []
     search = arxiv.Search(
-        query=query, max_results=3, sort_by=arxiv.SortCriterion.Relevance
+        query=query, max_results=3, sort_by=arxiv.SortCriterion.SubmittedDate
     )
     for result in search.results():
         title = result.title

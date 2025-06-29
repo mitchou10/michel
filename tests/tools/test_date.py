@@ -1,4 +1,4 @@
-from src.tools.date import get_current_datetime, datetime_tool
+from tools.date import get_current_datetime, datetime_tool
 
 def test_get_current_datetime():
     """Test de la fonction get_current_datetime."""

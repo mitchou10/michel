@@ -1,4 +1,4 @@
-from src.tools.wiki import wikipedia_with_source, wikipedia_tool
+from tools.wiki import wikipedia_with_source, wikipedia_tool
 
 def test_wikipedia_with_source():
     """Test de la fonction wikipedia_with_source."""
@@ -11,7 +11,15 @@ def test_wikipedia_with_source():
     # Vérifier que le résultat contient des sections attendues
     assert "Source :" in result, "Le résultat doit contenir une source."
     assert "Python est un langage de programmation" in result, "Le résultat doit contenir une description du langage Python."   
+
+def test_wikipedia_no_results():
+    """Test de la fonction wikipedia_with_source avec une requête qui ne retourne aucun résultat."""
+    query = "nonexistenttopic1234567890"
+    result = wikipedia_with_source(query)
     
+    assert isinstance(result, str), "Le résultat doit être une chaîne de caractères."
+    assert result == "Aucun résultat trouvé sur Wikipedia.", "Le résultat doit indiquer qu'aucun résultat n'a été trouvé."    
+
 def test_wikipedia_tool():
     """Test de l'outil wikipedia_tool."""
     query = "Python (langage de programmation)"

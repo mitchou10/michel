@@ -38,3 +38,7 @@ clean: ## Nettoyage du dépôt
 test-src: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
 	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./src
+
+test-tools: install ## Lancer les tests du dépôt
+	@echo "Lancement des tests..."
+	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./tools
