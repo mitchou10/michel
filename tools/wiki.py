@@ -2,6 +2,7 @@ from langchain_community.utilities import WikipediaAPIWrapper
 from langchain_core.tools import Tool
 from tools.base import BaseTool
 
+
 class WikipediaTool(BaseTool):
     """Outil pour interroger Wikipedia."""
 
@@ -15,7 +16,9 @@ class WikipediaTool(BaseTool):
         )
         self.lang = lang
         self.top_k_results = top_k_results
-        self.api_wrapper = WikipediaAPIWrapper(lang=self.lang, top_k_results=self.top_k_results)
+        self.api_wrapper = WikipediaAPIWrapper(
+            lang=self.lang, top_k_results=self.top_k_results
+        )
 
     def execute(self, query: str) -> str:
         """Exécute la recherche sur Wikipedia."""
@@ -29,5 +32,3 @@ class WikipediaTool(BaseTool):
             return "===========\n".join(results)
         else:
             return "Aucun résultat trouvé sur Wikipedia."
-
-

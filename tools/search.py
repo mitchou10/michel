@@ -2,6 +2,7 @@ import arxiv
 from langchain_core.tools import Tool
 from tools.base import BaseTool
 
+
 class ArxivSearchTool(BaseTool):
     """Outil pour rechercher des articles scientifiques sur arXiv."""
 

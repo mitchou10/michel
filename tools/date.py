@@ -3,6 +3,7 @@ import pytz
 from langchain.agents import Tool
 from tools.base import BaseTool
 
+
 class DateTool(BaseTool):
     def __init__(self):
         super().__init__(
@@ -13,7 +14,7 @@ class DateTool(BaseTool):
                 "Utilisez ce tool pour toute question liée à la date, l'heure, le jour ou le fuseau horaire en France."
             ),
         )
-    
+
     def execute(self, *args, **kwargs) -> str:
         """Retourne la date et l'heure actuelles avec le jour de la semaine, la date, l'heure et le fuseau horaire."""
         tz = pytz.timezone("Europe/Paris")

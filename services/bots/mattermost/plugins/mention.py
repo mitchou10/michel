@@ -6,10 +6,7 @@ from mattermostautodriver.endpoints.posts import Posts
 
 from langchain_core.messages import HumanMessage, AIMessage
 
-from tools.rag.retriever import (
-    RetrieverTool,
-    RetrieverToolFiltered
-)
+from tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
 from src.agents.react import react_agent_creator
 from mattermostautodriver.endpoints.files import Files
 
@@ -21,7 +18,7 @@ from services.bots.mattermost.utils.load_files import (
 )
 from services.bots.mattermost.utils import logger
 from services.bots.mattermost.registry.llm import llm
-from services.bots.mattermost.config import ALLOWED_CHANNELS_PLUGIN_MENTION 
+from services.bots.mattermost.config import ALLOWED_CHANNELS_PLUGIN_MENTION
 
 
 class ChatBotPlugin(Plugin):
@@ -135,15 +132,16 @@ class ChatBotPlugin(Plugin):
 
         ai_message: AIMessage = res["messages"][-1]
         self.driver.create_post(message.channel_id, ai_message.content)
-    
-    @listen_to(".*", direct_only=True)  
+
+    @listen_to(".*", direct_only=True)
     async def on_private_message(self, message: Message):
         """Réagit à tout message privé."""
         return await self.on_mention_channel_message(message=message)
 
-# TODO: 
+
+# TODO:
 # - Ajouter les résumer des documnents pour retrouver les informations pertinentes
 # - Ajouter la possibilité de répondre à des questions sur les documents
 # - Ajouter la connection avec les produit MIRAI
-# - Ajouter le fais de delete les documents dans la base de données qui ne sont plus dans la conversation (conversation, message_id) sauvegarder dans une base chaque id de message pour une conv et comparer avec ce qu'il ya 
+# - Ajouter le fais de delete les documents dans la base de données qui ne sont plus dans la conversation (conversation, message_id) sauvegarder dans une base chaque id de message pour une conv et comparer avec ce qu'il ya
 # - Ajouter en arriere plan le fait de récuperer les anciens documents pour les mettre dans la vector store si elles n'existent pas encore faire aussi un hash du fichier pour ne pas avoir de doublon

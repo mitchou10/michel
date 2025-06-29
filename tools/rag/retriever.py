@@ -4,6 +4,7 @@ from services.bots.mattermost.utils.load_files import get_gdrant_collection
 from tools.base import BaseTool
 from langchain.vectorstores import VectorStore
 
+
 class RetrieverTool(BaseTool):
     """
     Outil pour interroger la base de données vectorielle.
@@ -30,8 +31,10 @@ class RetrieverTool(BaseTool):
         Returns:
             str: Les résultats trouvés, formatés en texte.
         """
-        
-        results: list[Document] = self.vector_store.similarity_search(query, k=5, filter=filter)
+
+        results: list[Document] = self.vector_store.similarity_search(
+            query, k=5, filter=filter
+        )
         if not results:
             return "Aucun résultat trouvé."
 
@@ -51,19 +54,23 @@ class RetrieverToolFiltered(RetrieverTool):
     Il permet de récupérer des documents pertinents en fonction d'une requête et d'un filtre.
     """
 
-    def __init__(self, vector_store: VectorStore, filter: dict = None, custom_description: str = None):
-        
+    def __init__(
+        self,
+        vector_store: VectorStore,
+        filter: dict = None,
+        custom_description: str = None,
+    ):
         super().__init__(
             name="retrieve_from_vector_store_filtered",
             description=(
                 "Interroge la base de données vectorielle pour récupérer les documents pertinents avec un filtre. "
                 "Utilisez ce tool pour obtenir des informations sur les documents stockés avec un filtre spécifique."
-                 "" + (custom_description if custom_description else "")
+                "" + (custom_description if custom_description else "")
             ),
         )
         self.vector_store = vector_store
         self.filter = filter
-        
+
     def execute(self, query: str) -> str:
         """
         Interroge la base de données vectorielle pour récupérer les documents pertinents avec un filtre.
@@ -73,7 +80,8 @@ class RetrieverToolFiltered(RetrieverTool):
             str: Les résultats trouvés, formatés en texte.
         """
         return super().execute(query, filter=self.filter)
-        
+
+
 def retrieve_from_vector_store(
     query: str, collection_name: str, filter: dict = None, **kwargs
 ) -> str:
@@ -147,4 +155,3 @@ def tool_retriver_last_document_from_collection(
         ),
         return_direct=False,
     )
-
