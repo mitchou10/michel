@@ -1,5 +1,4 @@
 import os
-from pathlib import Path
 from time import time
 import tempfile
 from mmpy_bot import Plugin, Message
@@ -9,10 +8,7 @@ from langchain_openai.chat_models import ChatOpenAI
 
 from langchain_core.messages import HumanMessage, AIMessage
 
-from src.tools.date import datetime_tool
-from src.tools.wiki import wikipedia_tool
-from src.tools.search import arxiv_tool
-from src.tools.rag.retriever import (
+from tools.rag.retriever import (
     tool_retriver_from_collection,
     tool_retriver_last_document_from_collection,
 )
@@ -20,6 +16,7 @@ from src.agents.react import react_agent_creator
 from mattermostautodriver.endpoints.files import Files
 
 from services.bots.mattermost.prompts.mention_prompt import get_mention_system_prompt
+from services.bots.mattermost.factory import DEFAULT_TOOLS
 from services.bots.mattermost.utils.load_files import (
     converter_file_to_document,
     get_gdrant_collection,
@@ -36,20 +33,15 @@ OPENAI_MODEL = os.environ["OPENAI_MODEL"]
 llm = ChatOpenAI(
     temperature=0, api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE, model=OPENAI_MODEL
 )
-tools = [datetime_tool, wikipedia_tool, arxiv_tool]
 
-system_prompt = get_mention_system_prompt(tools=tools)
-
-agent = react_agent_creator(llm=llm, tools=tools, prompt=system_prompt)
 
 ALLOWED_CHANNELS = ["sacados"]
 
 
 class MentionBotPlugin(Plugin):
-    def __init__(self, agent=agent):
+    def __init__(self):
         super().__init__()
         self.history = []
-        self.agent = agent
 
     @listen_to(
         ".*",
@@ -131,7 +123,7 @@ class MentionBotPlugin(Plugin):
                 message_ids.extend(post.get("file_ids", []))
 
         chat_history.append(HumanMessage(content=f"{message.text}", name=username))
-        tools = [datetime_tool, wikipedia_tool, arxiv_tool]
+        tools = DEFAULT_TOOLS
         logger.debug(f"Tools size: {len(tools)}")
         tools += [tool_retriver_from_collection(collection_name=message.user_id)]
         logger.debug(f"Tools size: {len(tools)}")
@@ -168,9 +160,9 @@ class MentionBotPlugin(Plugin):
 # - Ajouter en arriere plan le fait de récuperer les anciens documents pour les mettre dans la vector store si elles n'existent pas encore faire aussi un hash du fichier pour ne pas avoir de doublon
 
 class DirectChatPlugin(Plugin):
-    def __init__(self, agent=agent):
+    def __init__(self):
         super().__init__()
-        self.agent = agent
+        
 
     @listen_to(".*", direct_only=True)
     async def on_direct_message(self, message: Message):
@@ -247,7 +239,7 @@ class DirectChatPlugin(Plugin):
                 message_ids.extend(post.get("file_ids", []))
 
         chat_history.append(HumanMessage(content=f"{message.text}", name=username))
-        tools = [datetime_tool, wikipedia_tool, arxiv_tool]
+        tools = DEFAULT_TOOLS
         logger.debug(f"Tools size: {len(tools)}")
         tools += [tool_retriver_from_collection(collection_name=message.user_id)]
         logger.debug(f"Tools size: {len(tools)}")

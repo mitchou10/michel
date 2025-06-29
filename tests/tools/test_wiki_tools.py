@@ -1,9 +1,9 @@
-from tools.wiki import wikipedia_with_source, wikipedia_tool
+from tools.wiki import WikipediaTool
 
 def test_wikipedia_with_source():
     """Test de la fonction wikipedia_with_source."""
     query = "Python (langage de programmation)"
-    result = wikipedia_with_source(query)
+    result = WikipediaTool().execute(query)
     
     assert isinstance(result, str), "Le résultat doit être une chaîne de caractères."
     assert len(result) > 0, "Le résultat ne doit pas être vide."
@@ -15,7 +15,7 @@ def test_wikipedia_with_source():
 def test_wikipedia_no_results():
     """Test de la fonction wikipedia_with_source avec une requête qui ne retourne aucun résultat."""
     query = "nonexistenttopic1234567890"
-    result = wikipedia_with_source(query)
+    result = WikipediaTool().execute(query)
     
     assert isinstance(result, str), "Le résultat doit être une chaîne de caractères."
     assert result == "Aucun résultat trouvé sur Wikipedia.", "Le résultat doit indiquer qu'aucun résultat n'a été trouvé."    
@@ -23,7 +23,7 @@ def test_wikipedia_no_results():
 def test_wikipedia_tool():
     """Test de l'outil wikipedia_tool."""
     query = "Python (langage de programmation)"
-    result = wikipedia_tool.run(query)
+    result = WikipediaTool().tool.run(query)
     
     assert isinstance(result, str), "Le résultat de l'outil doit être une chaîne de caractères."
     assert len(result) > 0, "Le résultat de l'outil ne doit pas être vide."

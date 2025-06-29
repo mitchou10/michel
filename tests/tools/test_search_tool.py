@@ -1,9 +1,9 @@
-from tools.search import arxiv_search, arxiv_tool
+from tools.search import ArxivSearchTool
 
 def test_arxiv_search():
     """Test de la fonction arxiv_search."""
     query = "machine learning"
-    result = arxiv_search(query)
+    result = ArxivSearchTool().execute(query=query)
     
     assert isinstance(result, str), "Le résultat doit être une chaîne de caractères."
     assert len(result) > 0, "Le résultat ne doit pas être vide."
@@ -17,7 +17,7 @@ def test_arxiv_search():
 def test_arxiv_search_no_results():
     """Test de la fonction arxiv_search avec une requête qui ne retourne aucun résultat."""
     query = "nonexistenttopic1234567890"
-    result = arxiv_search(query)
+    result = ArxivSearchTool().execute(query=query)
     
     assert isinstance(result, str), "Le résultat doit être une chaîne de caractères."
     assert result == "Aucun résultat trouvé sur arXiv.", "Le résultat doit indiquer qu'aucun résultat n'a été trouvé."
@@ -25,7 +25,7 @@ def test_arxiv_search_no_results():
 def test_arxiv_tool():
     """Test de l'outil arxiv_tool."""
     query = "deep learning"
-    result = arxiv_tool.run(query)
+    result = ArxivSearchTool().tool.run(query)
     
     assert isinstance(result, str), "Le résultat de l'outil doit être une chaîne de caractères."
     assert len(result) > 0, "Le résultat de l'outil ne doit pas être vide."
