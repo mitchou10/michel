@@ -1,0 +1,31 @@
+{{- if .Values.michat.autoscaling.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ printf "%s-%s" (include "helper.fullname" .) "michat" }}
+  labels: {{- (include "helper.labels" (dict "root" . "componentName" "michat")) | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ printf "%s-%s" (include "helper.fullname" .) "michat" }}
+  minReplicas: {{ .Values.michat.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.michat.autoscaling.maxReplicas }}
+  metrics:
+  {{- if .Values.michat.autoscaling.targetCPUUtilizationPercentage }}
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: {{ .Values.michat.autoscaling.targetCPUUtilizationPercentage }}
+  {{- end }}
+  {{- if .Values.michat.autoscaling.targetMemoryUtilizationPercentage }}
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: {{ .Values.michat.autoscaling.targetMemoryUtilizationPercentage }}
+  {{- end }}
+{{- end }}

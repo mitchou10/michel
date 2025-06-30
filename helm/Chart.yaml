@@ -1,0 +1,23 @@
+apiVersion: v2
+name: michat
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+description: A Helm chart to deploy Michat
+deprecated: false
+annotations: {}
+keywords: []
+dependencies:
+- name: qdrant
+  alias: qdrant
+  version: 1.14.0
+  repository: https://qdrant.github.io/qdrant-helm
+  condition: qdrant.enabled
+- name: cnpg-cluster
+  alias: cnpg
+  version: 1.0.3
+  repository: https://this-is-tobi.github.io/helm-charts
+  condition: cnpg.enabled
+sources:
+- https://github.com/IA-Generation/bot-mattermost
+maintainers: []

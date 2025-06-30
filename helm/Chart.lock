@@ -1,0 +1,9 @@
+dependencies:
+- name: qdrant
+  repository: https://qdrant.github.io/qdrant-helm
+  version: 1.14.0
+- name: cnpg-cluster
+  repository: https://this-is-tobi.github.io/helm-charts
+  version: 1.0.3
+digest: sha256:fa2b07c0301a0e6a4b2d47bae046c380fadad1a69a1cce958ed91213eac4dfec
+generated: "2025-07-02T18:16:49.955284+02:00"

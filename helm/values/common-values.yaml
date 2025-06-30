@@ -1,0 +1,130 @@
+fullnameOverride: "michat"
+
+michat:
+  image:
+    repository: "harbor.sdid.cpin.numerique-interieur.com/michat/michat"
+    tag: ""
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 10001
+    seccompProfile:
+      type: "RuntimeDefault"
+  container:
+    securityContext:
+      runAsUser: 10001
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+      runAsNonRoot: true
+      seccompProfile:
+        type: "RuntimeDefault"
+  envFrom:
+  - secretRef:
+      name: "michat"
+
+qdrant:
+  fullnameOverride: "michat-qdrant"
+  replicaCount: 3
+  image:
+    useUnprivilegedImage: true
+  ingress:
+    enabled: false
+    ingressClassName: "nginx"
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "1Gi"
+    limits:
+      cpu: "500m"
+      memory: "2Gi"
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: true
+  podSecurityContext:
+    fsGroup: 10001
+    fsGroupChangePolicy: "Always"
+  persistence:
+    accessModes: ["ReadWriteOnce"]
+    size: "3Gi"
+  config:
+    cluster:
+      enabled: true
+  apiKey:
+    valueFrom:
+      secretKeyRef:
+        name: "michat"
+        key: "QDRANT_API_KEY"
+  readOnlyApiKey:
+    valueFrom:
+      secretKeyRef:
+        name: "michat"
+        key: "QDRANT_API_KEY_RO"
+  env:
+  - name: "QDRANT__SERVICE__API_KEY"
+    valueFrom:
+      secretKeyRef:
+        name: "michat"
+        key: "QDRANT_API_KEY"
+  - name: "QDRANT__SERVICE__READ_ONLY_API_KEY"
+    valueFrom:
+      secretKeyRef:
+        name: "michat"
+        key: "QDRANT_API_KEY_RO"
+
+cnpg:
+  enabled: false
+  fullnameOverride: "michat-pg-cluster"
+  dbName: "michat"
+  credentials:
+    username: "michat"
+    existingSecrets:
+      enabled: true
+      app:
+        secretName: "michat-db-appuser"
+      postgres:
+        secretName: "michat-db-superuser"
+  mode: "primary"
+  instances: 3
+  enableSuperuserAccess: true
+  pvcSize:
+    data: "4Gi"
+    wal: "1Gi"
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"
+  backup:
+    enabled: false
+    endpointURL: "https://s3.fr-par.scw.cloud"
+    destinationPath: "s3://cnpg"
+    cron: "0 0 0 * * *"
+    retentionPolicy: "7d"
+    compression: "gzip"
+    s3Credentials:
+      create: false
+      secretName: "michat-db-backups"
+      region:
+        key: "S3_REGION_NAME"
+      accessKeyId:
+        key: "S3_ACCESS_KEY_ID"
+      secretAccessKey:
+        key: "S3_SECRET_ACCESS_KEY"
+  recovery:
+    endpointURL: "https://s3.fr-par.scw.cloud"
+    destinationPath: "s3://cnpg"
+    s3Credentials:
+      create: false
+      secretName: "michat-db-backups"
+      region:
+        key: "S3_REGION_NAME"
+      accessKeyId:
+        key: "S3_ACCESS_KEY_ID"
+      secretAccessKey:
+        key: "S3_SECRET_ACCESS_KEY"

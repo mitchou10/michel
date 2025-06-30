@@ -1,0 +1,138 @@
+{{- if .Values.michat.statefulset }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ printf "%s-%s" (include "helper.fullname" .) "michat" | trunc 63 | trimSuffix "-" }}
+  labels: {{- include "helper.labels" (dict "root" . "componentName" "michat") | nindent 4 }}
+spec:
+  {{- if not .Values.michat.autoscaling.enabled }}
+  replicas: {{ .Values.michat.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "helper.selectorLabels" (dict "root" . "componentName" "michat") | nindent 6 }}
+  serviceName: {{ printf "%s-%s" (include "helper.fullname" .) "michat" | trunc 63 | trimSuffix "-" }}
+  template:
+    metadata:
+      {{- if or .Values.michat.podAnnotations .Values.michat.secrets .Values.michat.env .Values.global.env .Values.global.secrets }}
+      annotations:
+        {{- include "helper.checksum" (list $ "/michat/configmap.yaml") | nindent 8 }}
+        {{- include "helper.checksum" (list $ "/michat/secret.yaml") | nindent 8 }}
+        {{- if .Values.michat.podAnnotations }}
+        {{- toYaml .Values.michat.podAnnotations | nindent 8 }}
+        {{- end }}
+      {{- end }}
+      labels: {{- include "helper.labels" (dict "root" . "componentName" "michat") | nindent 8 }}
+        {{- if .Values.michat.podLabels }}
+        {{- toYaml .Values.michat.podLabels | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- if .Values.michat.imagePullSecrets }}
+      imagePullSecrets:
+      {{- range .Values.michat.imagePullSecrets }}
+      - name: {{ .name }}
+      {{- end }}
+      {{- end }}
+      {{- if (get .Values "michat").serviceAccount.enabled }}
+      serviceAccountName: {{ .Values.michat.serviceAccount.name | default (printf "%s-%s" (include "helper.fullname" .) "michat" | trunc 63 | trimSuffix "-") }}
+      {{- end }}
+      {{- if .Values.michat.podSecurityContext }}
+      securityContext: {{- toYaml .Values.michat.podSecurityContext | nindent 8 }}
+      {{- end }}
+      {{- if .Values.michat.initContainers }}
+      initContainers: {{- tpl (toYaml .Values.michat.initContainers) . | nindent 6 }}
+      {{- end }}
+      containers:
+      - name: michat
+        {{- if .Values.michat.container.securityContext }}
+        securityContext: {{- toYaml .Values.michat.container.securityContext | nindent 10 }}
+        {{- end }}
+        image: "{{ .Values.michat.image.repository }}:{{ .Values.michat.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.michat.image.pullPolicy }}
+        {{- if .Values.michat.container.command }}
+        command:
+        {{- range .Values.michat.container.command }}
+        - {{ . | quote }}
+        {{- end }}
+        {{- end }}
+        {{- if .Values.michat.container.args }}
+        args:
+        {{- range .Values.michat.container.args }}
+        - {{ . | quote }}
+        {{- end }}
+        {{- end }}
+        ports:
+        - containerPort: {{ .Values.michat.container.port }}
+          protocol: TCP
+        {{- if or .Values.michat.env .Values.global.env .Values.global.secrets .Values.michat.envFrom }}
+        envFrom:
+        {{- if or .Values.michat.env .Values.global.env }}
+        - configMapRef:
+            name: {{ printf "%s-%s" (include "helper.fullname" .) "michat" | trunc 63 | trimSuffix "-" }}
+        {{- end }}
+        {{- if or .Values.michat.secrets .Values.global.secrets }}
+        - secretRef:
+            name: {{ printf "%s-%s" (include "helper.fullname" .) "michat" | trunc 63 | trimSuffix "-" }}
+        {{- end }}
+        {{- if .Values.michat.envFrom }}
+          {{- toYaml .Values.michat.envFrom | nindent 8 }}
+        {{- end }}
+        {{- end }}
+        {{- if .Values.michat.startupProbe.enabled }}
+        startupProbe:
+          httpGet:
+            path: {{ .Values.michat.healthcheckPath }}
+            port: {{ .Values.michat.container.port }}
+          initialDelaySeconds: {{ .Values.michat.startupProbe.initialDelaySeconds }}
+          successThreshold: {{ .Values.michat.startupProbe.successThreshold }}
+          failureThreshold: {{ .Values.michat.startupProbe.failureThreshold }}
+          periodSeconds: {{ .Values.michat.startupProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.michat.startupProbe.timeoutSeconds }}
+        {{- end }}
+        {{- if .Values.michat.readinessProbe.enabled }}
+        readinessProbe:
+          httpGet:
+            path: {{ .Values.michat.healthcheckPath }}
+            port: {{ .Values.michat.container.port }}
+          initialDelaySeconds: {{ .Values.michat.readinessProbe.initialDelaySeconds }}
+          successThreshold: {{ .Values.michat.readinessProbe.successThreshold }}
+          failureThreshold: {{ .Values.michat.readinessProbe.failureThreshold }}
+          periodSeconds: {{ .Values.michat.readinessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.michat.readinessProbe.timeoutSeconds }}
+        {{- end }}
+        {{- if .Values.michat.livenessProbe.enabled }}
+        livenessProbe:
+          httpGet:
+            path: {{ .Values.michat.healthcheckPath }}
+            port: {{ .Values.michat.container.port }}
+          initialDelaySeconds: {{ .Values.michat.livenessProbe.initialDelaySeconds }}
+          successThreshold: {{ .Values.michat.livenessProbe.successThreshold }}
+          failureThreshold: {{ .Values.michat.livenessProbe.failureThreshold }}
+          periodSeconds: {{ .Values.michat.livenessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.michat.livenessProbe.timeoutSeconds }}
+        {{- end }}
+        {{- if .Values.michat.hostAliases }}
+        hostAliases: {{- toYaml .Values.michat.hostAliases | nindent 8 }}
+        {{- end }}
+        resources: {{- toYaml .Values.michat.resources | nindent 10 }}
+        {{- if .Values.michat.volumeMounts }}
+        volumeMounts: {{- toYaml .Values.michat.volumeMounts | nindent 8 }}
+        {{- end }}
+      {{- if .Values.michat.extraContainers }}
+        {{- tpl (toYaml .Values.michat.extraContainers) . | nindent 6 }}
+      {{- end }}
+    {{- if .Values.michat.nodeSelector }}
+    nodeSelector: {{- toYaml .Values.michat.nodeSelector | nindent 6 }}
+    {{- end }}
+    {{- if .Values.michat.affinity }}
+    affinity: {{- toYaml .Values.michat.affinity | nindent 6 }}
+    {{- end }}
+    {{- if .Values.michat.tolerations }}
+    tolerations: {{- toYaml .Values.michat.tolerations | nindent 4 }}
+    {{- end }}
+    {{- if .Values.michat.volumes }}
+    volumes: {{- toYaml .Values.michat.volumes | nindent 4 }}
+    {{- end }}
+  {{- if .Values.michat.volumeClaims }}
+  volumeClaimTemplates: {{- toYaml .Values.michat.volumeClaims | nindent 2 }}
+  {{- end }}
+{{- end }}

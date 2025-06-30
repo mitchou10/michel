@@ -1,0 +1,75 @@
+michat:
+  image:
+    tag: ""
+
+extraObjects:
+- apiVersion: "secrets.hashicorp.com/v1beta1"
+  kind: "VaultStaticSecret"
+  metadata:
+    name: "michat"
+  spec:
+    mount: "michat"
+    vaultAuthRef: "my-vault-auth"
+    path: "prod/michat"
+    type: "kv-v2"
+    refreshAfter: "30s"
+    hmacSecretData: true
+    rolloutRestartTargets:
+    - kind: "Deployment"
+      name: "michat"
+    destination:
+      create: true
+      overwrite: true
+      name: "michat"
+      type: "Opaque"
+- apiVersion: "secrets.hashicorp.com/v1beta1"
+  kind: "VaultStaticSecret"
+  metadata:
+    name: "michat-db-superuser"
+  spec:
+    mount: "michat"
+    vaultAuthRef: "my-vault-auth"
+    path: "prod/michat-db-superuser"
+    type: "kv-v2"
+    refreshAfter: "30s"
+    hmacSecretData: true
+    destination:
+      create: true
+      overwrite: true
+      name: "michat-db-superuser"
+      type: "kubernetes.io/basic-auth"
+- apiVersion: "secrets.hashicorp.com/v1beta1"
+  kind: "VaultStaticSecret"
+  metadata:
+    name: "michat-db-appuser"
+  spec:
+    mount: "michat"
+    vaultAuthRef: "my-vault-auth"
+    path: "prod/michat-db-appuser"
+    type: "kv-v2"
+    refreshAfter: "30s"
+    hmacSecretData: true
+    rolloutRestartTargets:
+    - kind: "Deployment"
+      name: "michat"
+    destination:
+      create: true
+      overwrite: true
+      name: "michat-db-appuser"
+      type: "kubernetes.io/basic-auth"
+- apiVersion: "secrets.hashicorp.com/v1beta1"
+  kind: "VaultStaticSecret"
+  metadata:
+    name: "michat-db-backups"
+  spec:
+    mount: "michat"
+    vaultAuthRef: "my-vault-auth"
+    path: "prod/michat-db-backups"
+    type: "kv-v2"
+    refreshAfter: "30s"
+    hmacSecretData: true
+    destination:
+      create: true
+      overwrite: true
+      name: "michat-db-backups"
+      type: "Opaque"

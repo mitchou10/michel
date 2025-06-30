@@ -1,0 +1,8 @@
+{{- if and .Values.michat.serviceAccount.enabled .Values.michat.serviceAccount.role.create .Values.michat.serviceAccount.role.rules }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ printf "%s-%s" (include "helper.fullname" .) "michat" }}
+  labels: {{- (include "helper.labels" (dict "root" . "componentName" "michat")) | nindent 4 }}
+rules: {{- toYaml .Values.michat.serviceAccount.role.rules | nindent 0 }}
+{{- end }}
