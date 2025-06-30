@@ -14,6 +14,9 @@ class StatusCmd(SubCommand):
         super().__init__("status")
         self.parser.add_argument("--task-id")
         self.parser.add_argument("--user-id", required=True)
+        ## Get all task and show them with some id, latest n
+        ## task-id, filename, status, percentage
+        ## exemple of calling the result /abrege result --task-id ...
 
     def handle(self, p: dict):
         tid = p.get("task_id") or "ALL"
@@ -25,6 +28,7 @@ class ResultCmd(SubCommand):
         super().__init__("result")
         self.parser.add_argument("--task-id")
         self.parser.add_argument("--user-id", required=True)
+        ## Get all task and show them with some id, need id
 
     def handle(self, p: dict):
         tid = p.get("task_id") or "ALL"
