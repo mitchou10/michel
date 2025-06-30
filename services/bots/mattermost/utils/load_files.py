@@ -12,13 +12,16 @@ from uuid import uuid4
 
 md = markitdown.MarkItDown(enable_builtins=True, enable_extensions=True)
 text_splitter = CharacterTextSplitter()
-client = QdrantClient(path=":memory:")  # Change le chemin selon tes besoins
 OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
 OPENAI_API_BASE = os.environ["OPENAI_API_BASE"]
 MATTERMOST_TOKEN = os.environ["MATTERMOST_TOKEN"]
 MATTERMOST_URL = os.environ["MATTERMOST_URL"]
 OPENAI_MODEL = os.environ["OPENAI_MODEL"]
-OPENAI_EMBEDDING_MODEL = "bge-multilingual-gemma2"
+OPENAI_EMBEDDING_MODEL = os.environ["OPENAI_EMBEDDING_MODEL"]
+QDRANT_LOCAL_PATH = os.environ.get("QDRANT_LOCAL_PATH")
+QDRANT_URL = os.environ.get("QDRANT_URL")
+QDRANT_API_KEY = os.environ.get("QDRANT_API_KEY")
+client = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY, path=QDRANT_LOCAL_PATH)
 
 embedding = OpenAIEmbeddings(
     api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE, model=OPENAI_EMBEDDING_MODEL

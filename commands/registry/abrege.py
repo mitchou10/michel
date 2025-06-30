@@ -4,8 +4,10 @@ from commands.base import BaseCommand
 
 class SubCommand(BaseCommand):
     """Classe utilitaire : on n’a pas besoin de séparateur (/ déjà mangé)."""
+
     def __init__(self, name: str) -> None:
-        super().__init__(name, separator="")   # pas de / devant
+        super().__init__(name, separator="")  # pas de / devant
+
 
 class StatusCmd(SubCommand):
     def __init__(self) -> None:
@@ -17,15 +19,17 @@ class StatusCmd(SubCommand):
         tid = p.get("task_id") or "ALL"
         return f"Statut demandé → task={tid}, user={p['user_id']}"
 
+
 class ResultCmd(SubCommand):
     def __init__(self) -> None:
         super().__init__("result")
         self.parser.add_argument("--task-id")
         self.parser.add_argument("--user-id", required=True)
-        
+
     def handle(self, p: dict):
         tid = p.get("task_id") or "ALL"
         return f"Resultat demandé → task={tid}, user={p['user_id']}"
+
 
 class UrlCmd(SubCommand):
     def __init__(self) -> None:
@@ -34,14 +38,15 @@ class UrlCmd(SubCommand):
         self.parser.add_argument("--size", default=4000)
         self.parser.add_argument("--language", default="french")
         self.parser.add_argument("--custom_prompt", default=None)
-        
+
     def handle(self, p: dict):
         url = p.get("url")
-        size = p.get('size')
-        language = p.get('language')
-        custom_prompt = p.get('custom_prompt')
-        
+        size = p.get("size")
+        language = p.get("language")
+        custom_prompt = p.get("custom_prompt")
+
         return f"Abrege url → {url} - {size} - {language} - {custom_prompt}"
+
 
 class DocumentCmd(SubCommand):
     def __init__(self) -> None:
@@ -51,16 +56,15 @@ class DocumentCmd(SubCommand):
         self.parser.add_argument("--language", default="french")
         self.parser.add_argument("--custom_prompt", default=None)
         self.parser.add_argument("--files", nargs="+", required=True)
-        
-        
+
     def handle(self, p: dict):
         files = p.get("files")
-        size = p.get('size')
-        language = p.get('language')
-        custom_prompt = p.get('custom_prompt')
+        size = p.get("size")
+        language = p.get("language")
+        custom_prompt = p.get("custom_prompt")
         return f"Abrege document → {files} - {size} - {language} - {custom_prompt}"
-    
-    
+
+
 class AbregeCommand(BaseCommand):
     """
     /abrege status   [--task-id TID] --user-id UID
@@ -82,9 +86,9 @@ class AbregeCommand(BaseCommand):
         )
 
         self.subs = {
-            "status":   StatusCmd(),
-            "result":   ResultCmd(),
-            "url":      UrlCmd(),
+            "status": StatusCmd(),
+            "result": ResultCmd(),
+            "url": UrlCmd(),
             "document": DocumentCmd(),
         }
 
@@ -100,53 +104,50 @@ class AbregeCommand(BaseCommand):
     # Logique métier (demo)
     # ------------------------------------------------------------------
     def handle(self, p: Dict[str, Any]) -> str:
-        action = p["action"]          
-        rest = " ".join(self._raw_tokens[2:]) 
+        action = p["action"]
+        rest = " ".join(self._raw_tokens[2:])
         return self.subs[action](f"{action} {rest}")
-    
+
     def __call__(self, raw: str):
         self._raw_tokens = raw.split()
-        
-        
+
         return super().__call__(raw)
 
 
-obj = AbregeCommand()
-print(79*"*")
-#### Status ####
-print(obj('/abrege status'))
-print(obj('/abrege status --user-id 1'))
-print(obj('/abrege status --user-id 1 --task-id 2'))
-print(79*"*")
-#####
-#### Result ####
-print(obj('/abrege result'))
-print(obj('/abrege result --user-id 1'))
-print(obj('/abrege result --user-id 1 --task-id 2'))
-######### 
+# obj = AbregeCommand()
+# print(79*"*")
+# #### Status ####
+# print(obj('/abrege status'))
+# print(obj('/abrege status --user-id 1'))
+# print(obj('/abrege status --user-id 1 --task-id 2'))
+# print(79*"*")
+# #####
+# #### Result ####
+# print(obj('/abrege result'))
+# print(obj('/abrege result --user-id 1'))
+# print(obj('/abrege result --user-id 1 --task-id 2'))
+# #########
 
-#### url ####
-print(obj('/abrege url'))
-print(obj('/abrege url --user-id 1'))
-print(obj('/abrege url --user-id 1 --url http://google.com'))
-print(obj('/abrege url --user-id 1 --url http://google.com --size 200'))
-print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french'))
-print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french --custom_prompt "sans fior"'))
-######### 
-
-
-#### Documents ####
-print(obj('/abrege document'))
-print(obj('/abrege document --user-id 1'))
-print(obj('/abrege document --user-id 1 --files file.pdf'))
-print(obj('/abrege document --user-id 1 --files file.pdf --size 200'))
-print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french'))
-print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french --custom_prompt "sans fior"'))
-######### 
+# #### url ####
+# print(obj('/abrege url'))
+# print(obj('/abrege url --user-id 1'))
+# print(obj('/abrege url --user-id 1 --url http://google.com'))
+# print(obj('/abrege url --user-id 1 --url http://google.com --size 200'))
+# print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french'))
+# print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french --custom_prompt "sans fior"'))
+# #########
 
 
+# #### Documents ####
+# print(obj('/abrege document'))
+# print(obj('/abrege document --user-id 1'))
+# print(obj('/abrege document --user-id 1 --files file.pdf'))
+# print(obj('/abrege document --user-id 1 --files file.pdf --size 200'))
+# print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french'))
+# print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french --custom_prompt "sans fior"'))
+# #########
 
 
-print(79*"*")
-print(obj('/abrege document --files 1 --user-id 1'))
-print(79*"*")
+# print(79*"*")
+# print(obj('/abrege document --files 1 --user-id 1'))
+# print(79*"*")
