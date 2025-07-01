@@ -15,7 +15,7 @@ help:
 install: install-uv ## Installation de l'environnement pour du développement local (gestionnaire de dépendances)
 	@if [ ! -d ".venv" ]; then \
 		echo "Synchronisation des dépendances..."; \
-		uv sync --group test --group ocr-backend --group ocr-service --group ocr-service-paddle; \
+		uv sync --group test --group  bot-mattermost; \
 	else \
 		echo "Dépendances déjà synchronisées (suppose .venv existant)"; \
 	fi
