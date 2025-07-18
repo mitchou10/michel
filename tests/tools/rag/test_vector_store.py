@@ -3,7 +3,7 @@ import pytest
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_core.vectorstores import VectorStore
-from tools.rag.vector_store import (
+from services.tools.rag.vector_store import (
     BaseVectorStore,
     FileToDocumentConverter,
 )

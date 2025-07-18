@@ -1,4 +1,4 @@
-from tools.wiki import WikipediaTool
+from services.tools.wiki import WikipediaTool
 
 
 def test_wikipedia_with_source():
