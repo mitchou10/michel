@@ -47,28 +47,18 @@ uvx ruff check . --fix && uvx ruff format
 ## Vue d'ensemble
 
 ```bash
-.
 ├── .env.example
 ├── .github
 ├── .gitignore
+├── .python-version
 ├── .vscode
-├── apps
-│   ├── .python-version
-│   ├── .ruff_cache
-│   ├── api
-│   ├── clients
-│   ├── commands
-│   ├── lib-js
-│   ├── Makefile
-│   ├── pyproject.toml
-│   ├── services
-│   ├── src
-│   ├── tests
-│   ├── tools
-│   └── uv.lock
 ├── docker-compose.yml
-├── Dockerfile
 ├── Dockerfiles
 ├── GEMINI.md
-└── README.md
+├── Makefile
+├── pyproject.toml
+├── README.md
+├── services
+├── tests
+└── uv.lock
 ```
