@@ -8,8 +8,9 @@ COPY pyproject.toml /app/pyproject.toml
 COPY uv.lock /app/uv.lock
 RUN uv sync --no-cache
 
-COPY ./src /app/src
+COPY services/clients /app/clients
+COPY services/backend /app/api
 
 ENV PYTHONPATH=/app
 
-CMD ["uv", "run", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--reload"]
+CMD ["uv", "run", "services/routes/matomo.py", "--host", "0.0.0.0", "--reload", "--port", "8002"]

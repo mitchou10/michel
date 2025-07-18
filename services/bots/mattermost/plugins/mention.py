@@ -34,6 +34,7 @@ class ChatBotPlugin(Plugin):
     )
     async def on_mention_channel_message(self, message: Message):
         """Réagit à tout message dans un canal spécifique."""
+        logger.info(f"ChatBotPlugin received message: {message.text}") # ADDED
         if message.user_id == self.driver.user_id:
             return
         logger.info(
@@ -134,7 +135,9 @@ class ChatBotPlugin(Plugin):
         self.driver.create_post(message.channel_id, ai_message.content)
 
 class DirectMessagePlugin(ChatBotPlugin):
-    @listen_to(r"^(?!/(?:abrege|grist)\b).*", direct_only=True)
+    # FIXME
+    # @listen_to(r"^(?!/(?:abrege|grist|matomo)\b).*", direct_only=True)
+    @listen_to(r"^(?!/(?:abrege|grist|matomo)).*", direct_only=True)
     async def on_mention_channel_message(self, message: Message):
         """Réagit à tout message dans un canal spécifique."""
         if message.user_id == self.driver.user_id:
