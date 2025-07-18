@@ -1,9 +1,9 @@
 services:
   bot:
+    container_name: bot-mattermost
     build:
       context: .
       dockerfile: Dockerfiles/services/bots/mattermost/Dockerfile
-    container_name: bot-mattermost
     env_file:
       - .env
     ports:
@@ -19,10 +19,10 @@ services:
       target: dev
     # image: michat/lib-js:dev
     env_file:
-    - .env
+      - .env
     ports:
-    - "8081:3000"
+      - "8081:3000"
     volumes:
-    - ./services/frontend/lib-js:/app
-    - /app/node_modules
+      - ./services/frontend/lib-js:/app
+      - /app/node_modules
     attach: true

@@ -4,13 +4,13 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 WORKDIR /app
 
-COPY apps/pyproject.toml /app/pyproject.toml
-COPY apps/uv.lock /app/uv.lock
-RUN cd apps/ && uv sync --no-cache
+COPY pyproject.toml /app/pyproject.toml
+COPY uv.lock /app/uv.lock
+RUN uv sync --no-cache
 
-COPY apps/clients /app/clients
-COPY apps/api /app/api
+COPY services/clients /app/clients
+COPY services/backend /app/api
 
 ENV PYTHONPATH=/app
 
-CMD ["uv", "run", "apps/api/routes/matomo.py", "--host", "0.0.0.0", "--reload", "--port", "8002"]
+CMD ["uv", "run", "services/routes/matomo.py", "--host", "0.0.0.0", "--reload", "--port", "8002"]
