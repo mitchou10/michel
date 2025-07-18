@@ -23,6 +23,6 @@ services:
     ports:
     - "8081:3000"
     volumes:
-    - ./apps/lib-js:/app
+    - ./services/frontend/lib-js:/app
     - /app/node_modules
     attach: true
