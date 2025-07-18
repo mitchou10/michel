@@ -7,20 +7,20 @@ ENV UV_LINK_MODE=copy
 
 WORKDIR /app
 
-COPY pyproject.toml /app/pyproject.toml
-COPY uv.lock /app/uv.lock
+COPY apps/pyproject.toml /app/pyproject.toml
+COPY apps/uv.lock /app/uv.lock
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-editable --group bot-mattermost --no-dev 
 RUN uv cache clean hatch
 
-COPY clients /app/clients
-COPY commands /app/commands/
-COPY services /app/services
-COPY src /app/src
+COPY apps/clients /app/clients
+COPY apps/commands /app/commands/
+COPY apps/services /app/services
+COPY apps/src /app/src
 # COPY services/__init__.py /app/services/__init__.py
 # COPY services/bots/__init__.py /app/services/bots/__init__.py
-COPY tools/ /app/tools/
+COPY apps/tools/ /app/tools/
 # COPY services/bots/mattermost/ /app/services/bots/mattermost
 
 ENV PYTHONPATH=/app
 
-CMD ["uv", "run", "services/bots/mattermost/bot.py", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "apps/services/bots/mattermost/bot.py", "--reload", "--host", "0.0.0.0", "--port", "8000"]
