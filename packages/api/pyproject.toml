@@ -35,8 +35,15 @@ bot-mattermost = [
     "qdrant-client>=1.14.3",
     "wikipedia>=1.4.0",
 ]
+database = [
+    "psycopg2-binary>=2.9.10",
+    "sqlalchemy>=2.0.41",
+]
 lint = [
     "ruff>=0.12.1",
+]
+migration = [
+    "alembic>=1.16.4",
 ]
 
 test = [
