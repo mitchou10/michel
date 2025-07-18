@@ -1,5 +1,5 @@
 from typing import Any, Dict
-from commands.base import BaseCommand
+from services.commands.base import BaseCommand
 
 
 class SubCommand(BaseCommand):

@@ -1,7 +1,7 @@
 from __future__ import annotations
 import asyncio
 from typing import Any, Dict, Optional
-from commands.base import BaseCommand
+from services.commands.base import BaseCommand
 from src.clients.grist.client import GristClient
 
 
