@@ -26,37 +26,6 @@ Le bot permet d’interroger un service Matomo et d’afficher les statistiques 
 
 ---
 
-## Installation
-
-1. **Cloner le dépôt**
-   ```bash
-   git clone <url-du-repo>
-   cd bot-mattermost
-   ```
-
-2. **Configurer les variables d’environnement**  
-   Créez un fichier `.env` à la racine avec :
-   ```
-   MM_URL=https://votre.mattermost.com
-   MM_TOKEN=<votre_token_bot>
-   MATOMO_SITE_URL=https://votre.matomo.com
-   MATOMO_SITE_ID=<id_site_par_défaut>
-   ```
-
-3. **Installer les dépendances**
-   ```bash
-   uv sync --no-cache
-   ```
-
-4. **Lancer le bot**
-   ```bash
-   uv run python -m src.main
-   ```
-   ou via Docker.
-  ```bash
-  docker compose up -d
-   ```
-
 ### Linter
 ```bash
 uvx ruff check .
@@ -75,20 +44,31 @@ uvx ruff check . --fix && uvx ruff format
 ```
 ---
 
-## Fonctionnalités à venir
+## Vue d'ensemble
 
-- **Intégration de services d’IA (OpenAI, LangChain, etc.)**
-- **Commandes personnalisées et automatisations**
-
----
-
-## Contribution
-
-Les contributions sont les bienvenues !  
-N’hésitez pas à ouvrir une issue ou une pull request pour proposer des améliorations ou signaler un bug.
-
----
-
-## Licence
-
-Projet sous licence MIT.
+```bash
+.
+├── .env.example
+├── .github
+├── .gitignore
+├── .vscode
+├── apps
+│   ├── .python-version
+│   ├── .ruff_cache
+│   ├── api
+│   ├── clients
+│   ├── commands
+│   ├── lib-js
+│   ├── Makefile
+│   ├── pyproject.toml
+│   ├── services
+│   ├── src
+│   ├── tests
+│   ├── tools
+│   └── uv.lock
+├── docker-compose.yml
+├── Dockerfile
+├── Dockerfiles
+├── GEMINI.md
+└── README.md
+```
