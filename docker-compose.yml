@@ -6,3 +6,23 @@ services:
     container_name: bot-mattermost
     env_file:
       - .env
+    ports:
+      - "8000:8000"
+
+  lib-js:
+    container_name: lib-js
+    restart: always
+    working_dir: /app
+    build:
+      context: .
+      dockerfile: Dockerfiles/lib-js/Dockerfile
+      target: dev
+    # image: michat/lib-js:dev
+    env_file:
+    - .env
+    ports:
+    - "8081:3000"
+    volumes:
+    - ./apps/lib-js:/app
+    - /app/node_modules
+    attach: true

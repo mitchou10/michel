@@ -21,7 +21,7 @@ class MatomoPlugin(Plugin):
         self.command = MatomoCommand(separator="/")
 
     # Décorateur pour les messages directs (DM)
-    @listen_to(_REGEX, direct_only=True)
+    # @listen_to(_REGEX, direct_only=True)
     
     # Décorateur pour les mentions dans les canaux publics/privés
     @listen_to(_REGEX, needs_mention=True)
