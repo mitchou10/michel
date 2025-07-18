@@ -7,14 +7,16 @@ from services.bots.mattermost.config import MATOMO_SITE_URL, MATOMO_SITE_ID
 
 logger = logging.getLogger(__name__)
 
+
 class MatomoClient:
     """
     Client pour interagir avec l'API Matomo.
     """
+
     def __init__(self, matomo_url: str = None, site_id: str = None):
         self.matomo_url = (matomo_url or MATOMO_SITE_URL or "").rstrip("/")
         self.site_id = site_id or MATOMO_SITE_ID or ""
-        
+
         if not self.matomo_url:
             logger.error("Configuration Matomo incomplète. Vérifiez MATOMO_SITE_URL")
             raise ValueError("Configuration Matomo manquante")
@@ -28,41 +30,43 @@ class MatomoClient:
         """Vérifie si le client Matomo est correctement configuré"""
         return bool(self.matomo_url and self.site_id)
 
-    def _make_request(self, method: str, params: Dict[str, Any] = None) -> Dict[str, Any]:
+    def _make_request(
+        self, method: str, params: Dict[str, Any] = None
+    ) -> Dict[str, Any]:
         """Fonction utilitaire pour faire des requêtes à l'API Matomo."""
         if not self.is_configured():
             logger.error("Client Matomo non configuré")
             return {}
-            
+
         if params is None:
             params = {}
-        
+
         # Paramètres standards pour chaque requête
         default_params = {
             "module": "API",
             "format": "json",
             "method": method,
         }
-        
+
         all_params = {**default_params, **params}
-        
+
         try:
             api_url = f"{self.matomo_url}/index.php"
             logger.info(f"Appel API Matomo: {api_url} avec méthode {method}")
-            
+
             response = requests.get(api_url, params=all_params)
             response.raise_for_status()
-            
+
             data = response.json()
-            
+
             # Gestion des erreurs Matomo
             if isinstance(data, dict) and data.get("result") == "error":
                 logger.error(f"Erreur API Matomo: {data.get('message')}")
                 return {}
-                
+
             logger.info(f"Données Matomo récupérées avec succès pour {method}")
             return data
-            
+
         except requests.exceptions.RequestException as e:
             logger.error(f"Erreur de communication avec l'API Matomo : {e}")
             return {}
@@ -97,13 +101,13 @@ class MatomoClient:
             "period": period,
             "date": date_param,
         }
-        
+
         data = self._make_request(method="VisitsSummary.get", params=params)
-        
+
         # Si data est un dict de jours pour une période, on agrège
         if isinstance(data, dict) and all(isinstance(v, dict) for v in data.values()):
             data = self._aggregate_period_stats(data)
-            
+
         return data
 
     def get_visits_summary(self, site_id: str = None) -> Dict[str, Any]:
@@ -124,7 +128,9 @@ class MatomoClient:
                 return site
         return {}
 
-    def get_top_pages(self, date: str = "today", limit: int = 3) -> List[Dict[str, Any]]:
+    def get_top_pages(
+        self, date: str = "today", limit: int = 3
+    ) -> List[Dict[str, Any]]:
         """Récupère les pages les plus visitées pour une journée"""
         params = {
             "idSite": self.site_id,
@@ -149,7 +155,9 @@ class MatomoClient:
             return {d["label"]: d["nb_visits"] for d in data}
         return {}
 
-    def get_top_countries(self, date: str = "today", limit: int = 3) -> List[Dict[str, Any]]:
+    def get_top_countries(
+        self, date: str = "today", limit: int = 3
+    ) -> List[Dict[str, Any]]:
         """Récupère les principaux pays visiteurs pour une journée"""
         params = {
             "idSite": self.site_id,
@@ -162,7 +170,13 @@ class MatomoClient:
             return data[:limit]
         return []
 
-    def format_stats_message(self, data: Dict[str, Any], date: str, site_name: str = None, site_url: str = None) -> str:
+    def format_stats_message(
+        self,
+        data: Dict[str, Any],
+        date: str,
+        site_name: str = None,
+        site_url: str = None,
+    ) -> str:
         """Formate les statistiques Matomo pour l'affichage"""
         if not data:
             return "❌ Aucune donnée disponible pour cette date"
@@ -197,7 +211,9 @@ class MatomoClient:
             logger.error(f"Erreur lors du formatage des données Matomo: {e}")
             return "❌ Erreur lors du formatage des données"
 
-    def format_stats_message_enriched(self, date: str, site_name: str = None, site_url: str = None) -> str:
+    def format_stats_message_enriched(
+        self, date: str, site_name: str = None, site_url: str = None
+    ) -> str:
         """Formate les statistiques Matomo enrichies pour l'affichage en tableaux Markdown"""
         data = self.get_stats(date)
         if not data:
@@ -321,11 +337,13 @@ class MatomoClient:
 
         return " ".join(parts)
 
-    def _aggregate_period_stats(self, data: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    def _aggregate_period_stats(
+        self, data: Dict[str, Dict[str, Any]]
+    ) -> Dict[str, Any]:
         """Agréger les stats sur une période (ex: week, month)"""
         if not data:
             return {}
-        
+
         agg = {
             "nb_visits": 0,
             "nb_uniq_visitors": 0,
@@ -333,19 +351,21 @@ class MatomoClient:
             "bounce_rate": [],
             "avg_time_on_site": [],
         }
-        
+
         for day in data.values():
             agg["nb_visits"] += int(day.get("nb_visits", 0))
             agg["nb_uniq_visitors"] += int(day.get("nb_uniq_visitors", 0))
             agg["nb_actions"] += int(day.get("nb_actions", 0))
             if "bounce_rate" in day:
                 try:
-                    agg["bounce_rate"].append(float(str(day["bounce_rate"]).replace("%", "")))
+                    agg["bounce_rate"].append(
+                        float(str(day["bounce_rate"]).replace("%", ""))
+                    )
                 except Exception:
                     pass
             if "avg_time_on_site" in day:
                 agg["avg_time_on_site"].append(int(day["avg_time_on_site"]))
-        
+
         # Moyenne pour bounce_rate et avg_time_on_site
         agg["bounce_rate"] = (
             f"{round(sum(agg['bounce_rate']) / len(agg['bounce_rate']), 1)}%"
@@ -357,7 +377,7 @@ class MatomoClient:
             if agg["avg_time_on_site"]
             else 0
         )
-        
+
         return agg
 
     def _is_valid_date(self, date_str: str) -> bool:

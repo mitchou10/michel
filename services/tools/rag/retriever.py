@@ -11,10 +11,15 @@ class RetrieverTool(BaseTool):
     Il permet de récupérer des documents pertinents en fonction d'une requête.
     """
 
-    def __init__(self,  vector_store: VectorStore, name:str = "retrieve_from_vector_store",description: str =(
-                "Interroge la base de données vectorielle pour récupérer les documents pertinents. "
-                "Utilisez ce tool pour obtenir des informations sur les documents stockés."
-            )):
+    def __init__(
+        self,
+        vector_store: VectorStore,
+        name: str = "retrieve_from_vector_store",
+        description: str = (
+            "Interroge la base de données vectorielle pour récupérer les documents pertinents. "
+            "Utilisez ce tool pour obtenir des informations sur les documents stockés."
+        ),
+    ):
         super().__init__(
             name=name,
             description=description,

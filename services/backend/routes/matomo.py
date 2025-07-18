@@ -5,6 +5,7 @@ from typing import Dict, Any
 router = APIRouter(prefix="/matomo", tags=["matomo"])
 matomo_service = MatomoService()
 
+
 @router.get("/stats")
 async def get_stats(date: str = "today") -> Dict[str, Any]:
     """Récupère les statistiques Matomo"""
@@ -13,6 +14,7 @@ async def get_stats(date: str = "today") -> Dict[str, Any]:
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @router.get("/stats/enriched")
 async def get_enriched_stats(date: str = "today") -> Dict[str, Any]:
     """Récupère les statistiques enrichies"""
@@ -20,6 +22,7 @@ async def get_enriched_stats(date: str = "today") -> Dict[str, Any]:
         return matomo_service.get_enriched_stats_data(date)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.get("/sites")
 async def get_sites() -> Dict[str, Any]:

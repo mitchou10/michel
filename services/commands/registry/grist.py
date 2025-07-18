@@ -7,6 +7,7 @@ from src.clients.grist.client import GristClient
 
 # ───────────────────────────── /grist ───────────────────────────── #
 
+
 class GristCommand(BaseCommand):
     """
     /grist
@@ -14,7 +15,7 @@ class GristCommand(BaseCommand):
     /grist records <table_id> [limit]
     """
 
-    def __init__(self,grist_client: GristClient, separator: str = "/") -> None:
+    def __init__(self, grist_client: GristClient, separator: str = "/") -> None:
         super().__init__("grist", separator=separator)
         self.grist_client = grist_client
 
@@ -72,7 +73,6 @@ if __name__ == "__main__":
     from src.clients.grist.client import GristClient
     import logging
 
-
     logger = logging.getLogger(__name__)
     ALLOWED_CHANNELS = ["sacados"]
     grist_client: GristClient = GristClient(
@@ -80,8 +80,10 @@ if __name__ == "__main__":
         api_key=os.environ["GRIST_API_KEY"],
         doc_id=os.environ["GRIST_DOC_ID"],
     )
-    cmd = GristCommand(grist_client=grist_client)          # supporte /grist...
-    bang = GristCommand(grist_client=grist_client, separator="!")      # ... ou !grist si tu veux
+    cmd = GristCommand(grist_client=grist_client)  # supporte /grist...
+    bang = GristCommand(
+        grist_client=grist_client, separator="!"
+    )  # ... ou !grist si tu veux
 
     for raw in [
         "/grist",

@@ -3,7 +3,7 @@ from services.bots.mattermost.config import (
     OPENAI_API_BASE,
     OPENAI_API_KEY,
     OPENAI_MODEL,
-    ACTIVE_PLUGINS
+    ACTIVE_PLUGINS,
 )
 from services.bots.mattermost.plugins.mention import ChatBotPlugin, DirectMessagePlugin
 from services.bots.mattermost.plugins.grist import GristBotPlugin
@@ -23,7 +23,9 @@ ALL_PLUGINS = {
     "MatomoPlugin": MatomoPlugin(),
     "ChatBotPlugin": ChatBotPlugin(),
     "DirectMessagePlugin": DirectMessagePlugin(),
-    "LLMNewsLetterBotPlugin": LLMNewsLetterBotPlugin(channel_id=NEWSLETTER_CHANNEL_ID, schedule_at="09:00"),
+    "LLMNewsLetterBotPlugin": LLMNewsLetterBotPlugin(
+        channel_id=NEWSLETTER_CHANNEL_ID, schedule_at="09:00"
+    ),
 }
 
 PLUGINS = [

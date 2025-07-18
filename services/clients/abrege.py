@@ -44,7 +44,7 @@ class Task:
 class AbregeClient:
     def __init__(
         self,
-        base_url: str ,
+        base_url: str,
         timeout: int | float = 15,
         *,
         api_key: str | None = None,
@@ -88,9 +88,7 @@ class AbregeClient:
 
     # ----------  GET /api/task/{id}  ----------
     def get_task_status(self, task_id: str) -> Task:
-        r = self.s.get(
-            f"{self.base_url}/api/task/{task_id}", timeout=self.timeout
-        )
+        r = self.s.get(f"{self.base_url}/api/task/{task_id}", timeout=self.timeout)
         if r.ok:
             return Task.from_json(r.json())
         raise AbregeError(f"GET /task/{task_id} failed ({r.status_code}): {r.text}")
@@ -146,9 +144,7 @@ class AbregeClient:
             mime = "application/octet-stream"
             if path.suffix.lower() == ".pdf":
                 mime = "application/pdf"
-            m_files.append(
-                ("file", (path.name, path.open("rb"), mime))
-            )
+            m_files.append(("file", (path.name, path.open("rb"), mime)))
 
         data = {
             "user_id": user_id,
@@ -182,7 +178,7 @@ if __name__ == "__main__":
         parameters={"language": "French", "size": 4000},
     )
     print("Task URL :", task1)
-    while task1.status not in ['failed', 'completed']:
+    while task1.status not in ["failed", "completed"]:
         task1 = client.get_task_status(task_id=task1.task_id)
         print(task1)
 

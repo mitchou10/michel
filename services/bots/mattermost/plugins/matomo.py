@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 class MatomoPlugin(Plugin):
     """Plugin Mattermost pour la commande `/matomo`."""
 
-    # FIXME 
+    # FIXME
     # _REGEX = r"^/matomo(?:\s+(.*))?$"
     _REGEX = r"^/matomo(?:\s+(.*))?$"
 
@@ -22,7 +22,7 @@ class MatomoPlugin(Plugin):
 
     # Décorateur pour les messages directs (DM)
     # @listen_to(_REGEX, direct_only=True)
-    
+
     # Décorateur pour les mentions dans les canaux publics/privés
     @listen_to(_REGEX, needs_mention=True)
     async def handle_matomo(self, message: Message, tail: Optional[str] = None):

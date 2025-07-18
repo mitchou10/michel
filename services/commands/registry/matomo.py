@@ -5,6 +5,7 @@ from clients.matomo import MatomoClient
 
 logger = logging.getLogger(__name__)
 
+
 class MatomoCommand(BaseCommand):
     def __init__(self, **kwargs) -> None:
         super().__init__("matomo", **kwargs)
@@ -15,7 +16,9 @@ class MatomoCommand(BaseCommand):
             "  /matomo             - Lister les sites disponibles\n"
             "  /matomo <id_site>   - Afficher les stats du jour pour un site"
         )
-        self.parser.add_argument("site_id", nargs="?", default=None, help="L'ID du site Matomo à interroger.")
+        self.parser.add_argument(
+            "site_id", nargs="?", default=None, help="L'ID du site Matomo à interroger."
+        )
 
     def handle(self, p: Dict[str, Any]) -> str:
         logger.debug(f"MatomoCommand.handle invoked with params: {p}")
@@ -29,12 +32,14 @@ class MatomoCommand(BaseCommand):
                 logger.debug(f"Matomo stats raw data: {stats}")
                 if not stats:
                     return f"😕 Aucune statistique trouvée pour le site `{site_id}` pour aujourd'hui."
-                
+
                 response = f"### 📈 Statistiques du jour pour le site `{site_id}`\n"
                 response += f"- **Visites :** {stats.get('nb_visits', 'N/A')}\n"
                 response += f"- **Visiteurs uniques :** {stats.get('nb_uniq_visitors', 'N/A')}\n"
                 response += f"- **Pages vues :** {stats.get('nb_pageviews', 'N/A')}\n"
-                response += f"- **Taux de rebond :** {stats.get('bounce_rate', 'N/A')}\n"
+                response += (
+                    f"- **Taux de rebond :** {stats.get('bounce_rate', 'N/A')}\n"
+                )
                 response += f"- **Durée moyenne des visites :** {stats.get('avg_time_on_site_readable', 'N/A')}"
                 return response
             except Exception as e:
@@ -52,5 +57,3 @@ class MatomoCommand(BaseCommand):
                 return response
             except Exception as e:
                 return f"❌ Erreur lors de la récupération de la liste des sites : {e}"
-
-    

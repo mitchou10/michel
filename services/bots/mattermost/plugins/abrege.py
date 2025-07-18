@@ -47,11 +47,11 @@ class AbregePlugin(Plugin):
         # Reconstitue la ligne complète – AbregeCommand attend toujours que le
         # *premier* token soit « /abrege ».
         user_id = message.user_id
-        
+
         if message.file_ids:
-            tail = f"document --files {message.file_ids} {tail if tail else ""}"
+            tail = f"document --files {message.file_ids} {tail if tail else ''}"
             tail = tail.strip()
-            
+
         raw_cmd = f"/abrege {tail.strip()}" if tail else "/abrege"
         logger.debug("AbregePlugin  commande brute : %s", raw_cmd)
         print(message.file_ids)
@@ -60,15 +60,15 @@ class AbregePlugin(Plugin):
         """
         if raw_cmd == "/abrege":
             self.driver.reply_to(message, response=cmd_plugin)
-            return 
-        
+            return
+
         raw_cmd = f"{raw_cmd} --user-id {user_id}"
         print(tail)
         print(raw_cmd)
-        print(79*"*")
+        print(79 * "*")
         try:
             response: Any = self.command(raw_cmd)
-            
+
         except Exception as exc:  # noqa: BLE001 – on journalise tout
             logger.exception("Erreur pendant l'exécution d'AbregeCommand")
             response = f"❌ Erreur : {exc}"
@@ -81,7 +81,7 @@ class AbregePlugin(Plugin):
             self.driver.reply_to(message, response)
         elif isinstance(response, (list, tuple)):
             # Cas où AbregeCommand renverrait plusieurs chaînes (future‑proof).
-            self.driver.reply_to(message,"\n".join(map(str, response)))
+            self.driver.reply_to(message, "\n".join(map(str, response)))
         else:
             # Fallback générique : cast → str
             self.driver.reply_to(message, str(response))
