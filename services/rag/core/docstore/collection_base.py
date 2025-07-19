@@ -4,6 +4,8 @@ from typing import Union
 
 from openai import AsyncOpenAI, OpenAI
 
+from services.database.schemas.documents_store.schema import VectorBase
+
 
 class BaseCollectionManager(ABC):
     def __init__(self, client: Union[AsyncOpenAI, OpenAI], embedding_model_name: str):
@@ -43,3 +45,25 @@ class BaseCollectionManager(ABC):
 
     @abstractmethod
     def collection_exists(self, name: str) -> bool: ...
+
+    @abstractmethod
+    def add_documents(self, collection_name: str, documents: list): ...
+
+    @abstractmethod
+    async def aadd_documents(self, collection_name: str, documents: list): ...
+
+    @abstractmethod
+    def get_document(self, collection: str, document_id: str) -> VectorBase: ...
+
+    @abstractmethod
+    def update_document(
+        self, collection: str, doc_id: str, new_data: VectorBase
+    ) -> VectorBase: ...
+
+    @abstractmethod
+    def delete_documents(self, collection: str, docs_id: list[str]) -> bool: ...
+
+    @abstractmethod
+    def query(
+        self, collection: str, query: str, filter: dict = None, k: int = 5
+    ) -> list[VectorBase]: ...
