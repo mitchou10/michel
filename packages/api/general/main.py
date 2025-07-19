@@ -1,9 +1,10 @@
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from api.general.routes.api import api_router
-import time
-import uvicorn
 import logging
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from api.general.routes.api import api_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -31,8 +32,8 @@ app.include_router(api_router, prefix="/api")
 if __name__ == "__main__":
   try:
     uvicorn.run(
-      app, 
-      host="0.0.0.0", 
+      app,
+      host="0.0.0.0",
       port=8000,
       log_level="info",
       access_log=False,

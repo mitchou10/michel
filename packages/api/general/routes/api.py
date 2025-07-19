@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+
 from api.general.routes.matomo import router as matomo_router
 
 api_router = APIRouter()
