@@ -46,6 +46,7 @@ class DummyCollectionManager(BaseCollectionManager):
 
     def delete_documents(self, collection, docs_id):
         for doc_id in docs_id:
-            del self.__collections[collection][doc_id]
+            if doc_id in self.__collections[collection]:
+                del self.__collections[collection][doc_id]
 
     def query(self, collection, query, filter=None, k=5): ...
