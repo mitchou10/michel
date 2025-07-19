@@ -3,7 +3,7 @@ from typing import Generic, List, Optional, Type, TypeVar
 
 from pydantic import BaseModel
 
-from services.database.connector.db import get_db
+from shared.database.connector.db import get_db
 
 ModelType = TypeVar("ModelType")
 ModelBase = TypeVar("SchemaType", bound=BaseModel)

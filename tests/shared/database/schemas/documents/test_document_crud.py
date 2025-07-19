@@ -4,9 +4,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from services.database.connector.db import Base
-from services.database.schemas.documents.crud import DocumentCrud
-from services.database.schemas.documents.schema import (
+from shared.database.connector.db import Base
+from shared.database.schemas.documents.crud import DocumentCrud
+from shared.database.schemas.documents.schema import (
     DocumentCreate,
     DocumentUpdate,
 )

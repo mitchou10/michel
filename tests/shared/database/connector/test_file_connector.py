@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from services.database.connector.file import LocalFileConnector
+from shared.database.connector.file import LocalFileConnector
 
 
 @pytest.fixture

@@ -5,18 +5,8 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "aiohttp>=3.12.13",
-    "duckduckgo-search>=8.0.4",
-    "fastapi>=0.115.14",
-    "langchain>=0.3.26",
-    "langchain-community>=0.3.26",
-    "langchain-openai>=0.3.27",
-    "langgraph>=0.5.0",
-    "matplotlib>=3.10.3",
     "python-dotenv>=1.1.1",
-    "python-multipart>=0.0.20",
     "pytz>=2025.2",
-    "uvicorn>=0.35.0",
 ]
 
 [dependency-groups]
@@ -31,6 +21,10 @@ bot-mattermost = [
 ]
 lint = [
     "ruff>=0.12.1",
+]
+shared-database = [
+    "pydantic>=2.11.7",
+    "sqlalchemy>=2.0.41",
 ]
 test = [
     "pytest>=8.4.1",

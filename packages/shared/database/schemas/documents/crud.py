@@ -1,6 +1,6 @@
-from services.database.schemas.base import BaseCrud
-from services.database.schemas.documents.model import Document
-from services.database.schemas.documents.schema import (
+from shared.database.schemas.base import BaseCrud
+from shared.database.schemas.documents.model import Document
+from shared.database.schemas.documents.schema import (
     DocumentBase,
     DocumentCreate,
     DocumentUpdate,

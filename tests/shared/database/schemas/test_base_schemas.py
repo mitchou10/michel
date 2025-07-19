@@ -4,9 +4,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from services.database.connector.db import Base
-from services.database.schemas.knowledge.crud import KnowledgeCrud
-from services.database.schemas.knowledge.schema import (
+from shared.database.connector.db import Base
+from shared.database.schemas.knowledge.crud import KnowledgeCrud
+from shared.database.schemas.knowledge.schema import (
     KnowledgeCreate,
     KnowledgeUpdate,
     VisibilityEnum,

@@ -1,8 +1,8 @@
 # crud/knowledge_crud.py
 
-from services.database.schemas.base import BaseCrud
-from services.database.schemas.knowledge.model import Knowledge
-from services.database.schemas.knowledge.schema import (
+from shared.database.schemas.base import BaseCrud
+from shared.database.schemas.knowledge.model import Knowledge
+from shared.database.schemas.knowledge.schema import (
     KnowledgeBase,
     KnowledgeCreate,
     KnowledgeUpdate,

@@ -11,7 +11,7 @@ from sqlalchemy import (
     Text,
 )
 
-from services.database.connector.db import Base
+from shared.database.connector.db import Base
 
 
 class VisibilityEnum(enum.Enum):
