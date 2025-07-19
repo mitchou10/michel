@@ -1,12 +1,15 @@
 services:
-  api:
-    container_name: api
+  api-general:
+    container_name: api-general
     restart: always
     build:
-      context: packages/api
-      dockerfile: Dockerfile
+      context: ./packages/
+      dockerfile: api/general/Dockerfile
     env_file:
-      - packages/api/.env
+      - packages/.env
+    volumes:
+      - ./packages/api/general/:/app/api/general/
+      - ./packages/shared/:/app/shared/
     ports:
       - "8000:8000"
     attach: true
