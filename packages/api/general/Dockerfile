@@ -12,6 +12,4 @@ RUN uv sync --no-cache --all-groups
 COPY api/general/ /app/api/general/
 COPY shared/ /app/shared/
 
-CMD ["uv", "run", "api/general/main.py", "--reload", "--host", "0.0.0.0", "--port", "8000"]
-
-# CMD ["sleep", "infinity"]
+CMD ["uv", "run", "api/general/main.py", "--host", "0.0.0.0", "--port", "8000", "--reload"]
