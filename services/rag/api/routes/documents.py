@@ -74,7 +74,7 @@ async def create(
                     id=doc.id,
                     knowledge_id=knowledge_id,
                     owner_id=owner_id,
-                    title="",
+                    title=main_document.title,
                     content=doc.content,
                     tags=doc.tags,
                     topics=doc.topics,
@@ -107,8 +107,11 @@ async def update(id: str, payload: DocumentUpdate) -> DocumentBase:
     return updated
 
 
-@document_router.delete("/document/{id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete(id: str):
+@document_router.delete(
+    "/document/{id}",
+    response_model=DocumentBase,
+)
+async def delete(id: str) -> DocumentBase:
     to_delete = document_crud.get(_id=id)
     deleted = document_crud.delete(_id=id)
 
