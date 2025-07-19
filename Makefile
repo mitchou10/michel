@@ -35,9 +35,9 @@ lint: install ## Lint le code du dépôt
 clean: ## Nettoyage du dépôt
 	rm -rf __pycache__ .pytest_cache .ruff_cache .mypy_cache
 
-test-src: install ## Lancer les tests du dépôt
+tests: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
-	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./src tests/src
+	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./services tests/ -v -s
 
 test-tools: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."

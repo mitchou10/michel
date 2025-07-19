@@ -9,3 +9,11 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# frontend
+*.env
+*.DS_Store
+*node_modules/
+
+.ruff_cache
+.coverage
