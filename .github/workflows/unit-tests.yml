@@ -16,7 +16,7 @@ on:
         default: 3.X
 
 jobs:
-  tests:
+  test-shared-database:
     name: Run unit tests
     runs-on: ubuntu-24.04
     permissions:
@@ -30,5 +30,22 @@ jobs:
       with:
         python-version: ${{ inputs.PYTHON_VERSION }}
 
-    - name: Run tests
-      run: make tests
+    - name: Run test-shared-database
+      run: make test-shared-database
+
+  test-shared-command:
+    name: Run unit tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ inputs.PYTHON_VERSION }}
+
+    - name: Run test-shared-command
+      run: make test-shared-command
