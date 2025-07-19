@@ -1,9 +1,8 @@
-from fastapi import APIRouter, HTTPException, Query, Depends
-from typing import Optional, List, Dict, Any
-from datetime import datetime, date
+from fastapi import APIRouter, HTTPException, Query
+from typing import Optional
 from ..config import MATOMO_SITE_URL
 
-from shared.clients.matomo.client import MatomoClient
+from shared.clients.matomo import MatomoClient
 
 import logging
 
