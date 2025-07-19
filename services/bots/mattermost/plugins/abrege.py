@@ -6,7 +6,7 @@ from mmpy_bot import Plugin, Message
 from mmpy_bot import listen_to
 
 # Le parseur de commandes haut‑niveau (défini précédemment)
-from commands.registry.abrege import AbregeCommand
+from services.commands.registry.abrege import AbregeCommand
 
 logger = logging.getLogger(__name__)
 

@@ -6,8 +6,8 @@ from mattermostautodriver.endpoints.posts import Posts
 
 from langchain_core.messages import HumanMessage, AIMessage
 
-from tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
-from src.agents.react import react_agent_creator
+from services.tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
+from services.agents.react import react_agent_creator
 from mattermostautodriver.endpoints.files import Files
 
 from services.bots.mattermost.prompts.mention_prompt import get_mention_system_prompt
