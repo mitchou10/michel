@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException, Query
+import logging
 from typing import Optional
-from ..config import MATOMO_SITE_URL
+
+from fastapi import APIRouter, HTTPException, Query
 
 from shared.clients.matomo import MatomoClient
 
-import logging
+from ..config import MATOMO_SITE_URL
 
 logging.basicConfig(
     level=logging.INFO,
@@ -44,14 +45,16 @@ async def get_site_info(site_id: int):
 @router.get("/visits/summary")
 async def get_visits_summary(
     period: str = Query(default="day", description="Période: day, week, month, year"),
-    date: str = Query(default="today", description="Date: today, yesterday, 2024-01-01"),
+    date: str = Query(
+        default="today", description="Date: today, yesterday, 2024-01-01"
+    ),
     site_id: Optional[int] = Query(default=None, description="ID du site")
 ):
     """Récupère le résumé des visites."""
     try:
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
             return await matomo_client.get_visits_summary(period, date, site_id)
@@ -62,17 +65,21 @@ async def get_visits_summary(
 @router.get("/visits/unique")
 async def get_unique_visitors(
     period: str = Query(default="day", description="Période: day, week, month, year"),
-    date: str = Query(default="today", description="Date: today, yesterday, 2024-01-01"),
+    date: str = Query(
+        default="today", description="Date: today, yesterday, 2024-01-01"
+    ),
     site_id: Optional[int] = Query(default=None, description="ID du site")
 ):
     """Récupère le nombre de visiteurs uniques."""
     try:
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
-            unique_visitors = await matomo_client.get_unique_visitors(period, date, site_id)
+            unique_visitors = await matomo_client.get_unique_visitors(
+                period, date, site_id
+            )
             return {"unique_visitors": unique_visitors, "period": period, "date": date}
     except Exception as e:
         logger.error(f"Error fetching unique visitors: {e}")
@@ -81,14 +88,17 @@ async def get_unique_visitors(
 @router.get("/pages/report")
 async def get_pages_report(
     period: str = Query(default="day", description="Période: day, week, month, year"),
-    date: str = Query(default="today", description="Date: today, yesterday, 2024-01-01"),
+    date: str = Query(
+        default="today",
+        description="Date: today, yesterday, 2024-01-01"
+    ),
     site_id: Optional[int] = Query(default=None, description="ID du site")
 ):
     """Récupère le rapport des pages les plus visitées."""
     try:
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
             return await matomo_client.get_pages_report(period, date, site_id)
@@ -97,12 +107,14 @@ async def get_pages_report(
         raise HTTPException(status_code=500, detail="Error fetching pages report")
 
 @router.get("/goals")
-async def get_goals(site_id: Optional[int] = Query(default=None, description="ID du site")):
+async def get_goals(
+    site_id: Optional[int] = Query(default=None, description="ID du site")
+):
     """Récupère la liste des objectifs configurés."""
     try:
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
             return await matomo_client.get_goals(site_id)
@@ -113,14 +125,17 @@ async def get_goals(site_id: Optional[int] = Query(default=None, description="ID
 @router.get("/goals/overview")
 async def get_goals_overview(
     period: str = Query(default="day", description="Période: day, week, month, year"),
-    date: str = Query(default="today", description="Date: today, yesterday, 2024-01-01"),
+    date: str = Query(
+        default="today",
+        description="Date: today, yesterday, 2024-01-01"
+    ),
     site_id: Optional[int] = Query(default=None, description="ID du site")
 ):
     """Récupère l'aperçu des conversions d'objectifs."""
     try:
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
             return await matomo_client.get_goals_overview(period, date, site_id)
@@ -137,7 +152,7 @@ async def get_live_visitors(
     try:
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
             visitors = await matomo_client.get_live_visitors(last_minutes, site_id)
@@ -164,39 +179,61 @@ async def get_custom_report(
             additional_params["period"] = period
         if date:
             additional_params["date"] = date
-            
+
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
-            return await matomo_client.get_custom_report(method, additional_params, site_id)
+            return await matomo_client.get_custom_report(
+                method,
+                additional_params,
+                site_id
+            )
     except Exception as e:
         logger.error(f"Error fetching custom report: {e}")
         raise HTTPException(status_code=500, detail="Error fetching custom report")
 
 @router.get("/dashboard")
 async def get_dashboard(
-    period: str = Query(default="day", description="Période: day, week, month, year"),
-    date: str = Query(default="today", description="Date: today, yesterday, 2024-01-01"),
+    period: str = Query(
+        default="day",
+        description="Période: day, week, month, year"
+    ),
+    date: str = Query(
+        default="today",
+        description="Date: today, yesterday, 2024-01-01"
+    ),
     site_id: Optional[int] = Query(default=None, description="ID du site")
 ):
     """Récupère un tableau de bord avec les principales métriques."""
     try:
         matomo_client = MatomoClient(
             base_url=MATOMO_SITE_URL,
-            site_id=site_id or MATOMO_SITE_ID
+            site_id=site_id
         )
         async with matomo_client:
             # Récupération parallèle des principales métriques
-            visits_summary = await matomo_client.get_visits_summary(period, date, site_id)
-            unique_visitors = await matomo_client.get_unique_visitors(period, date, site_id)
-            pages_report = await matomo_client.get_pages_report(period, date, site_id)
-            
+            visits_summary = await matomo_client.get_visits_summary(
+                period,
+                date,
+                site_id
+            )
+            unique_visitors = await matomo_client.get_unique_visitors(
+                period,
+                date,
+                site_id
+            )
+            pages_report = await matomo_client.get_pages_report(
+                period,
+                date,
+                site_id
+            )
+
             return {
                 "period": period,
                 "date": date,
-                "site_id": site_id or MATOMO_SITE_ID,
+                "site_id": site_id,
                 "visits_summary": visits_summary,
                 "unique_visitors": unique_visitors,
                 "top_pages": pages_report.data[:5] if pages_report.data else []
