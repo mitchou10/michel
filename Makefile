@@ -33,8 +33,17 @@ install: install-uv ## Installation de l'environnement pour du développement lo
 		echo "Dépendances déjà synchronisées (suppose .venv existant)"; \
 	fi
 
+install-shared-command: install-uv
+		@echo "Synchronisation des dépendances..."
+		cd packages/ && uv sync --group test
+test-shared-commands: install-shared-command ## Lancer les tests du dépôt
+	@echo "Lancement des tests..."
+	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./shared/commands ../tests/shared/commands -v -s
+
+
+
 lint: install ## Lint le code du dépôt
-	cd packages/api && uv run ruff check .
+	cd packages/ && uv run ruff check .
 
 clean: ## Nettoyage du dépôt
 	rm -rf **/**/__pycache__ **/**/.pytest_cache **/**/.ruff_cache **/**/.mypy_cache
@@ -47,9 +56,6 @@ test-tools: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
 	PYTHONPATH=$(PWD)/packages/api cd packages/api && uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=tools tests/tools
 
-test-commands: install ## Lancer les tests du dépôt
-	@echo "Lancement des tests..."
-	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./shared/commands ../tests/shared/commands -v -s
 
 docker-build: install ## Build des images Docker
 	docker compose -f docker-compose.yml build --no-cache
