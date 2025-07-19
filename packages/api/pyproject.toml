@@ -46,7 +46,9 @@ migration = [
     "alembic>=1.16.4",
 ]
 rag-core = [
+    "nltk>=3.9.1",
     "openai>=1.97.0",
+    "unstructured>=0.18.9",
 ]
 
 test = [
