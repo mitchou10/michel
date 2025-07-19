@@ -257,6 +257,9 @@ lint = [
 migration = [
     { name = "alembic" },
 ]
+rag-core = [
+    { name = "openai" },
+]
 test = [
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -300,6 +303,7 @@ database = [
 ]
 lint = [{ name = "ruff", specifier = ">=0.12.1" }]
 migration = [{ name = "alembic", specifier = ">=1.16.4" }]
+rag-core = [{ name = "openai", specifier = ">=1.97.0" }]
 test = [
     { name = "pytest", specifier = ">=8.4.1" },
     { name = "pytest-cov", specifier = ">=6.2.1" },

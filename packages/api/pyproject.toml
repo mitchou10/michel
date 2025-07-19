@@ -45,6 +45,9 @@ lint = [
 migration = [
     "alembic>=1.16.4",
 ]
+rag-core = [
+    "openai>=1.97.0",
+]
 
 test = [
     "pytest>=8.4.1",
