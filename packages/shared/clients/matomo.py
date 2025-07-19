@@ -1,7 +1,6 @@
 import httpx
 import logging
-import asyncio
-from typing import Optional, Dict, Any, List, Union
+from typing import Optional, Dict, Any, List
 from urllib.parse import urljoin, urlencode
 
 import logging
