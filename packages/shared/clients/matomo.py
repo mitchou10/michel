@@ -62,7 +62,7 @@ class MatomoClient:
             'method': 'SitesManager.getSitesWithAtLeastViewAccess'
         }
         data = await self._make_request(params)
-        return [MatomoSiteInfo(**site) for site in data]
+        return data
     
     async def get_site_info(self, site_id: int):
         """Récupère les informations d'un site"""
