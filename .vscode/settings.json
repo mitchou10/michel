@@ -1,14 +1,10 @@
 {
   "editor.codeActionsOnSave": {
-    "source.fixAll": true
+    "source.fixAll": "explicit"
   },
   "emmet.includeLanguages": {
     "postcss": "css"
   },
-  "npm-intellisense.importES6": true,
-  "npm-intellisense.importQuotes": "'",
-  "npm-intellisense.importLinebreak": "\n",
-  "npm-intellisense.importDeclarationType": "const",
   "stylelint.enable": true,
   "stylelint.validate": [
     "css",

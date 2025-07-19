@@ -1,5 +1,4 @@
-PYTHONPATH=$(PWD)
-
+PYTHONPATH=$(PWD)/packages/api
 
 
 .PHONY:  help
@@ -12,12 +11,10 @@ help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-25s\033[0m %s\n", $$1, $$2}'
 
-install: install-uv ## Installation de l'environnement pour du développement local (gestionnaire de dépendances)
-	@if [ ! -d ".venv" ]; then \
-		echo "Synchronisation des dépendances..."; \
-		uv sync --group test --group  bot-mattermost; \
-	else \
-		echo "Dépendances déjà synchronisées (suppose .venv existant)"; \
+init: ## init project
+	@if [ ! -d "packages/api/.env" ]; then \
+		echo "Création du fichier d'env de l'api (veuillez à renseigner les valeurs manquantes dans le fichier généré 'packages/api/.env')..."; \
+		cp packages/api/.env.example packages/api/.env; \
 	fi
 
 install-uv: ## installation de uv (gestionnaire de dépendances)
@@ -28,22 +25,37 @@ install-uv: ## installation de uv (gestionnaire de dépendances)
 		echo "uv déjà installé"; \
 	fi
 
-lint: install ## Lint le code du dépôt
-	uv run ruff check .
+install: install-uv ## Installation de l'environnement pour du développement local (gestionnaire de dépendances)
+	@if [ ! -d "packages/api/.venv" ]; then \
+		echo "Synchronisation des dépendances..."; \
+		cd packages/api && uv sync --all-groups; \
+	else \
+		echo "Dépendances déjà synchronisées (suppose .venv existant)"; \
+	fi
 
+lint: install ## Lint le code du dépôt
+	cd packages/api && uv run ruff check .
 
 clean: ## Nettoyage du dépôt
-	rm -rf __pycache__ .pytest_cache .ruff_cache .mypy_cache
+	rm -rf packages/api/__pycache__ packages/api/.pytest_cache packages/api/.ruff_cache packages/api/.mypy_cache
 
 tests: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
-	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./services tests/ -v -s
+	PYTHONPATH=$(PWD)/packages/api cd packages/api && uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=services tests/ -v -s
 
 test-tools: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
-	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./tools tests/tools
-
+	PYTHONPATH=$(PWD)/packages/api cd packages/api && uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=tools tests/tools
 
 test-commands: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
-	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./commands tests/commands
+	PYTHONPATH=$(PWD)/packages/api cd packages/api && uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=commands tests/commands
+
+docker-build: install ## Build des images Docker
+	docker compose -f docker-compose.yml build --no-cache
+
+docker-up: install docker-build ## Lancer les services Docker
+	docker compose -f docker-compose.yml up -d
+
+docker-down: ## Stopper les services Docker
+	docker compose -f docker-compose.yml down

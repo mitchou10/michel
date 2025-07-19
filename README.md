@@ -42,51 +42,37 @@ uvx ruff check . --fix && uvx ruff format
 
 ```bash
 .
-├── Dockerfiles
-│   ├── api
-│   ├── lib-js
-│   └── services
-│       └── bots
-│           └── mattermost
-├── services
-│   ├── agents
-│   ├── backend
-│   │   └── routes
-│   ├── bots
-│   │   └── mattermost
-│   │       ├── plugins
-│   │       ├── prompts
-│   │       ├── registry
-│   │       └── utils
-│   ├── clients
-│   │   ├── grist
-│   │   └── new-matomo
-│   ├── commands
-│   │   └── registry
-│   ├── database
-│   │   ├── connector
-│   │   └── schemas
-│   │       ├── documents
-│   │       └── knowledge
-│   ├── frontend
-│   │   └── lib-js
-│   │       ├── e2e
-│   │       ├── public
-│   │       └── src
-│   │           ├── components
-│   │           │   └── chat
-│   │           ├── composables
-│   │           ├── router
-│   │           └── views
-│   └── tools
-│       └── rag
-└── tests
-    ├── commands
-    ├── services
-    │   └── database
-    │       ├── connector
-    │       └── schemas
-    │           └── documents
-    └── tools
-        └── rag
+└── packages
+    ├── api
+    │   ├── services
+    │   │   ├── agents
+    │   │   ├── backend
+    │   │   │   └── routes
+    │   │   ├── bots
+    │   │   │   └── mattermost
+    │   │   ├── clients
+    │   │   │   ├── grist
+    │   │   │   └── matomo
+    │   │   ├── commands
+    │   │   │   └── registry
+    │   │   ├── database
+    │   │   │   ├── connector
+    │   │   │   └── schemas
+    │   │   └── tools
+    │   │       └── rag
+    │   └── tests
+    │       ├── commands
+    │       ├── services
+    │       │   └── database
+    │       └── tools
+    │           └── rag
+    └── lib-js
+        ├── e2e
+        ├── public
+        └── src
+            ├── components
+            │   └── chat
+            ├── composables
+            ├── router
+            └── views
 ```
