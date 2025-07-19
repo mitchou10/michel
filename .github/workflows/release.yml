@@ -1,36 +1,42 @@
-# .github/workflows/release-prod.yml
-name: Release Final
+name: Release
 
 on:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: write
-  pull-requests: write
+  workflow_call:
+    outputs:
+      release-created:
+        description: Has the release been created
+        value: ${{ jobs.release.outputs.release-created }}
+      major-tag:
+        description: Major version tag
+        value: ${{ jobs.release.outputs.major-tag }}
+      minor-tag:
+        description: Minor version tag
+        value: ${{ jobs.release.outputs.minor-tag }}
+      patch-tag:
+        description: Patch version tag
+        value: ${{ jobs.release.outputs.patch-tag }}
 
 jobs:
   release:
-    runs-on: actions-runner-controller
-
+    name: Release application
+    runs-on: ubuntu-24.04
+    outputs:
+      release-created: ${{ steps.release.outputs.release_created }}
+      major-tag: ${{ steps.release.outputs.major }}
+      minor-tag: ${{ steps.release.outputs.minor }}
+      patch-tag: ${{ steps.release.outputs.patch }}
+    permissions:
+      contents: write
+      pull-requests: write
+    if: ${{ !contains(github.event.head_commit.message, '[skip gha]') }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          fetch-tags: true
+    - name: Checkout repository
+      uses: actions/checkout@v4
 
-      - name: Set release info
-        id: vars
-        run: |
-          echo "prerelease=false" >> $GITHUB_OUTPUT
-          echo "target_branch=main" >> $GITHUB_OUTPUT
-
-      - name: Run Release Please for stable
-        uses: googleapis/release-please-action@v4
-        with:
-          release-type: python
-          token: ${{ secrets.MY_GITHUB_TOKEN }}
-          target-branch: ${{ steps.vars.outputs.target_branch }}
-          prerelease: ${{ steps.vars.outputs.prerelease }}
+    - name: Run Release Please
+      uses: googleapis/release-please-action@v4
+      id: release
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        target-branch: ${{ github.ref_name }}
+        manifest-file: ${{ (github.ref_name == 'main' && './release-please-config-release.json') || (github.ref_name == 'dev' && './release-please-config-prerelease.json') }}
