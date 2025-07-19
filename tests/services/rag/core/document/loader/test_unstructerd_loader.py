@@ -10,9 +10,6 @@ def test_unstructerd_loader():
     sources_id = []
     next_doc_id = None
     for page in pages[:-1]:
-        print(
-            f"Page {page.extras.get('page_number', 'N/A')} - source_id: {page.source_id} - next_doc_id: {page.next_doc_id}"
-        )
         sources_id.append(page.source_id)
         assert next_doc_id == page.next_doc_id
         next_doc_id = page.next_doc_id
