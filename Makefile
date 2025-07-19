@@ -37,7 +37,7 @@ lint: install ## Lint le code du dépôt
 	cd packages/api && uv run ruff check .
 
 clean: ## Nettoyage du dépôt
-	rm -rf packages/api/__pycache__ packages/api/.pytest_cache packages/api/.ruff_cache packages/api/.mypy_cache
+	rm -rf **/**/__pycache__ **/**/.pytest_cache **/**/.ruff_cache **/**/.mypy_cache
 
 tests: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
