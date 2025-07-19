@@ -1,7 +1,8 @@
 import logging
 from typing import Any, Dict
-from services.commands.base import BaseCommand
-from services.clients.matomo import MatomoClient
+
+from commands.base import BaseCommand
+from shared.clients.matomo import MatomoClient
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +31,9 @@ class MatomoCommand(BaseCommand):
             try:
                 stats = self.client.get_visits_summary(site_id)
                 logger.debug(f"Matomo stats raw data: {stats}")
+                no_stats = f"😕 Aucune statistique trouvée pour le site `{site_id}` pour aujourd'hui."
                 if not stats:
-                    return f"😕 Aucune statistique trouvée pour le site `{site_id}` pour aujourd'hui."
+                    return no_stats
 
                 response = f"### 📈 Statistiques du jour pour le site `{site_id}`\n"
                 response += f"- **Visites :** {stats.get('nb_visits', 'N/A')}\n"
@@ -40,7 +42,7 @@ class MatomoCommand(BaseCommand):
                 response += (
                     f"- **Taux de rebond :** {stats.get('bounce_rate', 'N/A')}\n"
                 )
-                response += f"- **Durée moyenne des visites :** {stats.get('avg_time_on_site_readable', 'N/A')}"
+                response += f"- **Durée moyenne des visites :** {stats.get('avg_time_on_site_readable', 'N/A')}\n"
                 return response
             except Exception as e:
                 return f"❌ Erreur lors de la récupération des statistiques : {e}"

@@ -1,4 +1,4 @@
-from services.tools.search import ArxivSearchTool
+from tools.search import ArxivSearchTool
 
 
 def test_arxiv_search():
@@ -22,9 +22,9 @@ def test_arxiv_search_no_results():
     result = ArxivSearchTool().execute(query=query)
 
     assert isinstance(result, str), "Le résultat doit être une chaîne de caractères."
-    assert result == "Aucun résultat trouvé sur arXiv.", (
-        "Le résultat doit indiquer qu'aucun résultat n'a été trouvé."
-    )
+    assert (
+        result == "Aucun résultat trouvé sur arXiv."
+    ), "Le résultat doit indiquer qu'aucun résultat n'a été trouvé."
 
 
 def test_arxiv_tool():
@@ -32,17 +32,17 @@ def test_arxiv_tool():
     query = "deep learning"
     result = ArxivSearchTool().tool.run(query)
 
-    assert isinstance(result, str), (
-        "Le résultat de l'outil doit être une chaîne de caractères."
-    )
+    assert isinstance(
+        result, str
+    ), "Le résultat de l'outil doit être une chaîne de caractères."
     assert len(result) > 0, "Le résultat de l'outil ne doit pas être vide."
 
     # Vérifier que le résultat contient des sections attendues
     assert "**Titre :**" in result, "Le résultat de l'outil doit contenir un titre."
-    assert "**Auteurs :**" in result, (
-        "Le résultat de l'outil doit contenir des auteurs."
-    )
+    assert (
+        "**Auteurs :**" in result
+    ), "Le résultat de l'outil doit contenir des auteurs."
     assert "**Résumé :**" in result, "Le résultat de l'outil doit contenir un résumé."
-    assert "[Lire sur arXiv]" in result, (
-        "Le résultat de l'outil doit contenir un lien vers arXiv."
-    )
+    assert (
+        "[Lire sur arXiv]" in result
+    ), "Le résultat de l'outil doit contenir un lien vers arXiv."
