@@ -4,6 +4,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from services.database.schemas.documents_store.schema import VectorBase
+
 
 class DocumentBase(BaseModel):
     id: str
@@ -17,6 +19,9 @@ class DocumentBase(BaseModel):
     tags: Optional[List[str]] = None
     extras: Optional[Dict] = None
     is_archived: Optional[bool] = False
+    source_id: Optional[str] = None
+    next_doc_id: Optional[str] = None
+    vector: Optional[VectorBase] = None
 
 
 class DocumentCreate(DocumentBase):
@@ -32,6 +37,9 @@ class DocumentUpdate(BaseModel):
     tags: Optional[List[str]] = None
     extras: Optional[Dict] = None
     is_archived: Optional[bool] = False
+    source_id: Optional[str] = None
+    next_doc_id: Optional[str] = None
+    vector: Optional[VectorBase] = None
 
 
 class DocumentInDBBase(DocumentBase):
