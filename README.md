@@ -9,22 +9,16 @@ Ce projet est un **bot Mattermost** écrit en Python, conçu pour enrichir vos c
 Le bot est pensé pour être extensible et s’intégrer facilement à d’autres services.
 
 ---
+### Démarrer
+Créer un fichier `.env` à partir de `.env.example`.
 
-## Statistiques Matomo
+```bash
+uv sync
+```
 
-Le bot permet d’interroger un service Matomo et d’afficher les statistiques de vos sites web, sans quitter Mattermost.
-
-### Fonctionnement
-
-1. **Lister les sites Matomo disponibles**  
-   Envoyez la commande `/matomo` dans un canal :  
-   → Le bot affiche la liste des sites suivis par Matomo (nom et URL).
-
-2. **Afficher les statistiques d’un site**  
-   Envoyez la commande `/matomo <id>` dans un canal :  
-   → Le bot affiche les statistiques du jour pour le site sélectionné.
-
----
+```bash
+docker compose up -d
+```
 
 ### Linter
 ```bash
@@ -44,21 +38,55 @@ uvx ruff check . --fix && uvx ruff format
 ```
 ---
 
-## Vue d'ensemble
+## Organisation du projet
 
 ```bash
-├── .env.example
-├── .github
-├── .gitignore
-├── .python-version
-├── .vscode
-├── docker-compose.yml
+.
 ├── Dockerfiles
-├── GEMINI.md
-├── Makefile
-├── pyproject.toml
-├── README.md
+│   ├── api
+│   ├── lib-js
+│   └── services
+│       └── bots
+│           └── mattermost
 ├── services
-├── tests
-└── uv.lock
+│   ├── agents
+│   ├── backend
+│   │   └── routes
+│   ├── bots
+│   │   └── mattermost
+│   │       ├── plugins
+│   │       ├── prompts
+│   │       ├── registry
+│   │       └── utils
+│   ├── clients
+│   │   ├── grist
+│   │   └── new-matomo
+│   ├── commands
+│   │   └── registry
+│   ├── database
+│   │   ├── connector
+│   │   └── schemas
+│   │       ├── documents
+│   │       └── knowledge
+│   ├── frontend
+│   │   └── lib-js
+│   │       ├── e2e
+│   │       ├── public
+│   │       └── src
+│   │           ├── components
+│   │           │   └── chat
+│   │           ├── composables
+│   │           ├── router
+│   │           └── views
+│   └── tools
+│       └── rag
+└── tests
+    ├── commands
+    ├── services
+    │   └── database
+    │       ├── connector
+    │       └── schemas
+    │           └── documents
+    └── tools
+        └── rag
 ```

@@ -4,7 +4,7 @@ from typing import Any, Optional
 from mmpy_bot import Plugin, Message
 from mmpy_bot import listen_to
 
-from commands.registry.matomo import MatomoCommand
+from services.commands.registry.matomo import MatomoCommand
 
 logger = logging.getLogger(__name__)
 
