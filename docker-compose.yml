@@ -34,7 +34,22 @@ services:
   #     - ./packages/lib-js:/app
   #     - /app/node_modules
   #   attach: true
+  db:
+    image: postgres:15
+    container_name: michel-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: example_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
 volumes:
   qdrant_data:
+    driver: local
+
+  postgres_data:
     driver: local
