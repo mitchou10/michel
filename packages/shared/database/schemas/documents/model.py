@@ -32,3 +32,6 @@ class Document(Base):
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
     is_archived = Column(Boolean, default=False)
+    source_id = Column(String, nullable=True)
+    next_doc_id = Column(String, nullable=True)
+    vector = Column(JSON, nullable=True)
