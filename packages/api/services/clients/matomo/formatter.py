@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
-from typing import Dict, Any, List
-from .models import MatomoStats, MatomoSiteInfo
+from typing import Any, Dict, List
+
+from .models import MatomoSiteInfo, MatomoStats
 
 
 class MatomoFormatter:

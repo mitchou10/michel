@@ -1,5 +1,6 @@
-from typing import Dict, Any, List
-from clients.matomo import MatomoClient, MatomoConfig, MatomoStats, MatomoSiteInfo
+from typing import Any, Dict, List
+
+from clients.matomo import MatomoClient, MatomoConfig
 
 
 class MatomoService:

@@ -1,10 +1,10 @@
 import os
-from datetime import datetime
 from abc import ABC, abstractmethod
+from datetime import datetime
+
+import openai
 from mmpy_bot import Plugin
 from mmpy_bot.scheduler import schedule
-import openai
-
 
 OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
 OPENAI_API_BASE = os.environ["OPENAI_API_BASE"]

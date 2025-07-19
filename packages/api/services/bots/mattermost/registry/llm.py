@@ -1,4 +1,5 @@
 from langchain_openai.chat_models import ChatOpenAI
+
 from services.bots.mattermost.config import (
     OPENAI_API_BASE,
     OPENAI_API_KEY,

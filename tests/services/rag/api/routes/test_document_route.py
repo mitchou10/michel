@@ -53,7 +53,6 @@ async def test_read_document_not_found():
 
 @pytest.mark.asyncio
 async def test_create_document_function_success():
-
     # Arrange – crée une base de connaissance
     knowledge = knowledge_crud.create(
         obj_in=KnowledgeCreate(
@@ -91,7 +90,6 @@ async def test_create_document_function_success():
 
 @pytest.mark.asyncio
 async def test_create_document_function_no_success():
-
     # Simule un fichier UploadFile
     file_content = b"Contenu du fichier"
     fake_file = UploadFile(
@@ -111,7 +109,6 @@ async def test_create_document_function_no_success():
 
 @pytest.mark.asyncio
 async def test_delete_document_function_no_success():
-
     with pytest.raises(HTTPException):
         # Act – appelle la fonction
         await delete(id="dsds")

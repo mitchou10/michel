@@ -1,9 +1,10 @@
 from __future__ import annotations
+
 import asyncio
 from typing import Any, Dict, Optional
-from services.commands.base import BaseCommand
-from services.clients.grist.client import GristClient
 
+from services.clients.grist.client import GristClient
+from services.commands.base import BaseCommand
 
 # ───────────────────────────── /grist ───────────────────────────── #
 
@@ -69,9 +70,10 @@ class GristCommand(BaseCommand):
 # ─────────────────────────── Démo rapide ────────────────────────── #
 
 if __name__ == "__main__":
-    import os
-    from src.clients.grist.client import GristClient
     import logging
+    import os
+
+    from src.clients.grist.client import GristClient
 
     logger = logging.getLogger(__name__)
     ALLOWED_CHANNELS = ["sacados"]

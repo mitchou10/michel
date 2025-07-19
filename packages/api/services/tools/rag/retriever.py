@@ -1,8 +1,9 @@
 from langchain.tools import StructuredTool
+from langchain.vectorstores import VectorStore
 from langchain_core.documents import Document
+
 from services.bots.mattermost.utils.load_files import get_gdrant_collection
 from tools.base import BaseTool
-from langchain.vectorstores import VectorStore
 
 
 class RetrieverTool(BaseTool):

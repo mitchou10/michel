@@ -1,5 +1,7 @@
 import os
+
 from mmpy_bot import Bot, Settings
+
 from services.bots.mattermost.registry.plugin import PLUGINS
 
 MATTERMOST_TOKEN = os.environ["MATTERMOST_TOKEN"]

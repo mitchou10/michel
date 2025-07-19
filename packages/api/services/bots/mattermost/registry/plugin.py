@@ -1,17 +1,17 @@
 from langchain_openai.chat_models import ChatOpenAI
+
 from services.bots.mattermost.config import (
+    ACTIVE_PLUGINS,
+    NEWSLETTER_CHANNEL_ID,
     OPENAI_API_BASE,
     OPENAI_API_KEY,
     OPENAI_MODEL,
-    ACTIVE_PLUGINS,
 )
-from services.bots.mattermost.plugins.mention import ChatBotPlugin, DirectMessagePlugin
-from services.bots.mattermost.plugins.grist import GristBotPlugin
-from services.bots.mattermost.plugins.schedule import LLMNewsLetterBotPlugin
 from services.bots.mattermost.plugins.abrege import AbregePlugin
+from services.bots.mattermost.plugins.grist import GristBotPlugin
 from services.bots.mattermost.plugins.matomo import MatomoPlugin
-from services.bots.mattermost.config import NEWSLETTER_CHANNEL_ID
-
+from services.bots.mattermost.plugins.mention import ChatBotPlugin, DirectMessagePlugin
+from services.bots.mattermost.plugins.schedule import LLMNewsLetterBotPlugin
 
 llm = ChatOpenAI(
     temperature=0, api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE, model=OPENAI_MODEL

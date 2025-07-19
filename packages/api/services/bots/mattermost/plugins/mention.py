@@ -1,24 +1,22 @@
-from time import time
 import tempfile
-from mmpy_bot import Plugin, Message
-from mmpy_bot import listen_to
-from mattermostautodriver.endpoints.posts import Posts
+from time import time
 
-from langchain_core.messages import HumanMessage, AIMessage
-
-from services.tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
-from services.agents.react import react_agent_creator
+from langchain_core.messages import AIMessage, HumanMessage
 from mattermostautodriver.endpoints.files import Files
+from mattermostautodriver.endpoints.posts import Posts
+from tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
 
+from services.agents.react import react_agent_creator
+from services.bots.mattermost.config import ALLOWED_CHANNELS_PLUGIN_MENTION
 from services.bots.mattermost.prompts.mention_prompt import get_mention_system_prompt
+from services.bots.mattermost.registry.llm import llm
 from services.bots.mattermost.registry.tools import DEFAULT_TOOLS
+from services.bots.mattermost.utils import logger
 from services.bots.mattermost.utils.load_files import (
     converter_file_to_document,
     get_gdrant_collection,
 )
-from services.bots.mattermost.utils import logger
-from services.bots.mattermost.registry.llm import llm
-from services.bots.mattermost.config import ALLOWED_CHANNELS_PLUGIN_MENTION
+from services.tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
 
 
 class ChatBotPlugin(Plugin):

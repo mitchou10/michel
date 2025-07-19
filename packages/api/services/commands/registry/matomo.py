@@ -1,7 +1,8 @@
 import logging
 from typing import Any, Dict
-from services.commands.base import BaseCommand
+
 from services.clients.matomo import MatomoClient
+from services.commands.base import BaseCommand
 
 logger = logging.getLogger(__name__)
 

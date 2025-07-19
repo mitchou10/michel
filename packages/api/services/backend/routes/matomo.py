@@ -1,6 +1,8 @@
+from typing import Any, Dict
+
 from fastapi import APIRouter, HTTPException
+
 from services.matomo import MatomoService
-from typing import Dict, Any
 
 router = APIRouter(prefix="/matomo", tags=["matomo"])
 matomo_service = MatomoService()

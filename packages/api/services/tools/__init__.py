@@ -1,6 +1,6 @@
+from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_core.rate_limiters import InMemoryRateLimiter
-from langchain_community.tools import DuckDuckGoSearchResults
 
 rate_limiter = InMemoryRateLimiter(
     requests_per_second=0.1,  # 1 requête toutes les 10 secondes

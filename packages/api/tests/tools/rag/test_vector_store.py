@@ -1,8 +1,9 @@
 import asyncio
+
 import pytest
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
-from langchain_core.vectorstores import VectorStore
+
 from services.tools.rag.vector_store import (
     BaseVectorStore,
     FileToDocumentConverter,
@@ -94,7 +95,6 @@ def test_add_file(tmp_path, base_vector_store: BaseVectorStore):
     file_path.write_text("Ceci est un test.")
     file_id = "file123"
     # Teste l'ajout
-    import asyncio
 
     asyncio.run(base_vector_store.add_file(file_path, file_id))
     # Vérifie que le document a bien été ajouté
@@ -110,7 +110,6 @@ def test_query(tmp_path, base_vector_store: BaseVectorStore):
     file_path = tmp_path / "test.txt"
     file_path.write_text("Ceci est un test.")
     file_id = "file123"
-    import asyncio
 
     asyncio.run(base_vector_store.add_file(file_path, file_id))
     # Teste la recherche
@@ -124,7 +123,6 @@ def test_delete_file(tmp_path, base_vector_store: BaseVectorStore):
     file_path = tmp_path / "test.txt"
     file_path.write_text("Ceci est un test.")
     file_id = "file123"
-    import asyncio
 
     asyncio.run(base_vector_store.add_file(file_path, file_id))
     # Teste la suppression

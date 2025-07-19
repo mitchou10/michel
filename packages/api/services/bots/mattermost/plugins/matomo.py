@@ -1,8 +1,7 @@
 import logging
-from typing import Any, Optional
+from typing import Optional
 
-from mmpy_bot import Plugin, Message
-from mmpy_bot import listen_to
+from mmpy_bot import Message, Plugin, listen_to
 
 from services.commands.registry.matomo import MatomoCommand
 

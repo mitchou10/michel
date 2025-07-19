@@ -1,9 +1,7 @@
 import logging
-from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Optional
 
-from mmpy_bot import Plugin, Message
-from mmpy_bot import listen_to
+from mmpy_bot import Message, Plugin, listen_to
 
 # Le parseur de commandes haut‑niveau (défini précédemment)
 from services.commands.registry.abrege import AbregeCommand

@@ -1,9 +1,10 @@
-import os
-import requests
-from typing import List, Dict, Any, Optional
-from datetime import datetime, timedelta
 import logging
-from services.bots.mattermost.config import MATOMO_SITE_URL, MATOMO_SITE_ID
+from datetime import datetime, timedelta
+from typing import Any, Dict, List
+
+import requests
+
+from services.bots.mattermost.config import MATOMO_SITE_ID, MATOMO_SITE_URL
 
 logger = logging.getLogger(__name__)
 

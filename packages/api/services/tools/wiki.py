@@ -1,5 +1,5 @@
 from langchain_community.utilities import WikipediaAPIWrapper
-from langchain_core.tools import Tool
+
 from services.tools.base import BaseTool
 
 
