@@ -1,28 +1,40 @@
 services:
-  bot:
-    container_name: bot-mattermost
+  api:
+    container_name: api
+    restart: always
     build:
-      context: .
-      dockerfile: Dockerfiles/services/bots/mattermost/Dockerfile
+      context: packages/api
+      dockerfile: Dockerfile
     env_file:
-      - .env
+      - packages/api/.env
     ports:
       - "8000:8000"
-
-  lib-js:
-    container_name: lib-js
-    restart: always
-    working_dir: /app
-    build:
-      context: .
-      dockerfile: Dockerfiles/lib-js/Dockerfile
-      target: dev
-    # image: michat/lib-js:dev
-    env_file:
-      - .env
-    ports:
-      - "8081:3000"
-    volumes:
-      - ./services/frontend/lib-js:/app
-      - /app/node_modules
     attach: true
+
+  # qdrant:
+  #   container_name: qdrant
+  #   restart: always
+  #   image: docker.io/qdrant/qdrant:v1.15.0
+  #   ports:
+  #     - "6333:6333"
+  #   volumes:
+  #     - qdrant_data:/qdrant/storage
+  #   attach: false
+
+  # lib-js:
+  #   container_name: lib-js
+  #   restart: always
+  #   build:
+  #     context: packages/lib-js
+  #     dockerfile: Dockerfile
+  #     target: dev
+  #   ports:
+  #     - "8081:3000"
+  #   volumes:
+  #     - ./packages/lib-js:/app
+  #     - /app/node_modules
+  #   attach: true
+
+volumes:
+  qdrant_data:
+    driver: local
