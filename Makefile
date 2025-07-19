@@ -49,7 +49,7 @@ test-tools: install ## Lancer les tests du dépôt
 
 test-commands: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."
-	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./shared/commands ../tests/commands -v -s
+	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./shared/commands ../tests/shared/commands -v -s
 
 docker-build: install ## Build des images Docker
 	docker compose -f docker-compose.yml build --no-cache
