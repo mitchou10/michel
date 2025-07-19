@@ -1,60 +1,47 @@
-from dataclasses import dataclass
-from typing import Dict, Any, List
-import os
-from services.bots.mattermost.config import MATOMO_SITE_URL, MATOMO_SITE_ID
+from typing import Optional, Dict, Any, List
+from pydantic import BaseModel
+from datetime import datetime
 
-
-@dataclass
-class MatomoConfig:
-    """Configuration pour le client Matomo"""
-
-    url: str
-    site_id: str
-
-    @classmethod
-    def from_env(cls) -> "MatomoConfig":
-        url = (os.getenv("MATOMO_SITE_URL") or MATOMO_SITE_URL or "").rstrip("/")
-        site_id = os.getenv("MATOMO_SITE_ID") or MATOMO_SITE_ID or ""
-
-        if not url:
-            raise ValueError("Configuration Matomo manquante: MATOMO_SITE_URL requis")
-
-        return cls(url=url, site_id=site_id)
-
-
-@dataclass
-class MatomoStats:
-    """Modèle pour les statistiques Matomo"""
-
-    visits: int = 0
-    unique_visitors: int = 0
-    page_views: int = 0
-    bounce_rate: str = "0%"
-    avg_time_on_site: int = 0
-
-    @classmethod
-    def from_api_response(cls, data: Dict[str, Any]) -> "MatomoStats":
-        return cls(
-            visits=data.get("nb_visits", 0),
-            unique_visitors=data.get("nb_uniq_visitors", 0),
-            page_views=data.get("nb_actions", 0),
-            bounce_rate=data.get("bounce_rate", "0%"),
-            avg_time_on_site=data.get("avg_time_on_site", 0),
-        )
-
-
-@dataclass
-class MatomoSiteInfo:
-    """Informations sur un site Matomo"""
-
-    id: str
+class MatomoSiteInfo(BaseModel):
+    idsite: int
     name: str
-    url: str
+    main_url: str
+    ts_created: Optional[datetime] = None
+    timezone: Optional[str] = None
+    currency: Optional[str] = None
+    group: Optional[str] = None
+    type: Optional[str] = None
 
-    @classmethod
-    def from_api_response(cls, data: Dict[str, Any]) -> "MatomoSiteInfo":
-        return cls(
-            id=str(data.get("idsite", "")),
-            name=data.get("name", ""),
-            url=data.get("main_url", ""),
-        )
+class MatomoVisitData(BaseModel):
+    nb_visits: int
+    nb_uniq_visitors: int
+    nb_pageviews: int
+    nb_actions: int
+    max_actions: int
+    bounce_count: int
+    sum_visit_length: int
+    avg_time_on_site: float
+    nb_conversions: Optional[int] = None
+    revenue: Optional[float] = None
+
+class MatomoGoalData(BaseModel):
+    idgoal: int
+    name: str
+    description: Optional[str] = None
+    match_attribute: str
+    pattern: str
+    pattern_type: str
+    case_sensitive: bool
+    allow_multiple: bool
+    revenue: float
+    deleted: bool
+
+class MatomoReportResponse(BaseModel):
+    data: List[Dict[str, Any]]
+    metadata: Optional[Dict[str, Any]] = None
+    
+class MatomoPeriodData(BaseModel):
+    date: str
+    period: str
+    visits: Optional[MatomoVisitData] = None
+    goals: Optional[List[MatomoGoalData]] = None
