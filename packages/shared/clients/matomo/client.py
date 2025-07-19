@@ -3,7 +3,6 @@ import logging
 import asyncio
 from typing import Optional, Dict, Any, List, Union
 from urllib.parse import urljoin, urlencode
-from .models import MatomoSiteInfo, MatomoVisitData, MatomoGoalData, MatomoReportResponse
 
 import logging
 
@@ -18,9 +17,10 @@ logger = logging.getLogger(__name__)
 class MatomoClient:
     def __init__(self, base_url: str, site_id: int = 1):
         self.base_url = base_url.rstrip('/')
-        self.site_id = site_id
+        self.session = None
     
     async def __aenter__(self):
+        self.session = httpx.AsyncClient()
         return self
     
     async def __aexit__(self, exc_type, exc_val, exc_tb):
@@ -39,6 +39,10 @@ class MatomoClient:
     
     async def _make_request(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Effectue une requête vers l'API Matomo"""
+        if not self.session:
+            raise RuntimeError("Client non initialisé. Utilisez 'async with MatomoClient()' pour l'initialiser.")
+        
+        """Effectue une requête vers l'API Matomo"""
         url = self._build_url(params)
         
         try:
@@ -53,7 +57,7 @@ class MatomoClient:
             raise
     
     # Méthodes pour les sites
-    async def get_sites_list(self) -> List[MatomoSiteInfo]:
+    async def get_sites_list(self):
         """Récupère la liste des sites"""
         params = {
             'method': 'SitesManager.getSitesWithAtLeastViewAccess'
@@ -61,21 +65,20 @@ class MatomoClient:
         data = await self._make_request(params)
         return [MatomoSiteInfo(**site) for site in data]
     
-    async def get_site_info(self, site_id: Optional[int] = None) -> MatomoSiteInfo:
+    async def get_site_info(self, site_id: int):
         """Récupère les informations d'un site"""
-        site_id = site_id or self.site_id
         params = {
             'method': 'SitesManager.getSiteFromId',
             'idSite': site_id
         }
         data = await self._make_request(params)
-        return MatomoSiteInfo(**data[0])
+        return data
     
     # Méthodes pour les statistiques de visite
     async def get_visits_summary(self, 
         period: str = 'day', 
         date: str = 'today',
-        site_id: Optional[int] = None) -> MatomoVisitData:
+        site_id: Optional[int] = None):
         """Récupère le résumé des visites"""
         site_id = site_id or self.site_id
         params = {
@@ -85,12 +88,12 @@ class MatomoClient:
             'date': date
         }
         data = await self._make_request(params)
-        return MatomoVisitData(**data)
+        return data
     
     async def get_unique_visitors(self,
-                                period: str = 'day',
-                                date: str = 'today',
-                                site_id: Optional[int] = None) -> int:
+        period: str = 'day',
+        date: str = 'today',
+        site_id: Optional[int] = None) -> int:
         """Récupère le nombre de visiteurs uniques"""
         site_id = site_id or self.site_id
         params = {
@@ -104,9 +107,9 @@ class MatomoClient:
     
     # Méthodes pour les pages
     async def get_pages_report(self,
-                             period: str = 'day',
-                             date: str = 'today',
-                             site_id: Optional[int] = None) -> MatomoReportResponse:
+        period: str = 'day',
+        date: str = 'today',
+        site_id: Optional[int] = None):
         """Récupère le rapport des pages"""
         site_id = site_id or self.site_id
         params = {
@@ -116,10 +119,10 @@ class MatomoClient:
             'date': date
         }
         data = await self._make_request(params)
-        return MatomoReportResponse(data=data)
+        return data
     
     # Méthodes pour les objectifs/goals
-    async def get_goals(self, site_id: Optional[int] = None) -> List[MatomoGoalData]:
+    async def get_goals(self, site_id: Optional[int] = None):
         """Récupère la liste des objectifs"""
         site_id = site_id or self.site_id
         params = {
@@ -127,12 +130,12 @@ class MatomoClient:
             'idSite': site_id
         }
         data = await self._make_request(params)
-        return [MatomoGoalData(**goal) for goal in data]
+        return data
     
     async def get_goals_overview(self,
-                               period: str = 'day',
-                               date: str = 'today',
-                               site_id: Optional[int] = None) -> Dict[str, Any]:
+        period: str = 'day',
+        date: str = 'today',
+        site_id: Optional[int] = None) -> Dict[str, Any]:
         """Récupère un aperçu des conversions d'objectifs"""
         site_id = site_id or self.site_id
         params = {
@@ -146,8 +149,8 @@ class MatomoClient:
     
     # Méthodes pour les données en temps réel
     async def get_live_visitors(self,
-                              last_minutes: int = 30,
-                              site_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        last_minutes: int = 30,
+        site_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Récupère les visiteurs en temps réel"""
         site_id = site_id or self.site_id
         params = {
@@ -161,9 +164,9 @@ class MatomoClient:
     
     # Méthodes avancées
     async def get_custom_report(self, 
-                              method: str,
-                              additional_params: Optional[Dict[str, Any]] = None,
-                              site_id: Optional[int] = None) -> Dict[str, Any]:
+        method: str,
+        additional_params: Optional[Dict[str, Any]] = None,
+        site_id: Optional[int] = None) -> Dict[str, Any]:
         """Méthode générique pour récupérer des rapports personnalisés"""
         site_id = site_id or self.site_id
         params = {
