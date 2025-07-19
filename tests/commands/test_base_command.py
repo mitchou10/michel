@@ -1,5 +1,5 @@
 import pytest
-from packages.commands.base import BaseCommand
+from shared.commands.base import BaseCommand
 
 
 def test_dummy_command():
