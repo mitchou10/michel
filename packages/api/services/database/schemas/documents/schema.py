@@ -26,10 +26,8 @@ class DocumentCreate(DocumentBase):
 class DocumentUpdate(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     knowledge_id: Optional[str] = None
-    owner_id: Optional[str] = None
     title: Optional[str] = None
     content: Optional[str] = None
-    file_url: Optional[str] = None
     topics: Optional[List[str]] = None
     tags: Optional[List[str]] = None
     extras: Optional[Dict] = None
