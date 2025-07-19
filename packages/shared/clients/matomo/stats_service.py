@@ -1,8 +1,9 @@
 import logging
 from datetime import datetime
-from typing import Dict, Any, List, Tuple
+from typing import Any, Dict, List, Tuple
+
 from .api_client import MatomoAPIClient
-from .models import MatomoStats, MatomoSiteInfo
+from .models import MatomoSiteInfo, MatomoStats
 
 logger = logging.getLogger(__name__)
 

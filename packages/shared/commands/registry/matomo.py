@@ -2,6 +2,7 @@ import logging
 from typing import Any, Dict
 
 from commands.base import BaseCommand
+
 from shared.clients.matomo import MatomoClient
 
 logger = logging.getLogger(__name__)
@@ -31,18 +32,18 @@ class MatomoCommand(BaseCommand):
             try:
                 stats = self.client.get_visits_summary(site_id)
                 logger.debug(f"Matomo stats raw data: {stats}")
-                no_stats = f"😕 Aucune statistique trouvée pour le site `{site_id}` pour aujourd'hui."
+                no_stats = f"😕 Aucune statistique trouvée pour le site `{site_id}` pour aujourd'hui."  # noqa: E501
                 if not stats:
                     return no_stats
 
                 response = f"### 📈 Statistiques du jour pour le site `{site_id}`\n"
                 response += f"- **Visites :** {stats.get('nb_visits', 'N/A')}\n"
-                response += f"- **Visiteurs uniques :** {stats.get('nb_uniq_visitors', 'N/A')}\n"
+                response += f"- **Visiteurs uniques :** {stats.get('nb_uniq_visitors', 'N/A')}\n"  # noqa: E501
                 response += f"- **Pages vues :** {stats.get('nb_pageviews', 'N/A')}\n"
                 response += (
                     f"- **Taux de rebond :** {stats.get('bounce_rate', 'N/A')}\n"
                 )
-                response += f"- **Durée moyenne des visites :** {stats.get('avg_time_on_site_readable', 'N/A')}\n"
+                response += f"- **Durée moyenne des visites :** {stats.get('avg_time_on_site_readable', 'N/A')}\n"  # noqa: E501
                 return response
             except Exception as e:
                 return f"❌ Erreur lors de la récupération des statistiques : {e}"
@@ -53,7 +54,7 @@ class MatomoCommand(BaseCommand):
                 if not sites:
                     return "Aucun site n'est configuré dans Matomo."
 
-                response = "###Sites Matomo disponibles\nUtilisez `/matomo <id>` pour voir les statistiques.\n\n"
+                response = "###Sites Matomo disponibles\nUtilisez `/matomo <id>` pour voir les statistiques.\n\n"  # noqa: E501
                 for site in sites:
                     response += f"- **{site['name']}** (ID: `{site['idsite']}`)\n"
                 return response

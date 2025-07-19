@@ -1,4 +1,5 @@
 import os
+
 from mmpy_bot import Bot, Settings
 from services.bots.mattermost.registry.plugin import PLUGINS
 

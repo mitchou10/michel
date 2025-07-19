@@ -1,9 +1,8 @@
-import os
-from mmpy_bot import Plugin, Message
-from mmpy_bot import listen_to
-from services.clients.grist.client import GristClient
 import logging
+import os
 
+from mmpy_bot import Message, Plugin, listen_to
+from services.clients.grist.client import GristClient
 
 logger = logging.getLogger(__name__)
 ALLOWED_CHANNELS = ["sacados"]

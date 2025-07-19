@@ -1,14 +1,15 @@
 import os
+from uuid import uuid4
+
+import markitdown
+from langchain.text_splitter import CharacterTextSplitter
+from langchain_community.vectorstores.qdrant import Qdrant
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
-from langchain.text_splitter import CharacterTextSplitter
-import markitdown
-from qdrant_client import QdrantClient
-from langchain_community.vectorstores.qdrant import Qdrant
-from qdrant_client.http.models import Distance, VectorParams
 from langchain_openai.embeddings import OpenAIEmbeddings
 from langchain_qdrant import QdrantVectorStore
-from uuid import uuid4
+from qdrant_client import QdrantClient
+from qdrant_client.http.models import Distance, VectorParams
 
 md = markitdown.MarkItDown(enable_builtins=True, enable_extensions=True)
 text_splitter = CharacterTextSplitter()

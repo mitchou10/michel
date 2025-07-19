@@ -1,10 +1,10 @@
 import os
-from datetime import datetime
 from abc import ABC, abstractmethod
+from datetime import datetime
+
+import openai
 from mmpy_bot import Plugin
 from mmpy_bot.scheduler import schedule
-import openai
-
 
 OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
 OPENAI_API_BASE = os.environ["OPENAI_API_BASE"]
@@ -44,7 +44,7 @@ Ta mission est de transformer une liste d’actualités (chacune contenant un **
 Tu es **Michaton**, un agent discret et bienveillant, chargé de transmettre avec soin les mouvements du monde des LLMs.
 
 
-"""
+"""  # noqa: E501
 
 
 class BaseNewsLetterBotPlugin(Plugin, ABC):
@@ -59,9 +59,9 @@ class BaseNewsLetterBotPlugin(Plugin, ABC):
         self.channel_id = channel_id
         self.schedule_at = schedule_at
         self.system_prompt = system_prompt
-        assert self.channel_id is not None, (
-            "Channel ID must be provided for NewsLetterBotPlugin"
-        )
+        assert (
+            self.channel_id is not None
+        ), "Channel ID must be provided for NewsLetterBotPlugin"
 
     @abstractmethod
     def get_information(self) -> str:
@@ -70,12 +70,12 @@ class BaseNewsLetterBotPlugin(Plugin, ABC):
     def on_start(self):
         # ID du canal où envoyer le message
         information = self.get_information()
-        prompt = f"Date d'aujourd'hui: {datetime.now().isoformat()} \n Voici l'information à résumer : {information}\nFais un résumé clair et structuré en mentionnant les sources."
+        prompt = f"Date d'aujourd'hui: {datetime.now().isoformat()} \n Voici l'information à résumer : {information}\nFais un résumé clair et structuré en mentionnant les sources."  # noqa: E501
 
         def send_newsletter():
             print(
                 datetime.now(),
-                f"Sending newsletter to channel {self.channel_id} at {self.schedule_at}",
+                f"Sending newsletter to channel {self.channel_id} at {self.schedule_at}",  # noqa: E501
             )
             if self.channel_id is None:
                 print("Channel ID is not set. Cannot send newsletter.")

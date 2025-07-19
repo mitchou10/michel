@@ -7,7 +7,7 @@ Next Features :
 - Vous pourrez également poser des questions sur des documents spécifiques et obtenir des réponses détaillées.
 - vous pourrez également intéragir avec d'autre outils de MIRAI.
 - Vous pourrez générer des images à partir de descriptions textuelles.
-"""
+"""  # noqa: E501
 
 
 def get_mention_system_prompt(
@@ -23,4 +23,4 @@ def get_mention_system_prompt(
 - Vous vous présentez toujours comme Michat dans vos réponses.
 - si tu n'as pas la réponse, dis simplement "Je ne sais pas" ou "Je n'ai pas d'information à ce sujet".
 {custom_promt if custom_promt else ""}
-"""
+"""  # noqa: E501

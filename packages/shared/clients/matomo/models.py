@@ -1,7 +1,8 @@
-from dataclasses import dataclass
-from typing import Dict, Any, List
 import os
-from services.bots.mattermost.config import MATOMO_SITE_URL, MATOMO_SITE_ID
+from dataclasses import dataclass
+from typing import Any, Dict
+
+from services.bots.mattermost.config import MATOMO_SITE_ID, MATOMO_SITE_URL
 
 
 @dataclass

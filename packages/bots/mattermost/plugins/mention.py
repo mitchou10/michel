@@ -1,24 +1,21 @@
-from time import time
 import tempfile
-from mmpy_bot import Plugin, Message
-from mmpy_bot import listen_to
-from mattermostautodriver.endpoints.posts import Posts
+from time import time
 
-from langchain_core.messages import HumanMessage, AIMessage
-
-from services.tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
-from services.agents.react import react_agent_creator
+from langchain_core.messages import AIMessage, HumanMessage
 from mattermostautodriver.endpoints.files import Files
-
+from mattermostautodriver.endpoints.posts import Posts
+from mmpy_bot import Message, Plugin, listen_to
+from services.agents.react import react_agent_creator
+from services.bots.mattermost.config import ALLOWED_CHANNELS_PLUGIN_MENTION
 from services.bots.mattermost.prompts.mention_prompt import get_mention_system_prompt
+from services.bots.mattermost.registry.llm import llm
 from services.bots.mattermost.registry.tools import DEFAULT_TOOLS
+from services.bots.mattermost.utils import logger
 from services.bots.mattermost.utils.load_files import (
     converter_file_to_document,
     get_gdrant_collection,
 )
-from services.bots.mattermost.utils import logger
-from services.bots.mattermost.registry.llm import llm
-from services.bots.mattermost.config import ALLOWED_CHANNELS_PLUGIN_MENTION
+from services.tools.rag.retriever import RetrieverTool, RetrieverToolFiltered
 
 
 class ChatBotPlugin(Plugin):
@@ -43,7 +40,7 @@ class ChatBotPlugin(Plugin):
         t = time()
         q_vector_store = get_gdrant_collection(collection=message.channel_id)
         logger.debug(
-            f"Vector store initialized in {time() - t:.2f} seconds for channel {message.channel_id}"
+            f"Vector store initialized in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
         )
 
         if message.file_ids:
@@ -69,10 +66,10 @@ class ChatBotPlugin(Plugin):
                     await q_vector_store.aadd_documents(documents)
                     self.driver.reply_to(
                         message,
-                        f"Le document {metadata.get('name', 'fichier inconnu')} a été ingéré avec succès.",
+                        f"Le document {metadata.get('name', 'fichier inconnu')} a été ingéré avec succès.",  # noqa: E501
                     )
                 logger.debug(
-                    f"File {filename} processed in {time() - t:.2f} seconds for channel {message.channel_id}"
+                    f"File {filename} processed in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
                 )
 
         posts: Posts = self.driver.posts
@@ -123,12 +120,12 @@ class ChatBotPlugin(Plugin):
         t = time()
         agent = react_agent_creator(llm=llm, tools=tools, prompt=system_prompt)
         logger.debug(
-            f"Agent created in {time() - t:.2f} seconds for channel {message.channel_id}"
+            f"Agent created in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
         )
         t = time()
         res = await agent.ainvoke({"messages": chat_history})
         logger.debug(
-            f"Agent invoked in {time() - t:.2f} seconds for channel {message.channel_id}"
+            f"Agent invoked in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
         )
 
         ai_message: AIMessage = res["messages"][-1]
@@ -149,7 +146,7 @@ class DirectMessagePlugin(ChatBotPlugin):
         t = time()
         q_vector_store = get_gdrant_collection(collection=message.channel_id)
         logger.debug(
-            f"Vector store initialized in {time() - t:.2f} seconds for channel {message.channel_id}"
+            f"Vector store initialized in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
         )
 
         if message.file_ids:
@@ -175,10 +172,10 @@ class DirectMessagePlugin(ChatBotPlugin):
                     await q_vector_store.aadd_documents(documents)
                     self.driver.reply_to(
                         message,
-                        f"Le document {metadata.get('name', 'fichier inconnu')} a été ingéré avec succès.",
+                        f"Le document {metadata.get('name', 'fichier inconnu')} a été ingéré avec succès.",  # noqa: E501
                     )
                 logger.debug(
-                    f"File {filename} processed in {time() - t:.2f} seconds for channel {message.channel_id}"
+                    f"File {filename} processed in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
                 )
 
         posts: Posts = self.driver.posts
@@ -229,12 +226,12 @@ class DirectMessagePlugin(ChatBotPlugin):
         t = time()
         agent = react_agent_creator(llm=llm, tools=tools, prompt=system_prompt)
         logger.debug(
-            f"Agent created in {time() - t:.2f} seconds for channel {message.channel_id}"
+            f"Agent created in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
         )
         t = time()
         res = await agent.ainvoke({"messages": chat_history})
         logger.debug(
-            f"Agent invoked in {time() - t:.2f} seconds for channel {message.channel_id}"
+            f"Agent invoked in {time() - t:.2f} seconds for channel {message.channel_id}"  # noqa: E501
         )
 
         ai_message: AIMessage = res["messages"][-1]
@@ -245,5 +242,5 @@ class DirectMessagePlugin(ChatBotPlugin):
 # - Ajouter les résumer des documnents pour retrouver les informations pertinentes
 # - Ajouter la possibilité de répondre à des questions sur les documents
 # - Ajouter la connection avec les produit MIRAI
-# - Ajouter le fais de delete les documents dans la base de données qui ne sont plus dans la conversation (conversation, message_id) sauvegarder dans une base chaque id de message pour une conv et comparer avec ce qu'il ya
-# - Ajouter en arriere plan le fait de récuperer les anciens documents pour les mettre dans la vector store si elles n'existent pas encore faire aussi un hash du fichier pour ne pas avoir de doublon
+# - Ajouter le fais de delete les documents dans la base de données qui ne sont plus dans la conversation (conversation, message_id) sauvegarder dans une base chaque id de message pour une conv et comparer avec ce qu'il ya # noqa: E501
+# - Ajouter en arriere plan le fait de récuperer les anciens documents pour les mettre dans la vector store si elles n'existent pas encore faire aussi un hash du fichier pour ne pas avoir de doublon # noqa: E501

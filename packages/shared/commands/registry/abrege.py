@@ -74,9 +74,9 @@ class AbregeCommand(BaseCommand):
     """
     /abrege status   [--task-id TID] --user-id UID
     /abrege result   --task-id TID   --user-id UID
-    /abrege url      --url URL [--size N] [--language L] [--custom_prompt TXT] --user-id UID
-    /abrege document --files F1 F2 … [--size N] [--language L] [--custom_prompt TXT] --user-id UID
-    """
+    /abrege url      --url URL [--size N] [--language L] [--custom_prompt TXT] --user-id UID # noqa: E501
+    /abrege document --files F1 F2 … [--size N] [--language L] [--custom_prompt TXT] --user-id UID # noqa: E501
+    """  # noqa: E501
 
     def __init__(self, separator: str = "/") -> None:
         super().__init__("abrege", separator=separator)
@@ -138,8 +138,8 @@ class AbregeCommand(BaseCommand):
 # print(obj('/abrege url --user-id 1'))
 # print(obj('/abrege url --user-id 1 --url http://google.com'))
 # print(obj('/abrege url --user-id 1 --url http://google.com --size 200'))
-# print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french'))
-# print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french --custom_prompt "sans fior"'))
+# print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french'))# noqa: E501
+# print(obj('/abrege url --user-id 1 --url http://google.com --size 200 --language french --custom_prompt "sans fior"'))# noqa: E501
 # #########
 
 
@@ -148,8 +148,8 @@ class AbregeCommand(BaseCommand):
 # print(obj('/abrege document --user-id 1'))
 # print(obj('/abrege document --user-id 1 --files file.pdf'))
 # print(obj('/abrege document --user-id 1 --files file.pdf --size 200'))
-# print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french'))
-# print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french --custom_prompt "sans fior"'))
+# print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french'))# noqa: E501
+# print(obj('/abrege document --user-id 1 --files file.pdf --size 200 --language french --custom_prompt "sans fior"')) # noqa: E501
 # #########
 
 

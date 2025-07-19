@@ -4,6 +4,7 @@ import asyncio
 from typing import Any, Dict, Optional
 
 from commands.base import BaseCommand
+
 from shared.clients.grist.client import GristClient
 
 # ───────────────────────────── /grist ───────────────────────────── #
@@ -25,10 +26,10 @@ class GristCommand(BaseCommand):
         🗃️ **Commandes Grist disponibles:**
             - `/grist` - Affiche cette aide
             - `/grist tables` - Liste toutes les tables
-            - `/grist records <table_id> [limit]` - Affiche les enregistrements d'une table 🚧
+            - `/grist records <table_id> [limit]` - Affiche les enregistrements d'une table 🚧  # noqa: E501
 
             **Exemples:** 🚧
-            - `/grist records Tasks 5` - Affiche 5 enregistrements de la table Tasks"""
+            - `/grist records Tasks 5` - Affiche 5 enregistrements de la table Tasks"""  # noqa: E501
 
         sub = self.parser.add_subparsers(dest="action")
 

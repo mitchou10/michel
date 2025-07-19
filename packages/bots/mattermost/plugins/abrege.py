@@ -1,9 +1,7 @@
 import logging
-from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Optional
 
-from mmpy_bot import Plugin, Message
-from mmpy_bot import listen_to
+from mmpy_bot import Message, Plugin, listen_to
 
 # Le parseur de commandes haut‑niveau (défini précédemment)
 from services.commands.registry.abrege import AbregeCommand
@@ -56,7 +54,7 @@ class AbregePlugin(Plugin):
         logger.debug("AbregePlugin  commande brute : %s", raw_cmd)
         print(message.file_ids)
         cmd_plugin = """
-        /abrege 
+        /abrege
         """
         if raw_cmd == "/abrege":
             self.driver.reply_to(message, response=cmd_plugin)

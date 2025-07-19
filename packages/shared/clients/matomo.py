@@ -1,9 +1,9 @@
-import os
-import requests
-from typing import List, Dict, Any, Optional
-from datetime import datetime, timedelta
 import logging
-from services.bots.mattermost.config import MATOMO_SITE_URL, MATOMO_SITE_ID
+from datetime import datetime, timedelta
+from typing import Any, Dict, List
+
+import requests
+from services.bots.mattermost.config import MATOMO_SITE_ID, MATOMO_SITE_URL
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class MatomoClient:
 
     @classmethod
     def from_env(cls):
-        """Méthode de classe pour créer une instance depuis les variables d'environnement"""
+        """Méthode de classe pour créer une instance depuis les variables d'environnement"""  # noqa: E501
         return cls()
 
     def is_configured(self) -> bool:
@@ -214,7 +214,7 @@ class MatomoClient:
     def format_stats_message_enriched(
         self, date: str, site_name: str = None, site_url: str = None
     ) -> str:
-        """Formate les statistiques Matomo enrichies pour l'affichage en tableaux Markdown"""
+        """Formate les statistiques Matomo enrichies pour l'affichage en tableaux Markdown"""  # noqa: E501
         data = self.get_stats(date)
         if not data:
             return "❌ Aucune donnée disponible pour cette date"
@@ -287,7 +287,7 @@ class MatomoClient:
             return "❌ Aucun site Matomo disponible."
         msg = "🌐 **Sites Matomo disponibles :**\n"
         for site in sites:
-            msg += f"- **{site.get('name')}** (id: `{site.get('idsite')}`) - {site.get('main_url')}\n"
+            msg += f"- **{site.get('name')}** (id: `{site.get('idsite')}`) - {site.get('main_url')}\n"  # noqa: E501
         msg += "\nEnvoyez `/matomo <id>` pour voir les stats d'un site."
         return msg
 

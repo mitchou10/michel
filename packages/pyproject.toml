@@ -34,11 +34,12 @@ test = [
 
 [tool.ruff]
 line-length = 88
+fix = true
 indent-width = 4              # reste sous [tool.ruff]
 
 [tool.ruff.lint]             # section dédiée aux options de linting
 select = ["E", "F", "W", "I"]
-ignore = ["D100", "D101"]
+ignore = ["D100", "D101", "I001"]
 per-file-ignores = { "tests/*" = ["S101"] }
 
 [tool.ruff.format]           # section dédiée au formatter
