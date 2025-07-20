@@ -30,6 +30,7 @@ rag-api = [
 rag-core = [
     "nltk>=3.9.1",
     "openai>=1.97.0",
+    "qdrant-client>=1.15.0",
     "unstructured[pdf]>=0.18.9",
 ]
 shared-database = [
