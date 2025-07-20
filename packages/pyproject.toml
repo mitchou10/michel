@@ -24,6 +24,7 @@ lint = [
 ]
 rag-core = [
     "openai>=1.97.0",
+    "unstructured[pdf]>=0.18.9",
 ]
 shared-database = [
     "psycopg2-binary>=2.9.10",
