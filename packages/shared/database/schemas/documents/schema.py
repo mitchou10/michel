@@ -4,8 +4,6 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from shared.database.schemas.vector.schema import VectorBase
-
 
 class DocumentBase(BaseModel):
     id: str
@@ -21,7 +19,7 @@ class DocumentBase(BaseModel):
     is_archived: Optional[bool] = False
     source_id: Optional[str] = None
     next_doc_id: Optional[str] = None
-    vector: Optional[VectorBase] = None
+    vector: Optional[list] = Field(default_factory=list)
 
 
 class DocumentCreate(DocumentBase):
@@ -54,7 +52,7 @@ class DocumentUpdate(BaseModel):
     is_archived: Optional[bool] = False
     source_id: Optional[str] = None
     next_doc_id: Optional[str] = None
-    vector: Optional[VectorBase] = None
+    vector: Optional[list[float]] = None
 
 
 class DocumentInDBBase(DocumentBase):
