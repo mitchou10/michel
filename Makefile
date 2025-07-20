@@ -49,12 +49,25 @@ test-shared-databases: install-shared-database ## Lancer les tests du dépôt
 	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./shared/database ../tests/shared/database -v -s
 
 
+install-rag-core: install-uv
+		@echo "Synchronisation des dépendances..."
+		cd packages/ && uv sync --group test --group rag-core --group shared-database
+test-rag-cores: install-rag-core ## Lancer les tests du dépôt
+	@echo "Lancement des tests..."
+	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./rag/core ../tests/rag/core -v -s
+
+
 
 lint: install ## Lint le code du dépôt
 	cd packages/ && uv run ruff check .
 
 clean: ## Nettoyage du dépôt
-	rm -rf **/**/__pycache__ **/**/.pytest_cache **/**/.ruff_cache **/**/.mypy_cache
+	find . -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+	find . -type f \( -name '*.coverage' -o -name '*.pyo' \) -delete
+	find . -type d -name '__pycache__' -exec rm -rf {} +
+	find . -type d -name '.pytest_cache' -exec rm -rf {} +  # ex. .pytest_cache, .mypy_cache
+	find . -type d -name '.mypy_cache' -exec rm -rf {} +
+	find . -type d -name '.ruff_cache' -exec rm -rf {} +
 
 tests: install ## Lancer les tests du dépôt
 	@echo "Lancement des tests..."

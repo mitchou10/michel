@@ -22,6 +22,9 @@ bot-mattermost = [
 lint = [
     "ruff>=0.12.1",
 ]
+rag-core = [
+    "openai>=1.97.0",
+]
 shared-database = [
     "psycopg2-binary>=2.9.10",
     "pydantic>=2.11.7",
@@ -29,6 +32,7 @@ shared-database = [
 ]
 test = [
     "pytest>=8.4.1",
+    "pytest-asyncio>=1.1.0",
     "pytest-cov>=6.2.1",
 ]
 
