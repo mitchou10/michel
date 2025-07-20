@@ -4,7 +4,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.general.routes.api import api_router
+from api.general.routes.matomo import router as matomo_router
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -13,7 +13,11 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="Backend API", description="API for the backend services", version="1.0.0"
+    title="Backend API", 
+    description="API for the backend services", 
+    version="1.0.0",
+    docs_url="/",
+    redoc_url="/redoc",
 )
 
 app.add_middleware(
@@ -24,7 +28,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(api_router, prefix="/api")
+app.include_router(matomo_router)
 
 if __name__ == "__main__":
     try:
