@@ -1,14 +1,24 @@
+import json
+import tempfile
 from fastapi import APIRouter, HTTPException, status
-from rag.api.factory.crud import document_crud
+from fastapi import UploadFile, File, Form
+from typing import Optional
+from rag.api.factory.crud import document_crud, knowledge_crud
+from rag.api.factory.collection import collection_manager
+from rag.api.factory.loader import loader
+from rag.core.document.pipeline import PipelineDocument
+
 from shared.database.schemas.documents.schema import (
     DocumentBase,
     DocumentUpdate,
-    DocumentCreate,
-    DocumentToCreate,
 )
 
 
 document_router = APIRouter(prefix="/document", tags=[DocumentBase.__name__])
+
+pipeline = PipelineDocument(
+    crud=document_crud, collection_manager=collection_manager, loader=loader
+)
 
 
 @document_router.get("/{item_id}", response_model=DocumentBase)
@@ -21,16 +31,52 @@ async def read(item_id: str):
     return item
 
 
-@document_router.post(
-    "/", response_model=DocumentBase, status_code=status.HTTP_201_CREATED
-)
-async def create(payload: DocumentToCreate):
-    payload = DocumentCreate(**payload.model_dump())
-    return document_crud.create(payload)
+async def create(
+    file: UploadFile = File(...),
+    knowledge_id: Optional[str] = Form(None),
+    owner_id: str = Form(...),
+    topics: Optional[str] = Form(None),  # JSON string if needed
+    tags: Optional[str] = Form(None),  # JSON string if needed
+    extras: Optional[str] = Form(None),
+):
+    # Vérifie l'existence de la connaissance
+    knowledge = knowledge_crud.get(knowledge_id)
+
+    if knowledge is None:
+        raise HTTPException(
+            status_code=404, detail=f"Knowledge ID {knowledge_id} not found"
+        )
+    # Parsing des champs JSON
+    parsed_topics = json.loads(topics) if topics else []
+    parsed_tags = json.loads(tags) if tags else []
+    parsed_extras = json.loads(extras) if extras else {}
+
+    # Sauvegarde temporaire du fichier
+    with tempfile.NamedTemporaryFile(
+        delete=False, suffix=f"_{file.filename}"
+    ) as tmp_file:
+        content = await file.read()
+        tmp_file.write(content)
+        tmp_path = tmp_file.name
+
+    # Pipeline : traitement du document
+    main_doc, _ = await pipeline.process(
+        knowledge_id=knowledge.id,
+        collection_name=knowledge.name,
+        owner_id=owner_id,
+        path=tmp_path,
+        # topics=parsed_topics,
+        # tags=parsed_tags,
+        # extras=parsed_extras,
+    )
+
+    return main_doc
 
 
 @document_router.put("/{item_id}", response_model=DocumentBase)
 async def update(item_id: str, payload: DocumentUpdate):
+    if not knowledge_crud.get(payload.knowledge_id):
+        raise HTTPException(status_code=404, detail=f"{payload.knowledge_id} not found")
     item = document_crud.update(_id=item_id, obj_in=payload)
     if not item:
         raise HTTPException(

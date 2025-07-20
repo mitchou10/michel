@@ -50,6 +50,8 @@ class PipelineDocument:
 
                     doc_to_send.append(vector)
             else:
+                doc.knowledge_id = knowledge_id
+                doc.owner_id = owner_id
                 main_doc = self.crud.create(obj_in=DocumentCreate(**doc.model_dump()))
 
         await self.collection_manager.aadd_documents(

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 from rag.api.factory.crud import knowledge_crud
+from rag.api.factory.collection import collection_manager
 from shared.database.schemas.knowledge.schema import (
     KnowledgeBase,
     KnowledgeCreate,
@@ -26,6 +27,9 @@ async def read(item_id: str):
 )
 async def create(payload: KnowledgeToCreate):
     payload = KnowledgeCreate(**payload.model_dump())
+    if collection_manager.collection_exists(payload.name):
+        raise HTTPException(status_code=403, detail="Recreate collection not allowed")
+    collection_manager.create_collection(name=payload.name)
     return knowledge_crud.create(payload)
 
 
@@ -47,4 +51,5 @@ async def delete(item_id: str):
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, f"{KnowledgeBase.__name__} {item_id} not found"
         )
+    collection_manager.delete_collection(name=result.name)
     return result
