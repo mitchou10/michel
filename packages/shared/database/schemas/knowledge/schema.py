@@ -28,7 +28,21 @@ class KnowledgeBase(BaseModel):
 
 
 class KnowledgeCreate(KnowledgeBase):
-    id: str = Field(default_factory=lambda: uuid4().hex)
+    id: str = Field(default_factory=lambda: str(uuid4()))
+
+
+class KnowledgeToCreate(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    name: str
+    description: str
+    owner_id: str
+    topics: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    extras: Optional[Dict] = None
+    source_url: Optional[str] = None
+    visibility: Optional[VisibilityEnum] = VisibilityEnum.private
+    is_archived: Optional[bool] = False
+    version: Optional[str] = None
 
 
 class KnowledgeUpdate(BaseModel):
