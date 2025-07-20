@@ -4,7 +4,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from rag.api.factory.crud import knwoledge_crud
+from rag.api.factory.crud import knowledge_crud
 from shared.database.schemas.knowledge.schema import (
     KnowledgeBase,
     KnowledgeCreate,
@@ -44,10 +44,10 @@ def override_crud():
     # on remplace la dépendance globale knwoledg_crud par FakeCrud
     fake = FakeCrud()
     monkey = pytest.MonkeyPatch()
-    monkey.setattr(knwoledge_crud, "get", fake.get)
-    monkey.setattr(knwoledge_crud, "create", fake.create)
-    monkey.setattr(knwoledge_crud, "update", fake.update)
-    monkey.setattr(knwoledge_crud, "delete", fake.delete)
+    monkey.setattr(knowledge_crud, "get", fake.get)
+    monkey.setattr(knowledge_crud, "create", fake.create)
+    monkey.setattr(knowledge_crud, "update", fake.update)
+    monkey.setattr(knowledge_crud, "delete", fake.delete)
     yield
     monkey.undo()
 
