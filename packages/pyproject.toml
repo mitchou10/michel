@@ -22,6 +22,11 @@ bot-mattermost = [
 lint = [
     "ruff>=0.12.1",
 ]
+rag-api = [
+    "fastapi>=0.116.1",
+    "prometheus-fastapi-instrumentator>=7.1.0",
+    "uvicorn>=0.35.0",
+]
 rag-core = [
     "openai>=1.97.0",
     "unstructured[pdf]>=0.18.9",

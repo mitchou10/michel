@@ -57,6 +57,14 @@ test-rag-cores: install-rag-core ## Lancer les tests du dépôt
 	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./rag/core ../tests/rag/core -v -s
 
 
+install-rag-api: install-uv
+		@echo "Synchronisation des dépendances..."
+		cd packages/ && uv sync --group test --group rag-api --group rag-core --group shared-database
+test-rag-api: install-rag-api ## Lancer les tests du dépôt
+	@echo "Lancement des tests..."
+	cd packages/ && PYTHONPATH=$(PWD)/packages uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./rag/api ../tests/rag/api -v -s
+
+
 
 lint: install ## Lint le code du dépôt
 	cd packages/ && uv run ruff check .
