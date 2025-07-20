@@ -395,3 +395,5 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/python,vuejs,node,linux,windows,macos,helm
+
+*.db

@@ -10,3 +10,4 @@ RUN uv sync --group rag-api --group rag-core --group shared-database
 
 COPY packages/rag /app/rag
 COPY packages/shared/database /app/shared/database
+COPY packages/shared/schemas /app/shared/schemas
