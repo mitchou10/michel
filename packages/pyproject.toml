@@ -28,6 +28,7 @@ rag-api = [
     "uvicorn>=0.35.0",
 ]
 rag-core = [
+    "nltk>=3.9.1",
     "openai>=1.97.0",
     "unstructured[pdf]>=0.18.9",
 ]

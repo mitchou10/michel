@@ -1328,6 +1328,7 @@ rag-api = [
     { name = "uvicorn" },
 ]
 rag-core = [
+    { name = "nltk" },
     { name = "openai" },
     { name = "unstructured", extra = ["pdf"] },
 ]
@@ -1365,6 +1366,7 @@ rag-api = [
     { name = "uvicorn", specifier = ">=0.35.0" },
 ]
 rag-core = [
+    { name = "nltk", specifier = ">=3.9.1" },
     { name = "openai", specifier = ">=1.97.0" },
     { name = "unstructured", extras = ["pdf"], specifier = ">=0.18.9" },
 ]
