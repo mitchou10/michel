@@ -25,7 +25,20 @@ class DocumentBase(BaseModel):
 
 
 class DocumentCreate(DocumentBase):
-    id: str = Field(default_factory=lambda: uuid4().hex)
+    id: str = Field(default_factory=lambda: str(uuid4()))
+
+
+class DocumentToCreate(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    knowledge_id: Optional[str] = None
+    owner_id: str
+    title: str
+    topics: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    extras: Optional[Dict] = None
+    is_archived: Optional[bool] = False
+    source_id: Optional[str] = None
+    next_doc_id: Optional[str] = None
 
 
 class DocumentUpdate(BaseModel):
@@ -45,12 +58,10 @@ class DocumentUpdate(BaseModel):
 
 
 class DocumentInDBBase(DocumentBase):
+    model_config = ConfigDict(from_attributes=True)
     id: str
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        orm_mode = True
 
 
 class Document(DocumentInDBBase):
