@@ -2,14 +2,8 @@
 
 import math
 import pytest
-from shared.database.schemas.vector.schema import VectorBase
+from shared.database.schemas.documents.schema import DocumentCreate
 from rag.core.docstore.registry.dummy_collection import DummyCollectionManager
-
-
-class FakeVector(VectorBase):
-    def __init__(self, id: str, vector: list[float]):
-        self.id = id
-        self.vector = vector
 
 
 @pytest.fixture
@@ -29,7 +23,9 @@ def test_create_and_list_collections(manager: DummyCollectionManager):
 
 def test_add_and_get_document(manager: DummyCollectionManager):
     manager.create_collection("col1")
-    vec = VectorBase(knowledge_id="col1", owner_id="1", embdding=[0.1, 0.2, 0.3, 0.4])
+    vec = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[0.1, 0.2, 0.3, 0.4]
+    )
     res = manager.add_documents("col1", [vec])
     assert res == [vec], "add_documents should return the same list"
     assert manager.get_document("col1", vec.id) is vec
@@ -42,14 +38,18 @@ def test_get_vector(manager: DummyCollectionManager):
 
 
 def test_add_documents_to_nonexistent_collection(manager: DummyCollectionManager):
-    vec = VectorBase(knowledge_id="col1", owner_id="1", embdding=[0.1, 0.2, 0.3, 0.4])
+    vec = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[0.1, 0.2, 0.3, 0.4]
+    )
     with pytest.raises(ValueError):
         manager.add_documents("nope", [vec])
 
 
 def test_delete_collections_and_documents(manager: DummyCollectionManager):
     manager.create_collection("col1")
-    vec = VectorBase(knowledge_id="col1", owner_id="1", embdding=[0.1, 0.2, 0.3, 0.4])
+    vec = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[0.1, 0.2, 0.3, 0.4]
+    )
     manager.add_documents("col1", [vec])
     manager.delete_documents("col1", [vec.id])
     assert manager.get_document("col1", vec.id) is None
@@ -59,9 +59,13 @@ def test_delete_collections_and_documents(manager: DummyCollectionManager):
 
 def test_update_document(manager: DummyCollectionManager):
     manager.create_collection("col1")
-    vec = VectorBase(knowledge_id="col1", owner_id="1", embdding=[1, 1, 1, 1])
+    vec = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[1, 1, 1, 1]
+    )
     manager.add_documents("col1", [vec])
-    new_vec = VectorBase(knowledge_id="col1", owner_id="1", embdding=[2, 2, 2, 2])
+    new_vec = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[2, 2, 2, 2]
+    )
     new_vec.id = vec.id
     manager.update_document("col1", vec.id, new_vec)
     assert manager.get_document("col1", vec.id) is new_vec
@@ -79,9 +83,15 @@ def test_delete_document(manager: DummyCollectionManager):
 
 def test_query(manager: DummyCollectionManager):
     manager.create_collection("col1")
-    v1 = VectorBase(knowledge_id="col1", owner_id="1", embdding=[0, 0, 0, 0])
-    v2 = VectorBase(knowledge_id="col1", owner_id="1", embdding=[3, 4, 0, 0])
-    v3 = VectorBase(knowledge_id="col1", owner_id="1", embdding=[4, 3, 0, 0])
+    v1 = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[0, 0, 0, 0]
+    )
+    v2 = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[3, 4, 0, 0]
+    )
+    v3 = DocumentCreate(
+        knowledge_id="col1", title="", owner_id="1", vector=[4, 3, 0, 0]
+    )
 
     manager.add_documents("col1", [v1, v2, v3])
 

@@ -1,4 +1,5 @@
 from shared.database.schemas.vector.schema import VectorBase
+from shared.database.schemas.documents.schema import DocumentCreate
 from rag.core.docstore.base_collection import BaseCollectionManager
 from typing import Any, Dict, List, Optional, Tuple
 import math
@@ -13,6 +14,9 @@ class DummyCollectionManager(BaseCollectionManager):
 
     def get_vector(self, documents: List[str]) -> List[List[int]]:
         return [[1] * self.size for _ in documents]
+
+    async def aget_vector(self, documents: List[str]):
+        return self.get_vector(documents)
 
     def _get_vector_size(self) -> int:
         return self.size
@@ -30,15 +34,18 @@ class DummyCollectionManager(BaseCollectionManager):
         return name in self._collections
 
     def add_documents(
-        self, collection_name: str, documents: List[VectorBase]
-    ) -> List[VectorBase]:
+        self, collection_name: str, documents: List[DocumentCreate]
+    ) -> List[DocumentCreate]:
         if not self.collection_exists(collection_name):
             raise ValueError(f"Collection '{collection_name}' does not exist")
         for item in documents:
+            assert isinstance(item, DocumentCreate)
             self._collections[collection_name][item.id] = item
         return documents
 
-    def get_document(self, collection: str, document_id: str) -> Optional[VectorBase]:
+    def get_document(
+        self, collection: str, document_id: str
+    ) -> Optional[DocumentCreate]:
         return self._collections.get(collection, {}).get(document_id)
 
     def update_document(self, collection: str, doc_id: str, new_data: Any) -> None:
@@ -54,8 +61,8 @@ class DummyCollectionManager(BaseCollectionManager):
         ] = new_data  # ajuster selon le type attendu
 
     async def aadd_documents(
-        self, collection_name: str, documents: List[VectorBase]
-    ) -> List[VectorBase]:
+        self, collection_name: str, documents: List[DocumentCreate]
+    ) -> List[DocumentCreate]:
         return self.add_documents(collection_name=collection_name, documents=documents)
 
     def delete_documents(self, collection: str, docs_id: List[str]) -> None:
@@ -66,7 +73,7 @@ class DummyCollectionManager(BaseCollectionManager):
 
     def query(
         self, collection: str, query_vec: List[float], filter: Any = None, k: int = 5
-    ) -> List[Tuple[VectorBase, float]]:
+    ) -> List[Tuple[DocumentCreate, float]]:
         """
         Renvoie les k documents les plus proches selon distance euclidienne à query_vec :
         [(doc, distance), ...] trié par distance croissante.
@@ -76,8 +83,7 @@ class DummyCollectionManager(BaseCollectionManager):
             raise ValueError(f"Collection '{collection}' n'existe pas")
 
         # Récupère tous les documents stockés
-        items: list[VectorBase] = list(self._collections[collection].values())
-        print(items)
+        items: list[DocumentCreate] = list(self._collections[collection].values())
 
         # Calcule la distance euclidienne au carré
         def euclidean_squared(a: List[float], b: List[float]) -> float:
@@ -86,7 +92,7 @@ class DummyCollectionManager(BaseCollectionManager):
         # Suppose que chaque VectorBase a un attribut `vector` stockant les features
         scored = []
         for item in items:
-            vec = item.embdding
+            vec = item.vector
             if vec is None:
                 continue
             dist2 = euclidean_squared(vec, query_vec)
