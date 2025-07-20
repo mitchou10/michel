@@ -13,8 +13,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="Backend API", 
-    description="API for the backend services", 
+    title="Backend API",
+    description="API for the backend services",
     version="1.0.0",
     docs_url="/",
     redoc_url="/redoc",
