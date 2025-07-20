@@ -1,5 +1,6 @@
 from abc import ABC
 from typing import Generic, List, Optional, Type, TypeVar
+from sqlalchemy import or_
 
 from pydantic import BaseModel
 
@@ -60,3 +61,22 @@ class BaseCrud(ABC, Generic[ModelType, CreateSchemaType, UpdateSchemaType, Model
             db.delete(db_obj)
             db.commit()
             return True
+
+    def search(self, query: str, fields: Optional[List[str]] = None) -> List[ModelBase]:
+        with self.get_db() as db:
+            # Par défaut on cherche dans le champ `name`
+            if not fields:
+                fields = ["name"]
+
+            # Construit dynamiquement les conditions OR
+            filters = []
+            for field in fields:
+                column = getattr(self.model, field, None)
+                if column is not None:
+                    filters.append(column.ilike(f"%{query}%"))
+
+            if not filters:
+                return []
+
+            results = db.query(self.model).filter(or_(*filters)).all()
+            return [self.model_base.model_validate(r) for r in results]
