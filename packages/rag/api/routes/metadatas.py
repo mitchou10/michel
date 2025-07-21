@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from typing import List, Literal
 from rag.api.factory.llm import client_openai, MODEL_NAME
-from rag.api.factory.crud import document_crud, knowledge_crud
+from rag.api.factory.crud import document_crud, knowledge_crud, question_answer_crud
 from rag.api.factory.collection import collection_manager
 from shared.database.schemas.metadatas.schema import (
     REGISTRY,
@@ -10,6 +10,7 @@ from shared.database.schemas.metadatas.schema import (
     Summary,
 )
 from shared.database.schemas.documents.schema import DocumentCreate
+from shared.database.schemas.question_answers.schema import QuestionAnswerCreate
 from rag.core.document.metadata import EnrichDocument
 
 metatadata_router = APIRouter(prefix="/metadatas", tags=["Metadatas"])
@@ -80,9 +81,16 @@ async def extract_metadatas_document(
                             title=doc.title,
                             content=f"{qa.question}\n {qa.answer}",
                             vector=vector,
+                            source_id=doc.id
                         )
                         for vector, qa in zip(vectors, model.qa_pairs)
                     ]
+                    for qa in model.qa_pairs:
+                        question_answer_crud.create(obj_in=QuestionAnswerCreate(knowledge_id=knowledge_id,
+                                                                                owner_id=doc.owner_id,
+                                                                                question=qa.question,
+                                                                                answer=qa.answer,
+                                                                                source_id=doc.id))
                 elif isinstance(model, Summary):
                     vectors = await collection_manager.aget_vector(
                         documents=[model.summary]
