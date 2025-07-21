@@ -6,6 +6,7 @@ from rag.api.routes.health import health_router
 from rag.api.routes.knowledge import knowledge_router
 from rag.api.routes.documents import document_router
 from rag.api.routes.metadatas import metatadata_router
+from rag.api.routes.query import query_router
 
 app = FastAPI()
 Instrumentator().instrument(app).expose(app)
@@ -23,3 +24,4 @@ app.include_router(health_router, prefix="/v1")
 app.include_router(knowledge_router, prefix="/v1")
 app.include_router(document_router, prefix="/v1")
 app.include_router(metatadata_router, prefix="/v1")
+app.include_router(query_router, prefix="/v1")
