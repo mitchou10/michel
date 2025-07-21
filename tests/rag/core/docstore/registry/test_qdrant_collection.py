@@ -57,7 +57,7 @@ def test_query(qdrant_manager: QdrantCollectionManager):
 
     results = qdrant_manager.query(
         collection="test_collection",
-        query_vec=[1.0, 0.0, 0.0, 0.0],
+        query=[1.0, 0.0, 0.0, 0.0],
         k=1,
     )
 
