@@ -69,7 +69,9 @@ async def delete(item_id: str):
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, f"{KnowledgeBase.__name__} {item_id} not found"
         )
-    result_related_collections = knowledge_crud.search(query=item_id, fields=["source_id"])
+    result_related_collections = knowledge_crud.search(
+        query=item_id, fields=["source_id"]
+    )
     for collection in result_related_collections:
         if collection_manager.collection_exists(collection.name):
             collection_manager.delete_collection(collection.name)
