@@ -111,23 +111,6 @@ async def delete(item_id: str):
     return result
 
 
-@document_router.post("/query", response_model=list[tuple[DocumentBase, float]])
-async def query(knowledge_id: str, query: str, k: int = 2):
-    knowledge = knowledge_crud.get(knowledge_id)
-    if not knowledge:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{knowledge_id} not found")
-
-    if not collection_manager.collection_exists(knowledge.name):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{knowledge.name} not found")
-
-    vectors = await collection_manager.aget_vector(documents=[query])
-    docs = collection_manager.query(
-        collection=knowledge.name, query_vec=vectors[0], k=k
-    )
-
-    return docs
-
-
 @document_router.post("/search", response_model=list[DocumentBase])
 async def search(knowledge_id: str, query: str, fields: list[str]):
     docs = document_crud.search(query=query, fields=fields)
