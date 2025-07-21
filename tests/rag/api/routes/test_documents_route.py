@@ -7,10 +7,11 @@ import json
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from rag.api.routes.documents import document_router, create
-from rag.api.factory.crud import knowledge_crud
+from rag.api.routes.documents import document_router, create, read, HTTPException, search
+from rag.api.factory.crud import knowledge_crud, document_crud
 from rag.api.factory.collection import collection_manager
 from shared.database.schemas.knowledge.schema import KnowledgeCreate
+from shared.database.schemas.documents.schema import DocumentCreate
 
 
 @pytest.fixture
@@ -29,6 +30,18 @@ def test_get_no_found(client):
     resp = client.get("/document/nonexistent")
     assert resp.status_code == 404
 
+@pytest.mark.asyncio
+async def test_read_not_found_document():
+    with pytest.raises(HTTPException):
+        await read('eazeaze')
+
+@pytest.mark.asyncio
+async def test_read_document():
+    knowledge = knowledge_crud.create(obj_in=KnowledgeCreate(name="test", description="", owner_id="test"))
+    expected_document = document_crud.create(obj_in=DocumentCreate(knowledge_id=knowledge.id,
+                                                                   owner_id="test", title='test'))
+    document = await read(expected_document.id)
+    assert expected_document == document
 
 @pytest.mark.asyncio
 async def test_create_document():
@@ -58,7 +71,17 @@ async def test_create_document():
         assert result.owner_id == "user-123"
         assert result.knowledge_id == knowledge.id
         assert result.file_url is not None
+        with pytest.raises(HTTPException):
+            await create(file=upload_file,
+            knowledge_id="knowledge.id",
+            owner_id="user-123",
+            topics=json.dumps(["test", "demo"]),
+            tags=json.dumps(["important"]),
+            extras=json.dumps({"type": "test-file"}),)
 
+@pytest.mark.asyncio
+async def test_search_document():
+    assert await search(knowledge_id="", query="dqdq", fields=["source_id"]) == []
 
 # def test_crud_lifecycle(client):
 
