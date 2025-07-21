@@ -19,6 +19,7 @@ async def query_collection(knowledge_id: str, queries: list[str], k: int = 2):
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"{knowledge_id} not found")
 
     if not collection_manager.collection_exists(knowledge.name):
+        knowledge_crud.delete(knowledge.id)
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"{knowledge.name} not found")
 
     vectors = await collection_manager.aget_vector(documents=queries)
