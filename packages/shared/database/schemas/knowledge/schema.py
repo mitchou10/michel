@@ -18,6 +18,7 @@ class KnowledgeBase(BaseModel):
     name: str
     description: str
     owner_id: str
+    source_id: Optional[str] = None
     topics: Optional[List[str]] = None
     tags: Optional[List[str]] = None
     extras: Optional[Dict] = None
@@ -36,6 +37,7 @@ class KnowledgeToCreate(BaseModel):
     name: str
     description: str
     owner_id: str
+    source_id: Optional[str] = None
     topics: Optional[List[str]] = None
     tags: Optional[List[str]] = None
     extras: Optional[Dict] = None
@@ -47,6 +49,7 @@ class KnowledgeToCreate(BaseModel):
 
 class KnowledgeUpdate(BaseModel):
     name: Optional[str] = None
+    source_id: Optional[str] = None
     description: Optional[str] = None
     topics: Optional[List[str]] = None
     tags: Optional[List[str]] = None

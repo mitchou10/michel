@@ -27,6 +27,7 @@ class Knowledge(Base):
     name = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
     owner_id = Column(String, nullable=False)
+    source_id = Column(String, nullable=True)
 
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
