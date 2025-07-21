@@ -1,5 +1,6 @@
 from typing import List, Optional, Tuple, Any
-from qdrant_client import QdrantClient
+import asyncio
+from qdrant_client import QdrantClient, AsyncQdrantClient
 from qdrant_client.models import (
     Distance,
     VectorParams,
@@ -19,7 +20,7 @@ class QdrantCollectionManager(BaseCollectionManager):
     def __init__(
         self,
         client: OpenAI | AsyncOpenAI,
-        qdrant_client: QdrantClient,
+        qdrant_client: QdrantClient | AsyncQdrantClient,
         embedding_model_name: str,
         vector_size: int = 1536,
     ):
@@ -103,15 +104,47 @@ class QdrantCollectionManager(BaseCollectionManager):
     def query(
         self,
         collection: str,
-        query_vec: List[float],
+        query: List[float],
         filter: Optional[Filter] = None,
         k: int = 5,
     ) -> List[Tuple[DocumentCreate, float]]:
-        results: List[ScoredPoint] = self.client.search(
+        results: List[ScoredPoint] = self.qdrant_client.search(
             collection_name=collection,
-            query_vector=query_vec,
+            query_vector=query,
             query_filter=filter,
             limit=k,
             search_params=SearchParams(hnsw_ef=128),
         )
         return [(DocumentCreate(**r.payload), r.score) for r in results]
+
+    async def aquery(
+        self,
+        collection: str,
+        query: List[float],
+        filter: Optional[Filter] = None,
+        k: int = 5,
+    ):
+        results: List[ScoredPoint] = await self.qdrant_client.search(
+            collection_name=collection,
+            query_vector=query,
+            query_filter=filter,
+            limit=k,
+            search_params=SearchParams(hnsw_ef=128),
+        )
+
+        return [(DocumentCreate(**r.payload), r.score) for r in results]
+
+    async def baquery(
+        self,
+        collection: str,
+        query_vecs: List[List[float]],
+        filter: Optional[Filter] = None,
+        k: int = 5,
+    ):
+        results = await asyncio.gather(
+            *[
+                self.aquery(collection=collection, query_vec=q, filter=filter, k=k)
+                for q in query_vecs
+            ]
+        )
+        return results

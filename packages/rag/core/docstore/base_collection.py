@@ -1,6 +1,6 @@
 import asyncio
 from abc import ABC, abstractmethod
-from typing import Union
+from typing import Union, Optional
 from shared.database.schemas.vector.schema import VectorBase
 
 from openai import AsyncOpenAI, OpenAI
@@ -65,3 +65,17 @@ class BaseCollectionManager(ABC):
     def query(
         self, collection: str, query: str, filter: dict = None, k: int = 5
     ) -> list[VectorBase]: ...
+
+    @abstractmethod
+    def aquery(
+        self, collection: str, query: str, filter: dict = None, k: int = 5
+    ) -> list[VectorBase]: ...
+
+    @abstractmethod
+    async def baquery(
+        self,
+        collection: str,
+        query_vecs: list[list[float]],
+        filter: Optional[any] = None,
+        k: int = 5,
+    ): ...

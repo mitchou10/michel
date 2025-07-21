@@ -102,3 +102,9 @@ class DummyCollectionManager(BaseCollectionManager):
         scored.sort(key=lambda tup: tup[1])
 
         return scored[:k]
+
+    async def aquery(self, collection, query, filter=None, k=5):
+        return self.query(collection, query, filter, k)
+
+    async def baquery(self, collection, query_vecs, filter=None, k=5):
+        return [await self.aquery(collection, query, filter, k) for query in query_vecs]
