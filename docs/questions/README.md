@@ -16,10 +16,14 @@ faire, elle s'affiche d'un coup. Une commande proposée apparaît toujours enti�
 n'as pas envie d'attendre la fin ? Pose une autre question : Michel arrête de lire la
 réponse en cours. Si une commande est en train d'être analysée, attends la fin.
 
+Elle peut aussi demander à lire un fichier ou un dossier. Michel te montre alors le texte
+exact qui partirait, et n'envoie rien avant « Envoyer ». Les emplacements qui contiennent
+souvent des secrets sont [refusés d'office](../analyse/README.md#ce-que-michel-refuse-de-lire).
+
 ## Les règles
 
 - L'IA propose, elle ne lance rien. Il lui faut une autre commande ? Michel te redemande.
-- Il y a au plus 5 commandes par question.
+- Il y a au plus 5 demandes par question, commandes et fichiers compris.
 - Michel note chaque commande avec ses propres règles. Si elle est dangereuse, il l'écarte
   sans te la proposer ; si elle est douteuse, il faut cocher « J'ai compris le risque »,
   écrire `oui` ne suffit pas.
@@ -41,4 +45,4 @@ affiche des données sensibles.
 
 ---
 
-[← Réglages et IA](../ia/README.md) · [Sommaire](../README.md) · [Retrouver une conversation →](../conversations/README.md)
+[← Réglages et IA](../ia/README.md) · [Sommaire](../README.md) · [Analyse approfondie →](../analyse/README.md)

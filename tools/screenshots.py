@@ -41,6 +41,15 @@ ANSWER = (
     "mais pense à faire du tri avant 90 %."
 )
 NEXT = "Il resterait 40 Go, soit un disque rempli à 92 %. Fais un peu de tri avant."
+SCRIPT = """#!/bin/sh
+# Copie les photos sur le disque externe
+rsync -a ~/Photos/ /media/disque/Photos/
+"""
+CONCLUSION = (
+    "Ce script copie tes photos vers le disque externe, sans rien effacer. Je l'ai lu "
+    "en entier : il n'appelle que rsync et n'envoie rien sur internet. Je ne sais pas "
+    "qui l'a écrit. Tu peux le lancer si le disque est bien branché."
+)
 OPINION = "Tout le monde pourrait modifier ce dossier. Un droit 755 suffit souvent."
 
 
@@ -112,6 +121,8 @@ def fake_history(usage: Usage) -> None:
 
 
 class FakeService(BaseHTTPRequestHandler):
+    script = ""  # lu pendant la fausse analyse approfondie
+
     def do_GET(self):
         self.send_response(200)
         self.end_headers()
@@ -135,6 +146,10 @@ class FakeService(BaseHTTPRequestHandler):
         content = json.dumps({"trust": 50, "explanation": OPINION})
         if messages[1]["content"] == QUESTION:
             content = {2: json.dumps(PROPOSAL), 4: ANSWER}.get(len(messages), NEXT)
+        if messages[1]["content"].startswith("Mène une enquête"):
+            request = {"read": FakeService.script, "reason": "Pour voir ce qu'il fait."}
+            end = {"trust": 90, "explanation": CONCLUSION}
+            content = json.dumps(request if len(messages) == 2 else end)
         self.send_response(200)
         self.end_headers()
         usage = {"prompt_tokens": 1240, "completion_tokens": 86, "cost": 0.0032}
@@ -264,6 +279,20 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel._bar.show_history()
     yield 600
     capture(michel._bar, "16-conversations.png")
+
+    backup = folder / "sauvegarde.sh"
+    backup.write_text(SCRIPT)
+    FakeService.script = str(backup)
+    michel._bar.show_history()
+    michel._bar.clear()
+    michel._bar.investigate(window._brain.command(f"sh {backup}"))
+    yield 500
+    ask("oui")
+    yield 1200
+    capture(michel._bar, "22-analyse.png")
+    ask("oui")
+    yield 1200
+    capture(michel._bar, "23-conclusion.png")
 
     michel.open_processes()
     yield 900

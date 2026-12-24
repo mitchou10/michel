@@ -24,8 +24,8 @@ pour que l'IA la propose à nouveau.
 
 ## Ce qui est gardé
 
-Tes questions, les réponses, les verdicts et le résultat des commandes lancées dans la
-barre. Les secrets reconnus sont masqués avant d'être écrits, mais ce filtre peut en manquer.
+Tes questions, les réponses, les verdicts, le résultat des commandes lancées dans la barre et
+les extraits de fichiers envoyés à l'IA. Les secrets reconnus sont masqués avant d'être écrits, mais ce filtre peut en manquer.
 
 Tout est dans `~/.local/share/michel/chats`, un fichier par conversation, lisible par toi
 seul. Pour ne plus rien garder, coupe « Garder les conversations » dans les réglages : les
@@ -40,4 +40,4 @@ règles de Michel ne lui sont pas envoyées.
 
 ---
 
-[← Poser une question à l'IA](../questions/README.md) · [Sommaire](../README.md) · [Choisir la langue →](../langue/README.md)
+[← Analyse approfondie](../analyse/README.md) · [Sommaire](../README.md) · [Choisir la langue →](../langue/README.md)

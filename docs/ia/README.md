@@ -56,6 +56,7 @@ reconnus sont masqués, mais évite d'y coller des données sensibles.
 | question libre dans la barre | oui, secrets reconnus masqués |
 | élément légitime, inconnu ou dangereux | seulement si tu cliques sur « Demander à l'IA… » |
 | résultat d'une commande proposée par l'IA, si tu l'autorises | oui, secrets reconnus masqués |
+| fichier demandé par l'IA | seulement si tu l'acceptes, après l'avoir vu |
 | processus | seulement si tu le demandes : commande, origine, parent, réseau |
 
 Ton dossier personnel est remplacé par `~`, car il contient souvent ton nom.
@@ -69,10 +70,13 @@ que soit le score. Michel montre d'abord exactement ce qui va partir :
 
 Rien ne part avant « Envoyer ». Un texte qui ressemble à un mot de passe est refusé.
 
+Pour aller plus loin, l'IA peut mener une [analyse approfondie](../analyse/README.md), en
+lisant les fichiers que tu acceptes de lui montrer.
+
 ## Ce que l'IA ne peut pas faire
 
-Elle n'exécute rien : elle peut seulement [proposer une commande](../questions/README.md),
-que tu autorises ou non. Elle ne relève un score que de 20 points au plus, sans dépasser 90
+Elle n'exécute et ne lit rien elle-même : elle peut seulement
+[demander un fichier ou une commande](../questions/README.md), que tu acceptes ou non. Elle ne relève un score que de 20 points au plus, sans dépasser 90
 ni [ce que permet l'origine](../verdict/README.md#doù-vient-le-programme). Son avis ne dispense
 jamais de cocher « J'ai compris le risque ». Changer les prompts n'y change rien.
 

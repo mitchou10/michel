@@ -14,6 +14,7 @@
 | [processes.py](processes.py) | lit et note les processus en cours |
 | [analysis.py](analysis.py) | transforme ces signes en score |
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
+| [reading.py](reading.py) | lit un fichier demandé par l'IA, et refuse les emplacements sensibles |
 | [catalog.py](catalog.py) | lit la liste des modèles du service |
 | [usage.py](usage.py), [usage_page.py](usage_page.py) | tokens utilisés, ressources de Michel, et leur page |
 | [chart.py](chart.py) | graphique en colonnes, une par jour |
