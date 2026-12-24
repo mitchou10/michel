@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.1](https://github.com/mitchou10/michel/compare/v0.3.0...v0.3.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* read files as UTF-8 and accept Windows paths ([060fa1a](https://github.com/mitchou10/michel/commit/060fa1ad78fbf20a5cb89b1c86f706b6be47e156))
+* recognise secret locations in a Windows home ([fdfe457](https://github.com/mitchou10/michel/commit/fdfe457c90054f1ba9a419ccdb17f28b29745db1))
+
+
+### Code Refactoring
+
+* isolate Linux code behind a platform interface ([4bac159](https://github.com/mitchou10/michel/commit/4bac159bc6f21da6dab6a377916f42026b170953))
+
 ## [0.3.1-rc.1](https://github.com/mitchou10/michel/compare/v0.3.1-rc...v0.3.1-rc.1) (2026-12-24)
 
 
