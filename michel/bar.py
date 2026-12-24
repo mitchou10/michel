@@ -16,7 +16,7 @@ from michel import settings  # noqa: E402
 from michel.actions import actions_for  # noqa: E402
 from michel.i18n import N, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
-from michel.llm import Brain  # noqa: E402
+from michel.llm import Brain, Reply  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.render import clean  # noqa: E402
 
@@ -64,6 +64,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         open_window,
         open_settings,
         open_processes,
+        consult,
         brain: Brain,
     ):
         """`open_window(event, action)` montre un événement, voire demande l'accord."""
@@ -80,6 +81,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._open_window = open_window
         self._open_settings = open_settings
         self._open_processes = open_processes
+        self._consult = consult
         self._brain = brain
         self._request = 0
         self._inviting = False  # la réponse affichée propose de régler l'IA
@@ -290,9 +292,25 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def _failed(self, error: str) -> None:
         self.say(t("Je n'y arrive pas."), error)
 
-    def _chatted(self, reply: str) -> None:
+    def _chatted(self, reply: Reply) -> None:
+        if not reply.command:
+            text = reply.text[:1200] or t("Le service n'a rien répondu.")
+            self.say(t("Voici ma réponse."), text)
+            return
+
+        def decide():
+            self.set_visible(False)
+            self.say(t("La suite est dans la fenêtre."))
+            self._consult(reply)
+
+        why = reply.text or t("Son résultat m'aidera à te répondre.")
         self.say(
-            t("Voici ma réponse."), reply[:1200] or t("Le service n'a rien répondu.")
+            t("Veux-tu exécuter une commande ?"),
+            f"{why}\n{reply.command}",
+            buttons=[
+                (t("Voir et décider…"), decide),
+                (t("Non"), lambda: self.say(t("D'accord, je ne lance rien."))),
+            ],
         )
 
     def answer(self, event: Event) -> None:

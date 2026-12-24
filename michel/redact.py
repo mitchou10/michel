@@ -32,12 +32,12 @@ def redact(text: str) -> str:
     return text
 
 
-def looks_like_password(text: str) -> bool:
+def looks_like_password(text: str, kinds: int = 3) -> bool:
     """Un mot isolé mêlant plusieurs sortes de caractères."""
     value = text.strip()
     if not 8 <= len(value) <= 128 or re.search(r"\s", value):
         return False
     if re.match(r"https?://|~?/|\./", value):
         return False
-    kinds = (r"[a-z]", r"[A-Z]", r"\d", r"[^A-Za-z0-9]")
-    return sum(bool(re.search(kind, value)) for kind in kinds) >= 3
+    patterns = (r"[a-z]", r"[A-Z]", r"\d", r"[^A-Za-z0-9]")
+    return sum(bool(re.search(kind, value)) for kind in patterns) >= kinds

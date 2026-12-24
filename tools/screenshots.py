@@ -24,11 +24,20 @@ import gi  # noqa: E402
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Graphene, Gtk  # noqa: E402
 
-from michel import app, processes, settings  # noqa: E402
+from michel import actions, app, processes, settings  # noqa: E402
 from michel.actions import actions_for  # noqa: E402
 from michel.analysis import score  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 
+QUESTION = "Combien de place reste-t-il sur mon disque ?"
+PROPOSAL = {"command": "df -h /", "reason": "Elle affiche la place libre du disque."}
+DF = """Terminé (code 0).
+Sys. de fichiers Taille Utilisé Dispo Uti% Monté sur
+/dev/demo          500G    410G   90G  82% /"""
+ANSWER = (
+    "Il reste 90 Go sur 500. Le disque est rempli à 82 % : c'est encore confortable, "
+    "mais pense à faire du tri avant 90 %."
+)
 OPINION = "Tout le monde pourrait modifier ce dossier. Un droit 755 suffit souvent."
 
 
@@ -94,8 +103,11 @@ class FakeService(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps({"data": models}).encode())
 
     def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"]))
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        messages = body["messages"]
         content = json.dumps({"trust": 50, "explanation": OPINION})
+        if messages[1]["content"] == QUESTION:
+            content = json.dumps(PROPOSAL) if len(messages) == 2 else ANSWER
         self.send_response(200)
         self.end_headers()
         reply = {"choices": [{"message": {"content": content}}]}
@@ -186,6 +198,18 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     yield 1200
     capture(window, "08-avis-ia.png")
 
+    michel.back_to_bar()
+    ask(QUESTION)
+    yield 900
+    capture(michel._bar, "14-question.png")
+    michel._bar.buttons.get_first_child().emit("clicked")
+    yield 1000
+    capture(window, "15-accord-commande.png")
+    window.dialog.emit("response", "allow")
+    window.dialog.force_close()
+    yield 1200
+    capture(window, "16-reponse.png")
+
     michel.open_processes()
     yield 900
     view = window.processes
@@ -229,7 +253,13 @@ def main() -> int:
 
         GLib.timeout_add(300, advance)
         # Jamais les vrais processus de la machine sur une capture.
-        with mock.patch.object(processes, "scan", fake_processes):
+        run = actions._run
+        fake_run = mock.patch.object(
+            actions,
+            "_run",
+            lambda command: DF if command == "df -h /" else run(command),
+        )
+        with fake_run, mock.patch.object(processes, "scan", fake_processes):
             michel.run(["michel", "--background"])
     for error in failures:
         print(f"Échec : {error!r}", file=sys.stderr)
