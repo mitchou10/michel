@@ -2,10 +2,23 @@
 
 import os
 import signal
+import stat
 import subprocess
 from pathlib import Path
 
 from michel.platforms.base import System
+
+
+def protected(path: Path) -> bool:
+    """Seul l'administrateur peut modifier ce fichier et les dossiers qui y mènent."""
+    for part in (path, *path.parents):
+        info = part.lstat()
+        shared = info.st_mode & stat.S_IWOTH or (
+            info.st_mode & stat.S_IWGRP and info.st_gid != 0
+        )
+        if info.st_uid != 0 or shared:
+            return False
+    return True
 
 
 class Posix(System):

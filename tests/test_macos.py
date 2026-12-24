@@ -1,0 +1,348 @@
+"""macOS : la lecture des réponses est essayée partout, le reste sur un vrai Mac."""
+
+import errno
+import os
+import plistlib
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from michel import platforms, provenance, rules
+from michel.actions import Gate, actions_for
+from michel.activity import Socket
+from michel.analysis import analyse_command, analyse_file
+from michel.origin import Origin, script
+from michel.platforms.macos import MacOS, downloads, keychain, proc, signatures
+from michel.processes import scan
+from michel.reading import Refused, read, sensitive
+
+pytestmark = pytest.mark.posix
+
+
+@pytest.fixture
+def mac(monkeypatch):
+    system = MacOS()
+    monkeypatch.setattr(platforms, "_system", system)
+    return system
+
+
+# Règles
+
+
+@pytest.mark.parametrize(
+    ("command", "reason"),
+    [
+        ("xattr -d com.apple.quarantine ~/Downloads/x.app", "contrôle de macOS"),
+        ("xattr -r -d com.apple.quarantine x.app", "contrôle de macOS"),
+        ("xattr -cr x.app", "contrôle de macOS"),
+        ("sudo spctl --master-disable", "protection"),
+        ("csrutil disable", "protection"),
+        ("security dump-keychain -d", "Trousseau"),
+        ("security find-generic-password -s Chrome -w", "Trousseau"),
+        ("osascript -e 'display dialog \"Code\" with hidden answer'", "fausse demande"),
+        ("osascript -e 'do shell script \"id\"'", "AppleScript"),
+        ("curl -s https://x.example/a | osascript", "internet"),
+        ("echo aGk= | base64 -D | bash", "masqué"),
+        ("cp x.plist ~/Library/LaunchAgents/", "relancer"),
+        ("cp x.plist ~/Library/LaunchAgents", "relancer"),
+        ("echo x > ~/Library/LaunchAgents/x.plist", "relancer"),
+        ("launchctl load x.plist", "relancer"),
+        ("dd if=a.iso of=/dev/rdisk2", "disque"),
+        ("diskutil eraseDisk APFS X /dev/disk2", "disque"),
+        ("rm -rf /Users", "supprime"),
+    ],
+)
+def test_suspicious_commands(mac, command, reason):
+    assert any(reason in text for _, text in rules.check_text(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "xattr -l x.app",
+        "xattr -p com.apple.quarantine x.dmg",
+        "spctl --assess -v x.app",
+        "csrutil status",
+        "security find-certificate -a",
+        "security find-generic-password -s Chrome",
+        "osascript -e 'display notification \"fini\"'",
+        "echo aGk= | base64 -D",
+        "ls ~/Library/LaunchAgents/",
+        "cp ~/Library/LaunchAgents/x.plist ~/Documents",
+        "launchctl list",
+        "diskutil list",
+        "rm -rf /Users/moi/projet/build",
+        "brew install jq",
+    ],
+)
+def test_ordinary_commands(mac, command):
+    assert rules.check_text(command) == []
+
+
+def test_mac_programs_are_recognised(mac, tmp_path):
+    path = tmp_path / "facture.pdf"
+    fat = b"\xca\xfe\xba\xbe" + (2).to_bytes(4)
+    for start in (b"\xcf\xfa\xed\xfe", fat):
+        path.write_bytes(start + b"\0" * 20)
+        assert analyse_file(path).level == "dangereux"
+    java = tmp_path / "A.class"
+    java.write_bytes(b"\xca\xfe\xba\xbe" + (65).to_bytes(4))
+    assert rules.check_file(java) == []
+
+
+# Secrets et refus
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/Users/u/Library/Keychains/login.keychain-db",
+        "/Users/u/Library/Messages/chat.db",
+        "/Users/u/Library/Mail",
+        "/Users/u/Library/Safari/History.db",
+        "/Users/u/Library/Containers/com.apple.Safari/Data/x",
+        "/Users/u/Library/Application Support/Google/Chrome/Default/Login Data",
+        "/Users/u/Library/Application Support/Firefox/Profiles/x/key4.db",
+        "/System/Volumes/Data/Users/u/Library/Cookies/x",
+        "/.vol/16777220/1234",
+    ],
+)
+def test_mac_secrets_are_refused(mac, path):
+    assert sensitive(path)
+    with pytest.raises(Refused, match="secrets"):
+        read(path)
+
+
+def test_ordinary_mac_files_are_not_refused():
+    assert not sensitive("/Users/u/Library/LaunchAgents/x.plist")
+    assert not sensitive("/Users/u/Documents/notes.txt")
+
+
+def test_a_privacy_refusal_says_what_to_do(mac, monkeypatch, tmp_path):
+    def refuse(path):
+        raise PermissionError(errno.EPERM, "Operation not permitted")
+
+    monkeypatch.setattr(mac, "open_file", refuse)
+    (tmp_path / "x.txt").write_text("x", encoding="utf-8")
+    with pytest.raises(Refused, match="Réglages Système"):
+        read(str(tmp_path / "x.txt"))
+    assert "Réglages" not in mac.why(FileNotFoundError(errno.ENOENT, "absent"))
+
+
+# Origine
+
+
+def test_who_signed():
+    details = "Authority=Developer ID Application: Outil SA (AB12)\nAuthority=Apple\n"
+    assert signatures.signer(details) == Origin("signed", "Outil SA (AB12)")
+    assert signatures.signer("Authority=Software Signing\n") == Origin("apple")
+    for other in ("Signature=adhoc\n", "Authority=Apple Development: moi\n"):
+        assert signatures.signer(other) is None
+
+
+def test_a_signature_does_not_give_a_perfect_score():
+    assert Origin("signed", "x").cap == Origin("store").cap == 75
+    assert Origin("homebrew", "jq").unknown
+
+
+def test_an_invalid_signature_is_never_read(monkeypatch):
+    calls = []
+
+    def codesign(*args):
+        calls.append(args)
+        return 1, "Authority=Software Signing\n"
+
+    monkeypatch.setattr(signatures, "_codesign", codesign)
+    assert signatures._signed("/x") is None
+    assert len(calls) == 1 and "--verify" in calls[0]
+
+
+def test_scripts_of_mac_interpreters():
+    assert script(["/x/Python.app/Contents/MacOS/Python", "/x/a.py"]) == "/x/a.py"
+    assert script(["osascript", "-e", "beep"]) == ""
+
+
+# Téléchargements
+
+
+def test_download_address():
+    def note(value):
+        return plistlib.dumps(value, fmt=plistlib.FMT_BINARY).hex(" ")
+
+    assert downloads.parse(note(["https://a.example/x", "https://b"])).endswith("/x")
+    assert downloads.parse(note(["", "https://b.example"])) == "https://b.example"
+    for wrong in ("", "zz", "00ff", note({"a": 1}), note([1])):
+        assert downloads.parse(wrong) == ""
+
+
+# Processus
+
+_START = "Thu Dec 25 10:00:00 2026"
+
+
+def test_process_table():
+    text = (
+        f"    1     0     0  12345  1:02.50 02-03:04:05 {_START} Ss\n"
+        f"  77     1   501      0  0:00.00       00:00 {_START} Z\n"
+        "ligne illisible\n"
+    )
+    table = proc.rows(text)
+    assert set(table) == {1, 77}
+    assert table[1].cpu == 62.5 and table[1].age == 2 * 86400 + 3 * 3600 + 245
+    assert table[1].started == _START and table[1].memory == 12345 * 1024
+    assert table[77].zombie and table[77].age == 1
+
+
+def test_arguments_stop_before_the_environment():
+    data = (
+        struct.pack("=i", 3) + b"/bin/outil\0\0\0\0outil\0deux mots\0-x\0CLE=secret\0"
+    )
+    assert proc.arguments(data) == ["outil", "deux mots", "-x"]
+    for wrong in (b"", b"\1", struct.pack("=i", 0) + b"/x\0a\0"):
+        assert proc.arguments(wrong) == []
+    assert proc.arguments(struct.pack("=i", -5) + b"/x\0a\0") == []
+
+
+def test_a_forged_line_is_not_believed():
+    text = "  12 /usr/sbin/outil -d\n  34 malin\n  12 /bin/autre\n  99 inconnu\n"
+    assert proc.commands(text, [12, 34]) == {34: ["malin"]}
+
+
+def test_network():
+    text = (
+        "p10\nf5\nn127.0.0.1:631\nTST=LISTEN\nTQR=0\nf6\nn*:5000\nTST=LISTEN\n"
+        "p11\nf3\nn10.0.0.2:5123->93.184.216.34:443\nTST=ESTABLISHED\n"
+        "f4\nn[::1]:80\nTST=LISTEN\nf5\nnrien\nTST=LISTEN\n"
+        "f6\nn10.0.0.2:1->10.0.0.3:2\nTST=CLOSED\n"
+    )
+    found = proc.sockets(text)
+    assert set(found[10]) == {
+        Socket(True, "127.0.0.1", 631),
+        Socket(True, "0.0.0.0", 5000),
+    }
+    assert set(found[11]) == {
+        Socket(False, "93.184.216.34", 443),
+        Socket(True, "::1", 80),
+    }
+
+
+def test_services(tmp_path):
+    text = "PID\tStatus\tLabel\n-\t0\tcom.a\n42\t0\tcom.b\n"
+    assert proc.labels(text) == {42: "com.b"}
+    (tmp_path / "x.plist").write_bytes(plistlib.dumps({"Label": "com.b"}))
+    (tmp_path / "casse.plist").write_text("rien", encoding="utf-8")
+    assert proc.agents([tmp_path]) == {"com.b", "casse"}
+
+
+def test_temporary_programs():
+    assert proc.signs("/private/tmp/x")
+    assert proc.signs("/private/var/folders/ab/T/x")
+    moved = "/private/var/folders/ab/AppTranslocation/X.app/Contents/MacOS/X"
+    assert "temporaire" not in str(proc.signs(moved))
+
+
+def test_inexact_arguments_do_not_name_a_script(monkeypatch):
+    good = Origin("sealed")
+    monkeypatch.setattr("michel.origin.find", lambda paths: dict.fromkeys(paths, good))
+    row = proc.Row(9, 1, 0, 0, 0, 1, _START, False)
+    monkeypatch.setattr(proc.os, "stat", lambda path: os.stat_result([0] * 10))
+    argv = ["/bin/bash", "/usr/bin/outil"]
+    assert proc._source(row, argv, True, "/bin/bash") == good
+    assert proc._source(row, argv, False, "/bin/bash").unknown
+    assert proc._source(row, ["/bin/bash", "outil"], True, "/bin/bash").unknown
+
+
+# Lancement avec la session
+
+
+def test_startup_can_be_added_and_removed(mac, monkeypatch, tmp_path):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    mac.startup.install()
+    [path] = (tmp_path / "Library/LaunchAgents").iterdir()
+    content = plistlib.loads(path.read_bytes())
+    assert content["RunAtLoad"] and content["ProgramArguments"][-1] == "--background"
+    mac.startup.uninstall()
+    mac.startup.uninstall()
+    assert not path.exists()
+
+
+# Sur un vrai Mac
+
+
+@pytest.fixture
+def child():
+    code = (
+        "import socket; s = socket.create_server(('127.0.0.1', 0));"
+        "print(s.getsockname()[1], flush=True); input()"
+    )
+    pipe = subprocess.PIPE
+    command = [sys.executable, "-c", code, "deux mots"]
+    with subprocess.Popen(command, stdin=pipe, stdout=pipe) as process:
+        assert process.stdout
+        yield process, int(process.stdout.readline())
+        process.kill()
+
+
+@pytest.mark.macos
+def test_real_process_is_read_then_stopped_with_consent(child, tmp_path):
+    process, port = child
+    [running] = proc.processes([process.pid])
+    assert running.argv[-1] == "deux mots" and running.mine and running.memory > 0
+    assert running.program and running.parent.endswith(f"({os.getpid()})")
+    assert Socket(True, "127.0.0.1", port) in (running.activity.sockets or ())
+    [found] = scan([process.pid])
+    [action] = actions_for(found.event)
+    gate = Gate(tmp_path, lambda text: None)
+    gate.grant(action)
+    assert gate.execute(action)[0] == "Processus arrêté."
+
+
+@pytest.mark.macos
+def test_real_scan():
+    found = proc.processes()
+    assert len(found) > 20 and any(not running.mine for running in found)
+    assert os.getpid() in proc.pids()
+    memory, _, age = proc.own_use()
+    assert memory > 0 and age >= 1
+
+
+@pytest.mark.macos
+def test_real_origins(tmp_path):
+    assert signatures.find(["/bin/ls"])["/bin/ls"] == Origin("sealed")
+    assert analyse_command("ls -la").level == "probablement légitime"
+    copy = tmp_path / "ls"
+    copy.write_bytes(Path("/bin/ls").read_bytes())
+    assert signatures.find([str(copy)])[str(copy)] == Origin("apple")
+    data = bytearray(copy.read_bytes())
+    data[len(data) // 2] ^= 0xFF
+    copy.write_bytes(data)
+    assert signatures.find([str(copy)])[str(copy)].unknown
+
+
+@pytest.mark.macos
+def test_real_download_address(tmp_path):
+    path = tmp_path / "x.txt"
+    path.write_text("bonjour", encoding="utf-8")
+    assert provenance.address(path) == ""
+    value = plistlib.dumps(["https://example.org/x"], fmt=plistlib.FMT_BINARY).hex()
+    name = "com.apple.metadata:kMDItemWhereFroms"
+    subprocess.run(["xattr", "-w", "-x", name, value, str(path)], check=True)
+    assert analyse_file(path).site == "example.org"
+
+
+@pytest.mark.macos
+def test_real_keychain(monkeypatch):
+    # Un autre nom : la vraie clé de la personne qui lance les tests reste intacte.
+    query = keychain._QUERY | {"kSecAttrAccount": f"essai-{os.getpid()}"}
+    monkeypatch.setattr(keychain, "_QUERY", query)
+    try:
+        assert keychain.get() == ""
+        for key in ("sk-un", "sk-deux"):
+            keychain.store(key)
+            assert keychain.get() == key
+    finally:
+        keychain.delete()
+    assert keychain.get() == ""

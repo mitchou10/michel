@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -12,26 +13,29 @@ from michel.settings import Settings
 
 # Ils lisent /proc, les paquets Ubuntu, des droits POSIX ou des chemins Unix.
 _LINUX_ONLY = [
-    "test_actions.py",
     "test_activity.py",
     "test_launcher.py",
     "test_origin.py",
     "test_processes.py",
     "test_provenance.py",
-    "test_reading.py",
 ]
-collect_ignore = [] if system().name == "Linux" else _LINUX_ONLY
+collect_ignore = [] if system().name == "Linux" else list(_LINUX_ONLY)
+if not system().posix_shell:
+    collect_ignore += ["test_actions.py", "test_reading.py"]
 
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "linux: essai propre à Linux")
     config.addinivalue_line("markers", "posix: essai propre à Linux et macOS")
+    config.addinivalue_line("markers", "macos: essai qui demande un vrai Mac")
 
 
 def pytest_collection_modifyitems(items):
     missing = set()
     if system().name != "Linux":
         missing.add("linux")
+    if sys.platform != "darwin":
+        missing.add("macos")
     if not system().posix_shell:
         missing.add("posix")
     for item in items:

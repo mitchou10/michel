@@ -99,6 +99,10 @@ class System:
         """Ouvre en lecture, sans suivre un lien ni attendre un tube."""
         raise self.missing
 
+    def why(self, error: OSError) -> str:
+        """Pourquoi le système a refusé, et quoi faire s'il le sait."""
+        return error.strerror or str(error)
+
     # Commandes
 
     def start(self, command: str) -> subprocess.Popen[bytes]:
