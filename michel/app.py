@@ -49,8 +49,8 @@ _STYLE = {
 _CSS = """
 .subject, .chart { padding: 12px; }
 levelbar.success block.filled { background-color: @success_color; }
-.neutral { color: @accent_color; }
-levelbar.neutral block.filled { background-color: @accent_bg_color; }
+.neutral { color: @blue_3; }
+levelbar.neutral block.filled { background-color: @blue_3; }
 levelbar.warning block.filled { background-color: @warning_color; }
 levelbar.error block.filled { background-color: @error_color; }
 """
@@ -507,7 +507,7 @@ class Window(Adw.ApplicationWindow):
         text = _label(clean(inquiry.text), "monospace", "card", "subject")
         dialog.set_extra_child(
             Gtk.ScrolledWindow(
-                child=text, propagate_natural_height=True, max_content_height=260
+                child=text, min_content_height=190, max_content_height=260
             )
         )
         dialog.add_response("refuse", t("Annuler"))

@@ -123,7 +123,7 @@ class ProcessView(Gtk.Box):
         levels = [p.event.level for p in found]
         self.summary.set_label(
             t(
-                "{n} processus : {watch} à regarder, {unknown} inconnus",
+                "{n} processus : {watch} à regarder, {unknown} d'origine inconnue",
                 n=len(found),
                 watch=levels.count("douteux") + levels.count("dangereux"),
                 unknown=levels.count("inconnu"),

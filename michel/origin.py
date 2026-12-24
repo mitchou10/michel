@@ -51,7 +51,10 @@ class Origin:
         return self.cap <= UNKNOWN_TRUST
 
     def __str__(self) -> str:
-        return t(_KINDS[self.kind][1], name=self.name)
+        name = self.name
+        if name.startswith("/"):  # « /home/moi/./x » : plus lisible en « ~/x »
+            name = os.path.normpath(name).replace(f"{Path.home()}/", "~/", 1)
+        return t(_KINDS[self.kind][1], name=name)
 
 
 def worst(origins: list[Origin]) -> Origin:
