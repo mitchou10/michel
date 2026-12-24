@@ -51,6 +51,8 @@ service s'il le donne.
 | Consommation | [les tokens et le coût](../consommation/README.md) |
 | Réglages | [l'IA](../ia/README.md), la langue et les prompts |
 
+La version de Michel est écrite en bas du menu, et tout en bas des réglages.
+
 La barre reste ouverte quand tu passes à une autre application. Si elle se retrouve derrière,
 Super+J la ramène devant ; quand elle est déjà devant, Super+J la ferme.
 
