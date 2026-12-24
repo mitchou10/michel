@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 
+from michel import __version__
 from michel.demo import EVENTS
 from michel.notify import notify
 from michel.render import detail, listing
@@ -9,6 +10,7 @@ from michel.render import detail, listing
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="michel")
+    parser.add_argument("--version", action="version", version=f"Michel {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("history", help="liste des événements")
     commands.add_parser("show", help="détail d'un événement").add_argument(

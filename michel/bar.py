@@ -16,7 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from michel import settings, slash  # noqa: E402
+from michel import __version__, settings, slash  # noqa: E402
 from michel.actions import Action, actions_for  # noqa: E402
 from michel.analysis import analyse_command  # noqa: E402
 from michel.catalog import Model  # noqa: E402
@@ -169,6 +169,13 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         ]
         for button in buttons:
             entries.append(button)
+        self.version = Gtk.Label(
+            label=f"Michel {__version__}",
+            margin_top=6,
+            margin_bottom=4,
+            css_classes=["dim-label", "caption"],
+        )
+        entries.append(self.version)
         self.menu_button = Gtk.MenuButton(
             icon_name="open-menu-symbolic",
             tooltip_text=t("Menu"),

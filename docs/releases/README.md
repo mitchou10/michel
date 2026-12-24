@@ -21,7 +21,10 @@ Tout est automatique à partir des messages de commit. Il n'y a qu'à fusionner 
    « chore: release main » s'ouvre : fusionne-la aussi. `dev` est ensuite remise à jour toute
    seule ; fais `git switch dev && git pull --rebase`.
 
-Ne change pas la version à la main dans `pyproject.toml` ou `uv.lock` : ces PR s'en chargent.
+Ne change pas la version à la main dans `pyproject.toml`, `uv.lock` ou `michel/__init__.py` :
+ces PR s'en chargent. C'est celle de `michel/__init__.py` que l'application affiche, en bas du
+menu de la barre et des réglages. Garde le commentaire `x-release-please-version` à côté : sans
+lui, elle ne suivrait plus.
 
 ## Quel numéro ?
 

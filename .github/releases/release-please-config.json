@@ -59,6 +59,7 @@
       "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
+        "michel/__init__.py",
         {
           "type": "toml",
           "path": "uv.lock",
