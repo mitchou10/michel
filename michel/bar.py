@@ -39,6 +39,7 @@ window.michel-bar { border-radius: 22px; }
 .orb.error { background-image: linear-gradient(135deg, #ff7b63, #c01c28); }
 .orb.thinking { animation: breathe 900ms ease-in-out infinite alternate; }
 .michel-bar .mine { padding: 6px 12px; border-radius: 14px; }
+.michel-bar .entry { font-weight: normal; }
 .michel-bar .command { padding: 8px 12px; }
 @keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
 """
@@ -97,31 +98,47 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         line = Gtk.Box(spacing=10)
         line.append(self.orb)
         line.append(self.entry)
-        self.checks_button = self._icon_button(
-            "security-high-symbolic", t("Vérifier"), self._leave
+        self.menu = Gtk.Popover(css_classes=["menu"])
+        entries = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.menu.set_child(entries)
+        self.clear_button, self.history_button, *_ = buttons = [
+            self._menu_entry(icon, title, callback)
+            for icon, title, callback in (
+                ("edit-clear-all-symbolic", t("Nouvelle conversation"), self.clear),
+                (
+                    "document-open-recent-symbolic",
+                    t("Conversations"),
+                    self.show_history,
+                ),
+                ("security-high-symbolic", t("Vérifier"), self._leave),
+                ("view-list-symbolic", t("Processus"), self._show_processes),
+                (
+                    "utilities-system-monitor-symbolic",
+                    t("Consommation"),
+                    lambda: self._show_settings("usage"),
+                ),
+                ("emblem-system-symbolic", t("Réglages"), self._show_settings),
+            )
+        ]
+        for button in buttons:
+            entries.append(button)
+        # Le focus met un instant à revenir du menu à la barre.
+        self.menu.connect("closed", lambda *_: GLib.timeout_add(200, self._on_focus))
+        self.menu_button = Gtk.MenuButton(
+            icon_name="open-menu-symbolic",
+            tooltip_text=t("Menu"),
+            popover=self.menu,
+            valign=Gtk.Align.CENTER,
+            css_classes=["flat", "circular"],
         )
-        self.processes_button = self._icon_button(
-            "view-list-symbolic", t("Processus"), self._show_processes
+        line.append(self.menu_button)
+        self.close_button = Gtk.Button(
+            icon_name="window-close-symbolic",
+            tooltip_text=t("Fermer la barre (Échap). Michel reste en arrière-plan."),
+            valign=Gtk.Align.CENTER,
+            css_classes=["flat", "circular"],
         )
-        self.settings_button = self._icon_button(
-            "emblem-system-symbolic", t("Réglages"), self._show_settings
-        )
-        self.close_button = self._icon_button(
-            "window-close-symbolic",
-            t("Fermer la barre (Échap). Michel reste en arrière-plan."),
-            lambda: self.set_visible(False),
-        )
-        self.clear_button = self._icon_button(
-            "edit-clear-all-symbolic", t("Nouvelle conversation"), self.clear
-        )
-        self.history_button = self._icon_button(
-            "document-open-recent-symbolic", t("Conversations"), self.show_history
-        )
-        line.append(self.clear_button)
-        line.append(self.history_button)
-        line.append(self.checks_button)
-        line.append(self.processes_button)
-        line.append(self.settings_button)
+        self.close_button.connect("clicked", lambda _button: self.set_visible(False))
         line.append(self.close_button)
 
         self.thread = Gtk.Box(
@@ -157,15 +174,17 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.connect("hide", self._on_hide)
         self.clear()
 
-    @staticmethod
-    def _icon_button(icon: str, tip: str, callback) -> Gtk.Button:
-        button = Gtk.Button(
-            icon_name=icon,
-            tooltip_text=tip,
-            valign=Gtk.Align.CENTER,
-            css_classes=["flat", "circular"],
-        )
-        button.connect("clicked", lambda _button: callback())
+    def _menu_entry(self, icon: str, title: str, callback) -> Gtk.Button:
+        content = Gtk.Box(spacing=12)
+        content.append(Gtk.Image(icon_name=icon))
+        content.append(Gtk.Label(label=title, xalign=0))
+        button = Gtk.Button(child=content, css_classes=["flat", "entry"])
+
+        def clicked(_button) -> None:
+            self.menu.popdown()
+            callback()
+
+        button.connect("clicked", clicked)
         return button
 
     def _show_processes(self) -> None:
@@ -250,6 +269,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         return False
 
     def _on_focus(self, *_args) -> None:
+        # Le menu ouvert prend le focus : la barre doit rester derrière lui.
+        if self.menu.get_visible():
+            return
         if not self.is_active() and self.get_visible():
             self.set_visible(False)
 
