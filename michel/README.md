@@ -12,6 +12,7 @@
 | [analysis.py](analysis.py) | transforme ces signes en score |
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
 | [catalog.py](catalog.py) | lit la liste des modèles du service |
+| [usage.py](usage.py), [usage_page.py](usage_page.py) | tokens utilisés, ressources de Michel, et leur page |
 | [redact.py](redact.py) | masque les secrets avant un envoi |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py), [keyring.py](keyring.py) | réglages, et clé API dans le trousseau |

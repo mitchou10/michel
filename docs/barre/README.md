@@ -6,6 +6,7 @@
 | le chemin d'un fichier | l'analyse, sans l'ouvrir |
 | `presse-papier` | analyse ce que tu viens de copier |
 | `processus` | montre ce qui tourne |
+| `consommation` | montre les tokens utilisés |
 | `historique` | ouvre la fenêtre |
 | `réglages` ou `options` | ouvre les réglages |
 | `aide` | rappelle ce qu'il sait faire |
@@ -13,6 +14,9 @@
 À droite du champ, l'engrenage ouvre les réglages et la croix ferme la barre. Michel reste
 alors en arrière-plan ; pour l'arrêter complètement, voir
 [Installer et lancer](../installation/README.md#arrêter-michel).
+
+Dans la fenêtre, la flèche en haut à gauche ramène à la barre, avec sa dernière réponse. Les
+réglages ouverts depuis la barre y ramènent aussi quand tu les fermes.
 
 Voici sa réponse à une commande piégée classique :
 

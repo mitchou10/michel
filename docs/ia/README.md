@@ -61,4 +61,4 @@ jamais de cocher « J'ai compris le risque ». Changer les prompts n'y change ri
 
 ---
 
-[← Analyser les processus](../processus/README.md) · [Sommaire](../README.md)
+[← Analyser les processus](../processus/README.md) · [Sommaire](../README.md) · [Suivre ta consommation →](../consommation/README.md)

@@ -150,6 +150,15 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel.open_settings()
     yield 1000
     capture(window, "07-reglages.png")
+    for name, sent, received in (("modele-precis", 18240, 3105), ("demo", 960, 214)):
+        counts = {"prompt_tokens": sent, "completion_tokens": received}
+        michel._usage.record(name, counts)
+    michel.preferences.close()
+    yield 600
+    michel.open_settings("usage")
+    yield 1000
+    capture(window, "11-consommation.png")
+    michel.preferences.set_visible_page_name("settings")
     michel.preferences.url.set_text(service_url)
     michel.preferences.choose.emit("clicked")
     yield 1200

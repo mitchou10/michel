@@ -12,5 +12,6 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 5. [Mettre un fichier en quarantaine](quarantaine/README.md) : isoler un fichier suspect, puis le restaurer
 6. [Analyser les processus](processus/README.md) : voir ce qui tourne, arrêter un programme
 7. [Réglages et IA](ia/README.md) : brancher OpenAI ou un service compatible, changer les prompts
+8. [Suivre ta consommation](consommation/README.md) : tokens utilisés, mémoire et processeur de Michel
 
 Pour modifier Michel : [le code](../michel/README.md) et [les captures](images/README.md).
