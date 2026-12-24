@@ -130,8 +130,6 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         ]
         for button in buttons:
             entries.append(button)
-        # Le focus met un instant à revenir du menu à la barre.
-        self.menu.connect("closed", lambda *_: GLib.timeout_add(200, self._on_focus))
         self.menu_button = Gtk.MenuButton(
             icon_name="open-menu-symbolic",
             tooltip_text=t("Menu"),
@@ -178,7 +176,6 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
-        self.connect("notify::is-active", self._on_focus)
         self.connect("hide", self._on_hide)
         self.clear()
 
@@ -212,10 +209,14 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         return label
 
     def toggle(self) -> None:
+        """Raccourci : ouvre la barre, la ramène devant, ou la ferme si elle y est."""
+        front = self.is_active() or self.menu.get_visible()
         if self.get_visible():
             self.set_visible(False)
-        else:
-            self.back()
+            if front:
+                return
+            # Cachée puis rouverte : sous Wayland, c'est le moyen sûr de passer devant.
+        self.back()
 
     def back(self) -> None:
         """Rouvre la barre, avec la conversation en cours si elle est récente."""
@@ -275,13 +276,6 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self.set_visible(False)
             return True
         return False
-
-    def _on_focus(self, *_args) -> None:
-        # Le menu ouvert prend le focus : la barre doit rester derrière lui.
-        if self.menu.get_visible():
-            return
-        if not self.is_active() and self.get_visible():
-            self.set_visible(False)
 
     def _state(self, name: str) -> None:
         self.orb.set_css_classes(["orb", name] if name else ["orb"])

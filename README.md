@@ -20,7 +20,7 @@ Un score élevé veut dire « aucun signe suspect connu », pas « sûr ».
 ## Barre d'assistance
 
 `make bar` ouvre une petite barre : colle une commande, un chemin de fichier, ou écris
-« presse-papier », « historique » ou « aide ». Échap ou un clic ailleurs la ferme, et
+« presse-papier », « historique » ou « aide ». Elle reste ouverte jusqu'à Échap ou la croix, et
 Michel reste en arrière-plan (environ 35 Mo, aucune activité au repos).
 
 `make bar-install` ajoute le raccourci Super+J et le lancement avec la session ;
