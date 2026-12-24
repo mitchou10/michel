@@ -12,6 +12,17 @@ contenus du presse-papier, avec un score de confiance.
 
 Un score élevé veut dire « aucun signe suspect connu », pas « sûr ».
 
+## Barre d'assistance
+
+`make bar` ouvre une petite barre : colle une commande, un chemin de fichier, ou écris
+« presse-papier », « historique » ou « aide ». Échap ou un clic ailleurs la ferme, et
+Michel reste en arrière-plan (environ 35 Mo, aucune activité au repos).
+
+`make bar-install` ajoute le raccourci Super+J et le lancement avec la session ;
+`make bar-remove` les retire. La barre comprend des phrases simples par des règles
+locales, ce n'est pas une IA. Elle n'exécute rien : chaque action passe par la demande
+d'accord de la fenêtre.
+
 ## Autorisation
 
 Aucune action ne part sans accord explicite. Un accord vaut pour une action et une
