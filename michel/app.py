@@ -34,7 +34,7 @@ from michel.bar import AI_NEEDS, AI_SENDS, Bar  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
-from michel.llm import Brain, LLMError, known  # noqa: E402
+from michel.llm import Brain, LLMError, known, note  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
 from michel.process_view import ProcessView, details, facts  # noqa: E402
@@ -157,7 +157,8 @@ def _detail(
         page.append(_group(t("Informations"), facts))
 
     if event.opinion:
-        page.append(_group(t("Avis de l'IA"), _label(event.opinion)))
+        opinion = "\n\n".join(filter(None, (note(event), event.opinion)))
+        page.append(_group(t("Avis de l'IA"), _label(opinion)))
 
     if event.advice:
         page.append(_group(t("Conseil"), _label(t(event.advice))))

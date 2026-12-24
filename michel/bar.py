@@ -23,7 +23,7 @@ from michel.catalog import Model  # noqa: E402
 from michel.chats import ME, MICHEL, Chat  # noqa: E402
 from michel.i18n import N, day, meta, number, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
-from michel.llm import MAX_DEEP, Brain, Inquiry, LLMError, Reply  # noqa: E402
+from michel.llm import MAX_DEEP, Brain, Inquiry, LLMError, Reply, note  # noqa: E402
 from michel.models import Event, Spent  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Total  # noqa: E402
@@ -638,7 +638,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                 lambda: self._brain.excerpt(reply.path),
                 lambda text: self._offer(reply, text),
             )
-        elif reply.trust is not None and self._case:
+        elif reply.deep and reply.text and not reply.command and self._case:
             self._conclude(reply)
         elif reply.command:
             action = actions_for(analyse_command(reply.command))[0]
@@ -752,6 +752,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def answer(self, event: Event) -> None:
         state, sentence = _STATES[event.level]
         reasons = event.opinion or " · ".join(t(r) for r in event.reasons[:2])
+        if scored := note(event):
+            reasons = f"{scored}\n{reasons}"
         buttons = [(t("Détails"), lambda: self._leave(event))]
         for action in actions_for(event):
             here = action.name == "run"
