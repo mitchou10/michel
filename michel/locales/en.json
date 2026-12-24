@@ -323,6 +323,8 @@
   "retire le contrôle de macOS sur un fichier téléchargé": "removes the macOS check on a downloaded file",
   "lit les mots de passe du Trousseau": "reads passwords from the Keychain",
   "Michel n'a pas encore été essayé sur {system} : ne te fie pas à ses réponses.": "Michel has not been tried on {system} yet: do not rely on its answers.",
+  "Gardée dans le Trousseau de macOS, jamais dans un fichier": "Kept in the macOS Keychain, never in a file",
+  "raccourci clavier refusé par macOS ({code})": "keyboard shortcut refused by macOS ({code})",
   "{n} processus : {watch} à regarder, {unknown} d'origine inconnue": "{n} processes: {watch} to look at, {unknown} of unknown origin",
   "tourne uniquement en mémoire, sans fichier sur le disque": "runs only in memory, with no file on disk",
   "exécute un programme depuis un dossier temporaire": "runs a program from a temporary folder",

@@ -2,7 +2,7 @@
 
 import re
 import subprocess
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -63,6 +63,7 @@ class System:
     session_programs = re.compile(r"(?!)")  # les arrêter ferme la session
     quarantines = False  # sait empêcher l'exécution d'un fichier isolé
     reads_files = False  # ses emplacements secrets sont connus de `reading`
+    key_place = N("Gardée dans le trousseau GNOME, jamais dans un fichier")
     launcher: Any = None  # modules facultatifs
     startup: Any = None
 
@@ -146,6 +147,11 @@ class System:
     def own_use(self) -> tuple[int, float, float]:
         """Ce que Michel consomme : octets, secondes de processeur, durée."""
         raise self.missing
+
+    # Raccourcis clavier
+
+    def listen(self, actions: dict[str, Callable[[], object]]) -> None:
+        """Pour un système où c'est l'application qui écoute ses raccourcis."""
 
     # Capture d'écran
 

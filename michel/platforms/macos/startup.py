@@ -1,6 +1,6 @@
 """Lance Michel avec la session, par un LaunchAgent que l'utilisateur peut relire.
 
-Pas de raccourci clavier : macOS n'en laisse pas créer un sans une vraie application.
+Les raccourcis clavier n'ont rien à installer : Michel les écoute tant qu'il tourne.
 """
 
 import plistlib
@@ -15,19 +15,27 @@ def _agent() -> Path:
     return Path.home() / "Library/LaunchAgents" / f"{_ID}.plist"
 
 
+def _command() -> dict:
+    if getattr(sys, "frozen", False):  # dans l'application, tout est déjà dedans
+        return {"ProgramArguments": [sys.executable, "--background"]}
+    return {
+        "ProgramArguments": [sys.executable, "-m", "michel.app", "--background"],
+        "EnvironmentVariables": {"PYTHONPATH": str(_ROOT)},
+    }
+
+
 def install() -> None:
     path = _agent()
     path.parent.mkdir(parents=True, exist_ok=True)
     content = {
         "Label": _ID,
-        "ProgramArguments": [sys.executable, "-m", "michel.app", "--background"],
-        "EnvironmentVariables": {"PYTHONPATH": str(_ROOT)},
+        **_command(),
         "RunAtLoad": True,
         "LimitLoadToSessionType": "Aqua",
     }
     path.write_bytes(plistlib.dumps(content))
     print("Installé. Michel démarrera à la prochaine ouverture de session.")
-    print("Le raccourci clavier n'est pas encore disponible sur macOS.")
+    print("Ctrl+Option+J ouvre la barre, avec Maj en plus il analyse ta copie.")
 
 
 def uninstall() -> None:

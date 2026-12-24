@@ -717,6 +717,16 @@ class Michel(Adw.Application):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda *_, run=callback: run())
             self.add_action(action)
+        try:
+            # Au prochain tour : une fenêtre ne s'ouvre pas pendant l'appel du système.
+            system().listen(
+                {
+                    "bar": lambda: GLib.idle_add(self.toggle_bar),
+                    "clipboard": lambda: GLib.idle_add(self.check_clipboard),
+                }
+            )
+        except OSError as error:
+            print(error, file=sys.stderr)  # Michel reste utilisable sans raccourci
         self._apply_watch()
 
     def do_command_line(self, command_line) -> int:
