@@ -33,6 +33,11 @@ and English.
 > A high score means "no known suspicious sign", not "safe". Michel is not an antivirus: a new or
 > well-hidden attack can get a good score.
 
+> [!WARNING]
+> **macOS is untested.** The code for it exists, but nobody has run Michel on a real Mac yet: do not
+> rely on it there. If you have a Mac, trying it and reporting on
+> [issue #35](https://github.com/mitchou10/michel/issues/35) would help a lot.
+
 ## Quick start
 
 ### Requirements

@@ -37,6 +37,17 @@ def test_each_platform_has_its_system(platform, name):
     assert platforms.choose(platform).name == name
 
 
+def test_an_untried_system_says_so():
+    for platform in ("darwin", "win32", "freebsd14"):
+        found = platforms.choose(platform)
+        assert f"pas encore été essayé sur {found.name}" in found.warning
+
+
+@pytest.mark.linux
+def test_linux_has_no_warning():
+    assert platforms.choose("linux").warning == ""
+
+
 @pytest.mark.parametrize("command", ["ls", "echo bonjour", "cd C:/x", "git status"])
 def test_no_command_looks_safe_when_its_language_is_unknown(monkeypatch, command):
     use(monkeypatch, Windows())

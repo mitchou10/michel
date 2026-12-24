@@ -7,6 +7,8 @@ from michel.platforms import system
 
 def main(argv: list[str]) -> int:
     part = system().launcher if "--launcher" in argv else system().startup
+    if warning := system().warning:
+        print(warning, file=sys.stderr)
     if part is None:
         print(system().missing, file=sys.stderr)
         return 1

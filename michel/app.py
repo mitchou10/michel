@@ -249,6 +249,8 @@ class Window(Adw.ApplicationWindow):
         header = Adw.HeaderBar()
         header.set_title_widget(Adw.WindowTitle(title=t("Détail")))
         self.content.add_top_bar(header)
+        if warning := system().warning:
+            self.content.add_top_bar(Adw.Banner(title=warning, revealed=True))
         self._welcome()
         self.split = Adw.NavigationSplitView(
             sidebar=Adw.NavigationPage(title="Michel", child=self._sidebar()),

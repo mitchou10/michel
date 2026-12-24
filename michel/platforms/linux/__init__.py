@@ -16,6 +16,7 @@ from michel.rules import Finding
 
 class Linux(Posix):
     name = "Linux"
+    tried = True
     rule_sets = Posix.rule_sets | {rules.LINUX}
     reads_files = True
     launcher = launcher

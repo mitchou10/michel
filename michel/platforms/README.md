@@ -25,7 +25,10 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | Lancement avec la session | oui | écrit | non |
 | Capture d'écran, raccourcis, lanceur | oui | non | non |
 
-« Écrit » : le code et ses tests existent, mais personne ne s'en est servi sur un vrai Mac.
+> [!WARNING]
+> « Écrit » : le code et ses tests existent, mais il faut encore essayer Michel sur un vrai Mac.
+> D'ici là, il affiche un avertissement. Une fois l'essai réussi, mettre `tried = True` dans
+> [macos](macos/__init__.py).
 
 macOS et Windows ne sont pas encore proposés : la fenêtre n'y a jamais été ouverte.
 

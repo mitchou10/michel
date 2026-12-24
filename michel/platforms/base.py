@@ -56,6 +56,7 @@ class NoKeyring:
 
 class System:
     name = N("ce système")
+    tried = False  # quelqu'un s'en est servi sur une vraie machine
     # Le langage des commandes : sans lui, Michel ne sait pas quel programme est lancé.
     posix_shell = False
     rule_sets = frozenset({rules.SHARED, rules.SHELL, rules.WINDOWS})
@@ -64,6 +65,17 @@ class System:
     reads_files = False  # ses emplacements secrets sont connus de `reading`
     launcher: Any = None  # modules facultatifs
     startup: Any = None
+
+    @property
+    def warning(self) -> str:
+        """À montrer tant que Michel n'a pas été essayé pour de vrai sur ce système."""
+        if self.tried:
+            return ""
+        return t(
+            "Michel n'a pas encore été essayé sur {system} : "
+            "ne te fie pas à ses réponses.",
+            system=t(self.name),
+        )
 
     @property
     def missing(self) -> Unsupported:
