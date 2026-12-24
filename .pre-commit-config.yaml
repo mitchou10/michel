@@ -1,5 +1,6 @@
 # Les contrôles de la CI, à chaque commit. À installer une fois : make hooks
 default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
 exclude: ^\.vscode/
 
 repos:
