@@ -1,6 +1,7 @@
 """Fenêtre des réglages."""
 
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import gi
@@ -161,6 +162,11 @@ class Preferences(Adw.PreferencesDialog):
         page.add(group)
         return buffer
 
+    def ask_key(self) -> None:
+        """Place le curseur sur la clé : l'adresse est déjà celle d'OpenAI."""
+        self.key.grab_focus()
+        self._toast(t("Colle ta clé API et valide-la, puis choisis un modèle."))
+
     # Choix du modèle
 
     def propose_models(self) -> None:
@@ -206,6 +212,8 @@ class Preferences(Adw.PreferencesDialog):
 
         def chosen(_listbox, row):
             model = models[row.get_index()]
+            if not self.model.get_text().strip():
+                self.enabled.set_active(True)  # premier modèle : l'IA est prête
             if model.name != self.model.get_text():
                 self.model.set_text(model.name)
             if model.price:
@@ -230,7 +238,8 @@ class Preferences(Adw.PreferencesDialog):
             value = buffer.get_text(*buffer.get_bounds(), False).strip()
             return self._defaults.get(value, value) or default
 
-        return settings.Settings(
+        return replace(
+            settings.load(),
             enabled=self.enabled.get_active(),
             base_url=self.url.get_text().strip() or settings.OPENAI_URL,
             model=self.model.get_text().strip(),

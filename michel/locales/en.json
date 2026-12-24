@@ -233,5 +233,12 @@
   "{total} en tout": "{total} in total",
   "{title} par jour. Flèches gauche et droite pour lire chaque jour.": "{title} by day. Left and right arrows to read each day.",
   "mesure en cours…": "measuring…",
-  "moins de 1 Mo": "less than 1 MB"
+  "moins de 1 Mo": "less than 1 MB",
+  "Veux-tu me brancher une IA ?": "Do you want to connect an AI?",
+  "Configurer l'IA": "Set up AI",
+  "Sans IA": "Without AI",
+  "D'accord, sans IA.": "All right, no AI.",
+  "Il me faut une IA pour répondre à ça.": "I need an AI to answer that.",
+  "Il me faut l'adresse du service et ta clé API. Sans IA, je vérifie quand même les commandes et les fichiers, avec mes règles locales.": "I need the service address and your API key. Without AI, I still check commands and files with my local rules.",
+  "Colle ta clé API et valide-la, puis choisis un modèle.": "Paste your API key and confirm it, then choose a model."
 }

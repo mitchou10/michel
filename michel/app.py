@@ -25,8 +25,8 @@ from michel.actions import (  # noqa: E402
     Gate,
     actions_for,
 )
+from michel.bar import AI_NEEDS, Bar  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
-from michel.bar import Bar  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.models import Event  # noqa: E402
@@ -199,13 +199,7 @@ class Window(Adw.ApplicationWindow):
         header = Adw.HeaderBar()
         header.set_title_widget(Adw.WindowTitle(title=t("Détail")))
         self.content.add_top_bar(header)
-        self.content.set_content(
-            Adw.StatusPage(
-                icon_name="security-high-symbolic",
-                title=t("Que veux-tu vérifier ?"),
-                description=t("Colle une commande, ouvre un fichier ou dépose-le ici."),
-            )
-        )
+        self._welcome()
         self.split = Adw.NavigationSplitView(
             sidebar=Adw.NavigationPage(title="Michel", child=self._sidebar()),
             content=Adw.NavigationPage(title=t("Détail"), child=self.content),
@@ -213,6 +207,28 @@ class Window(Adw.ApplicationWindow):
         )
         self.toasts.set_child(self.split)
         self.set_content(self.toasts)
+
+    def _welcome(self) -> None:
+        """Accueil, tant que rien n'est affiché."""
+        page = Adw.StatusPage(
+            icon_name="security-high-symbolic",
+            title=t("Que veux-tu vérifier ?"),
+            description=t("Colle une commande, ouvre un fichier ou dépose-le ici."),
+        )
+        if not self._brain.configured:
+            button = Gtk.Button(
+                label=t("Configurer l'IA"),
+                tooltip_text=t(AI_NEEDS),
+                halign=Gtk.Align.CENTER,
+                css_classes=["pill"],
+            )
+            button.connect("clicked", lambda _: self.get_application().set_up_ai())
+            page.set_child(button)
+        self.content.set_content(page)
+
+    def settings_changed(self) -> None:
+        if self._current is None:
+            self._welcome()
 
     def rebuild(self) -> None:
         """Réécrit tout dans la langue choisie, sans perdre la session."""
@@ -588,6 +604,9 @@ class Michel(Adw.Application):
         self._return = from_bar and alone
         self._show_settings(page)
 
+    def set_up_ai(self) -> None:
+        self.open_settings("ai")
+
     def _show_settings(self, page: str = "") -> None:
         self.preferences = Preferences(
             self._brain,
@@ -596,13 +615,19 @@ class Michel(Adw.Application):
             self._data_dir,
             self.change_language,
         )
-        if page:
+        if page and page != "ai":
             self.preferences.set_visible_page_name(page)
         self.preferences.connect("closed", self._on_settings_closed)
         self.preferences.present(self._window)
+        if page == "ai":
+            self.preferences.ask_key()
 
     def _on_settings_closed(self, dialog: Preferences) -> None:
-        if self._return and not dialog.replaced:
+        if dialog.replaced:
+            return
+        if self._window:
+            self._window.settings_changed()
+        if self._return:
             self._return = False
             self.back_to_bar()
 
