@@ -76,3 +76,9 @@ Montre les tokens et le coût par jour, avec des nombres fictifs. Voir [le tutor
 Montre les réglages après le passage à l'anglais. Voir [le tutoriel](../langue/README.md).
 
 ![Les réglages en anglais](12-langue.png)
+
+## 13-demande-ia
+
+Montre la barre quand aucune IA n'est réglée. Voir [le tutoriel](../ia/README.md).
+
+![La barre propose de configurer une IA](13-demande-ia.png)
