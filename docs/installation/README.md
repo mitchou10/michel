@@ -14,7 +14,7 @@ make bar
 
 ![La barre vide, qui attend une question](../images/01-barre.png)
 
-Échap, la croix ou un clic ailleurs ferme la barre ; `make bar` la rouvre. Pour l'ouvrir avec
+Échap ou la croix ferme la barre ; `make bar` la rouvre. Pour l'ouvrir avec
 **Super+J** et lancer Michel avec ta session : `make bar-install` (`make bar-remove`
 annule).
 

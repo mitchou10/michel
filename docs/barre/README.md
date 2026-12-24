@@ -28,6 +28,9 @@
 | Consommation | [les tokens et le coût](../consommation/README.md) |
 | Réglages | [l'IA](../ia/README.md), la langue et les prompts |
 
+La barre reste ouverte quand tu passes à une autre application. Si elle se retrouve derrière,
+Super+J la ramène devant ; quand elle est déjà devant, Super+J la ferme.
+
 Une fois la barre fermée, Michel reste en arrière-plan ; pour l'arrêter complètement, voir
 [Installer et lancer](../installation/README.md#arrêter-michel).
 
