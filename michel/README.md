@@ -40,3 +40,12 @@ proche, qui ne doit pas l'être. Puis :
 make tests
 make lint
 ```
+
+## Avant de commiter
+
+`make hooks`, une seule fois, installe les contrôles faits à chaque commit : format et
+lint (ruff), types (ty), code mort (vulture), secrets (gitleaks) et message de commit
+(`feat: …`, `fix: …`, `docs: …`). Ruff corrige seul ce qu'il peut : ajoute alors les
+fichiers corrigés avec `git add`, puis recommence le commit.
+
+`make lint` les lance sur tout le dépôt. La CI refait ces contrôles, plus les tests.

@@ -14,7 +14,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
-lint = ["ruff>=0.12.1"]
+lint = ["ruff>=0.17.8", "ty", "vulture"]
 test = ["pytest>=8.4.1", "pytest-cov>=6.2.1"]
 
 [tool.ruff.lint]

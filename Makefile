@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install install-uv lint tests app bar bar-install bar-remove shortcut screenshots demo clean
+.PHONY: help install install-uv hooks lint tests app bar bar-install bar-remove shortcut screenshots demo clean
 
 help: ## Affiche l'aide
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -7,8 +7,11 @@ help: ## Affiche l'aide
 install: install-uv ## Installe l'environnement de développement
 	uv sync --group test --group lint
 
-lint: install ## Vérifie le code
-	uv run ruff check .
+hooks: install ## Installe les contrôles faits à chaque commit
+	uvx pre-commit install --install-hooks
+
+lint: install ## Lance tous les contrôles sur tout le dépôt
+	uvx pre-commit run --all-files
 
 tests: install ## Lance les tests
 	uv run pytest --cov=michel --cov-report=term-missing tests
