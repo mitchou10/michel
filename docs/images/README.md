@@ -106,3 +106,9 @@ Montre la liste des conversations. Voir [le tutoriel](../conversations/README.md
 Montre le menu de la barre. Voir [le tutoriel](../barre/README.md).
 
 ![Le menu de la barre](17-menu.png)
+
+## 18-details
+
+Montre le menu « ⋯ » d'une réponse, avec des nombres fictifs. Voir [le tutoriel](../consommation/README.md).
+
+![Le détail d'une réponse](18-details.png)

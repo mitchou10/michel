@@ -5,7 +5,8 @@ conversation. Tu peux fermer la barre et la rouvrir : tout est encore là.
 
 Le plus récent est en haut, juste sous le champ : la réponse, puis ta question, puis les
 échanges plus anciens. L'heure est sous chaque message, avec la date s'il n'est pas
-d'aujourd'hui.
+d'aujourd'hui. Sous ceux de l'IA, « ⋯ » donne le
+[modèle, les tokens et le coût](../consommation/README.md#pour-un-seul-message).
 
 « Conversations » dans le menu de la barre, ou le mot `historique`, affiche tes
 conversations, la plus récente en premier :

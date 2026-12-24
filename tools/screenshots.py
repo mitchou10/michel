@@ -111,7 +111,9 @@ class FakeService(BaseHTTPRequestHandler):
             content = {2: json.dumps(PROPOSAL), 4: ANSWER}.get(len(messages), NEXT)
         self.send_response(200)
         self.end_headers()
-        reply = {"choices": [{"message": {"content": content}}]}
+        usage = {"prompt_tokens": 1240, "completion_tokens": 86, "cost": 0.0032}
+        choices = [{"message": {"content": content}}]
+        reply = {"model": "modele-precis", "choices": choices, "usage": usage}
         self.wfile.write(json.dumps(reply).encode())
 
     def log_message(self, format, *args):
@@ -215,6 +217,11 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     ask("Et si j'ajoute 50 Go de photos ?")
     yield 900
     capture(michel._bar, "15-conversation.png")
+    michel._bar.more.popup()
+    yield 600
+    capture(michel._bar.more.get_popover(), "18-details.png")
+    michel._bar.more.popdown()
+    yield 300
     michel._bar.show_history()
     yield 600
     capture(michel._bar, "16-conversations.png")

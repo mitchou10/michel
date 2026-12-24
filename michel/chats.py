@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from michel.llm import Reply
+from michel.models import Spent
 from michel.redact import MASK, looks_like_password, redact
 
 ME, MICHEL = "moi", "michel"
@@ -19,6 +20,7 @@ class Line:
     title: str
     text: str
     when: float = 0.0  # secondes ; 0 pour les conversations d'avant l'horodatage
+    spent: Spent | None = None  # pour un message de l'IA
 
 
 @dataclass
@@ -38,10 +40,10 @@ class Chat:
         mine = (line.text for line in self.lines if line.who == ME)
         return " ".join(next(mine, "").split())[:80]
 
-    def add(self, who: str, title: str, text: str) -> None:
+    def add(self, who: str, title: str, text: str, spent: Spent | None = None) -> None:
         hidden = who == ME and looks_like_password(text)
         shown = MASK if hidden else redact(text)
-        self.lines.append(Line(who, title, shown, time.time()))
+        self.lines.append(Line(who, title, shown, time.time(), spent))
 
     def remember(self, reply: Reply) -> None:
         self.question, self.command = reply.question, reply.command
@@ -56,13 +58,32 @@ class Chat:
         return Reply(self.question, "", self.command, messages)
 
 
+def _spent(data) -> Spent | None:
+    if not data:
+        return None
+    cost = data["cost"]
+    return Spent(
+        str(data["model"]),
+        int(data["sent"]),
+        int(data["received"]),
+        None if cost is None else float(cost),
+        float(data["seconds"]),
+    )
+
+
 def _line(data) -> Line:
     if isinstance(data, list):  # ancien format, sans l'heure
         who, title, text = data
         return Line(str(who), str(title), str(text))
     when = float(data["when"])
     datetime.fromtimestamp(when)  # refuse une date impossible à afficher
-    return Line(str(data["who"]), str(data["title"]), str(data["text"]), when)
+    return Line(
+        str(data["who"]),
+        str(data["title"]),
+        str(data["text"]),
+        when,
+        _spent(data.get("spent")),
+    )
 
 
 def _read(path: Path) -> Chat | None:

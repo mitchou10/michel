@@ -262,5 +262,9 @@
   "Confirmer": "Confirm",
   "Menu": "Menu",
   "le service a échoué : {reason}": "the service failed: {reason}",
-  "la réponse a été coupée, repose ta question": "the answer was cut off, ask your question again"
+  "la réponse a été coupée, repose ta question": "the answer was cut off, ask your question again",
+  "Détails de la réponse": "Answer details",
+  "non fourni par le service": "not provided by the service",
+  "Durée": "Duration",
+  "{n} s": "{n} s"
 }

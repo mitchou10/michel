@@ -27,6 +27,16 @@ C'est une estimation : les remises, les tokens en cache et les taxes ne sont pas
 Le montant exact est sur ta facture. Le coût est calculé au moment de l'appel : les appels
 faits avant de saisir un prix restent sans coût, et changer de modèle efface le prix.
 
+## Pour un seul message
+
+Dans la barre, « ⋯ » sous un message de l'IA montre le modèle, les tokens envoyés et reçus,
+le coût estimé et la durée :
+
+![Le détail d'une réponse](../images/18-details.png)
+
+Les tokens envoyés comprennent le prompt et les échanges précédents, que l'IA doit relire :
+ils augmentent donc au fil d'une conversation.
+
 ## Les tokens de l'IA
 
 Un token est un morceau de mot : c'est l'unité que les services d'IA facturent. Michel
