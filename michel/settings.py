@@ -45,6 +45,7 @@ class Settings:
     language: str = ""  # vide : celle du système
     keep_chats: bool = True  # garder les conversations sur le disque
     clipboard: str = "off"  # à chaque copie : une des valeurs de CLIPBOARD
+    watch_processes: bool = False  # alerter si un processus est suspect
     ai_declined: bool = False  # ne plus proposer l'IA à l'ouverture
 
     @property

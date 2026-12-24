@@ -1,4 +1,4 @@
-"""Surveille le presse-papier et alerte s'il devient suspect.
+"""Surveille le presse-papier et les processus, et alerte si c'est suspect.
 
 Tout reste sur la machine : seules les règles locales servent, et rien n'est gardé.
 """
@@ -7,6 +7,7 @@ import html
 import os
 import threading
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import gi
 
@@ -16,6 +17,8 @@ from gi.repository import Gdk, Gio, GLib  # noqa: E402
 from michel.analysis import clipboard_alert  # noqa: E402
 from michel.i18n import t  # noqa: E402
 from michel.models import Event  # noqa: E402
+from michel.processes import Process, Sentry  # noqa: E402
+from michel.render import clean  # noqa: E402
 
 _SERVICE = "org.freedesktop.Notifications"
 _PATH = "/org/freedesktop/Notifications"
@@ -84,17 +87,104 @@ class ClipboardWatch:
             self._on_alert(event)
 
 
+class ProcessWatch:
+    """Regarde souvent les nouveaux processus, et de temps en temps tous les autres."""
+
+    PERIOD = 5  # secondes
+    FULL = 12  # un passage sur 12 relit tout
+
+    def __init__(self, on_alert: Callable[[list[Process]], None]):
+        self._on_alert = on_alert
+        self._timer = 0
+        self._turn = 0
+        self._busy = False
+        self._sentry = Sentry()
+
+    @property
+    def active(self) -> bool:
+        return self._timer != 0
+
+    def start(self) -> None:
+        if not self.active:
+            self._sentry, self._turn = Sentry(), 0
+            self._timer = GLib.timeout_add_seconds(self.PERIOD, self._tick)
+            self._tick()
+
+    def stop(self) -> None:
+        if self.active:
+            GLib.source_remove(self._timer)
+        self._timer = 0
+
+    def _tick(self) -> bool:
+        if not self._busy:
+            self._busy = True
+            everything = self._turn % self.FULL == 0
+            self._turn += 1
+            threading.Thread(
+                target=self._work, args=(self._sentry, everything), daemon=True
+            ).start()
+        return GLib.SOURCE_CONTINUE
+
+    def _work(self, sentry: Sentry, everything: bool) -> None:
+        try:
+            if found := sentry.check(everything):
+                GLib.idle_add(self._alert, found)
+        except OSError:
+            pass  # /proc a changé pendant la lecture : au prochain passage
+        finally:
+            self._busy = False
+
+    def _alert(self, found: list[Process]) -> None:
+        if self.active:
+            self._on_alert(found)
+
+
+@dataclass(frozen=True)
+class Alert:
+    title: str
+    body: str
+    action: str
+    dangerous: bool
+
+
+def clipboard_message(event: Event) -> Alert:
+    dangerous = event.level == "dangereux"
+    # Le contenu copié n'est pas montré : l'écran peut être verrouillé ou partagé.
+    if dangerous or event.level == "douteux":
+        title = t("Ce que tu viens de copier est {level}", level=t(event.level))
+        body = f"{_reasons(event)}\n{t('Ne le colle pas sans vérifier.')}"
+    else:
+        title = t("Analyser avec Michel ?")
+        body = t("Tu viens de copier une commande ou un lien.")
+    return Alert(title, body, t("Analyser"), dangerous)
+
+
+def process_message(found: list[Process]) -> Alert:
+    dangerous = any(process.event.level == "dangereux" for process in found)
+    if len(found) == 1:
+        event, name = found[0].event, clean(found[0].name)
+        title = t("Processus {level} : {name}", level=t(event.level), name=name)
+        return Alert(title, _reasons(event), t("Voir"), dangerous)
+    names = ", ".join(clean(process.name) for process in found[:5])
+    title = t("{n} processus à vérifier", n=len(found))
+    return Alert(title, names, t("Voir"), dangerous)
+
+
+def _reasons(event: Event) -> str:
+    return " · ".join(t(reason) for reason in event.reasons[:2])
+
+
 class Alerts:
     """Notifications du bureau. La nouvelle remplace la précédente."""
 
-    def __init__(self, on_open: Callable[[Event, str], None]):
-        self._on_open = on_open
+    def __init__(self) -> None:
         self._bus: Gio.DBusConnection | None = None
         self._id = 0
-        self._event: Event | None = None
+        self._open: Callable[[str], None] | None = None
         self._token = ""
 
-    def send(self, event: Event) -> None:
+    def send(self, alert: Alert, on_open: Callable[[str], None]) -> None:
+        """`on_open` reçoit de quoi faire passer une fenêtre devant."""
         if self._bus is None:
             self._bus = Gio.bus_get_sync(Gio.BusType.SESSION)
             self._bus.signal_subscribe(
@@ -106,22 +196,12 @@ class Alerts:
                 Gio.DBusSignalFlags.NONE,
                 self._signal,
             )
-        dangerous = event.level == "dangereux"
-        # Le contenu copié n'est pas montré : l'écran peut être verrouillé ou partagé.
-        if dangerous or event.level == "douteux":
-            title = t("Ce que tu viens de copier est {level}", level=t(event.level))
-            reasons = " · ".join(t(reason) for reason in event.reasons[:2])
-            body = f"{reasons}\n{t('Ne le colle pas sans vérifier.')}"
-        else:
-            title = t("Analyser avec Michel ?")
-            body = t("Tu viens de copier une commande ou un lien.")
-        body = html.escape(body)
-        actions = ["default", t("Analyser"), "open", t("Analyser")]
+        actions = ["default", alert.action, "open", alert.action]
         hints = {
-            "urgency": GLib.Variant("y", 2 if dangerous else 1),
-            "transient": GLib.Variant("b", not dangerous),
+            "urgency": GLib.Variant("y", 2 if alert.dangerous else 1),
+            "transient": GLib.Variant("b", not alert.dangerous),
         }
-        self._event = event
+        self._open = on_open
         self._bus.call(
             _SERVICE,
             _PATH,
@@ -133,8 +213,8 @@ class Alerts:
                     "Michel",
                     self._id,
                     "security-medium",
-                    title,
-                    body,
+                    alert.title,
+                    html.escape(alert.body),
                     actions,
                     hints,
                     -1,
@@ -159,7 +239,7 @@ class Alerts:
             return
         if name == "ActivationToken":
             self._token = rest[0]  # permet à la barre de passer devant
-        elif name == "ActionInvoked" and self._event:
-            self._on_open(self._event, self._token)
+        elif name == "ActionInvoked" and self._open:
+            self._open(self._token)
         elif name == "NotificationClosed":
-            self._id, self._event, self._token = 0, None, ""
+            self._id, self._open, self._token = 0, None, ""

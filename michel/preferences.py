@@ -70,6 +70,12 @@ class Preferences(Adw.PreferencesDialog):
         if current.clipboard in modes:
             self.copies.set_selected(modes.index(current.clipboard))
         general.add(self.copies)
+        self.watch = Adw.SwitchRow(
+            title=t("Alerter si un processus est suspect"),
+            subtitle=t("Ceux qui tournent déjà et les nouveaux. Rien n'est envoyé."),
+            active=current.watch_processes,
+        )
+        general.add(self.watch)
         page.add(general)
 
         # Un prompt par défaut s'affiche traduit, mais s'enregistre sous sa forme
@@ -264,6 +270,7 @@ class Preferences(Adw.PreferencesDialog):
             price_received=settings.read_price(self.received.get_text()),
             keep_chats=self.keep.get_active(),
             clipboard=list(settings.CLIPBOARD)[self.copies.get_selected()],
+            watch_processes=self.watch.get_active(),
             language=self._codes[self.language.get_selected()],
         )
 

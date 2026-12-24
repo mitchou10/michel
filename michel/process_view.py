@@ -52,6 +52,7 @@ class ProcessView(Gtk.Box):
         self._loading = False
         self.shown: list[Process] = []
         self._opinions: dict[tuple[int, str], Event] = {}
+        self._wanted: Process | None = None  # à montrer après la lecture
 
         self.search = Gtk.SearchEntry(placeholder_text=t("Filtrer"), hexpand=True)
         self.search.connect(
@@ -75,6 +76,12 @@ class ProcessView(Gtk.Box):
         self.append(bar)
         self.append(self.summary)
         self.append(Gtk.ScrolledWindow(child=self.listbox, vexpand=True))
+
+    def open(self, process: Process) -> None:
+        """Relit la liste et y choisit ce processus."""
+        self.search.set_text("")
+        self._wanted = process
+        self.refresh()
 
     def refresh(self) -> None:
         if not self._loading:
@@ -105,6 +112,13 @@ class ProcessView(Gtk.Box):
         found.sort(key=lambda p: p.event.trust)  # l'ordre d'origine départage
         selected = self.listbox.get_selected_row()
         previous = self.shown[selected.get_index()] if selected else None
+        wanted, self._wanted = self._wanted, None
+        previous = wanted or previous
+        listed = False
+        focus = self.get_root().get_focus() if self.get_root() else None
+        inside = focus is not None and focus.is_ancestor(self.listbox)
+        if inside:  # sinon GTK choisirait un autre processus à la place
+            self.search.grab_focus()
         self.listbox.remove_all()
         self.shown = found
         for process in found:
@@ -119,7 +133,12 @@ class ProcessView(Gtk.Box):
                 previous.event.started,
             )
             if same:
+                listed = True
                 self.listbox.select_row(row)
+                if wanted or inside:
+                    row.grab_focus()  # la liste défile jusqu'à lui
+        if wanted and not listed:  # déjà terminé : plus rien à arrêter
+            self._on_selected(replace(wanted, event=replace(wanted.event, pid=0)))
         levels = [p.event.level for p in found]
         self.summary.set_label(
             t(
