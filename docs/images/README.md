@@ -160,3 +160,15 @@ Montre la réponse de l'IA sur une commande analysée. Voir [le tutoriel](../que
 Montre la barre avec une autre icône. Voir [le tutoriel](../icone/README.md).
 
 ![La barre avec le robot](26-icone.png)
+
+## 27-capture
+
+Montre l'image à envoyer, avec une zone cachée. Voir [le tutoriel](../capture/README.md).
+
+![L'aperçu d'une capture](27-capture.png)
+
+## 28-capture-avis
+
+Montre l'avis de l'IA sur une capture. Voir [le tutoriel](../capture/README.md).
+
+![L'IA reconnaît une fausse alerte](28-capture-avis.png)

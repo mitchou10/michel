@@ -23,6 +23,7 @@
 | [usage.py](usage.py), [usage_page.py](usage_page.py) | tokens utilisés, ressources de Michel, et leur page |
 | [chart.py](chart.py) | graphique en colonnes, une par jour |
 | [chats.py](chats.py) | conversations gardées sur le disque |
+| [vision.py](vision.py), [picture.py](picture.py) | images montrées à l'IA : essai du modèle, recadrage, zones cachées |
 | [redact.py](redact.py) | masque les secrets avant un envoi |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py) | réglages |

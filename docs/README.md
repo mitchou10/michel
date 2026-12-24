@@ -17,8 +17,9 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 10. [Suivre ta consommation](consommation/README.md) : tokens utilisés, mémoire et processeur de Michel
 11. [Poser une question à l'IA](questions/README.md) : elle propose une commande, tu décides, elle analyse le résultat
 12. [Analyse approfondie](analyse/README.md) : l'IA lit les fichiers que tu acceptes de lui montrer, puis conclut
-13. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
-14. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
-15. [Changer l'icône](icone/README.md) : un dessin fourni ou ton image
+13. [Analyser une capture d'écran](capture/README.md) : montrer une page ou une fenêtre louche à l'IA
+14. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
+15. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
+16. [Changer l'icône](icone/README.md) : un dessin fourni ou ton image
 
 Pour modifier Michel : [le code](../michel/README.md), [publier une version](releases/README.md) et [les captures](images/README.md).

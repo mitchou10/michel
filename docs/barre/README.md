@@ -5,6 +5,7 @@
 | une commande, ou `est-ce que ls -la est sûr ?` | l'analyse, sans la lancer |
 | le chemin d'un fichier | l'analyse, sans l'ouvrir |
 | `presse-papier` | analyse ce que tu [viens de copier](../presse-papier/README.md) ; ou Super+Maj+J |
+| `capture` | [capture l'écran](../capture/README.md) pour l'analyser |
 | `processus` | montre ce qui tourne |
 | `consommation` | montre les tokens utilisés |
 | `historique` | montre tes [conversations](../conversations/README.md) |
@@ -26,6 +27,7 @@ Tape `/` pour voir la liste, puis clique ou complète avec Tab :
 | `/modele mini` | prend le modèle qui contient « mini », ou montre ceux qui correspondent |
 | `/nouveau` | commence une nouvelle conversation |
 | `/historique` | montre tes conversations |
+| `/capture` | [capture l'écran](../capture/README.md) pour l'analyser |
 | `/verifier`, `/processus`, `/reglages` | ouvrent ces pages |
 | `/aide` | rappelle ce que Michel sait faire |
 
@@ -36,7 +38,8 @@ service s'il le donne.
 
 ## Les boutons
 
-À droite du champ, la croix ferme la barre et le menu mène au reste :
+À droite du champ, l'appareil photo fait une [capture](../capture/README.md), le menu mène au reste
+et la croix ferme la barre :
 
 ![La barre](../images/01-barre.png)
 
