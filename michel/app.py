@@ -29,6 +29,8 @@ from michel.bar import Bar  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
+from michel.process_view import ProcessView, details  # noqa: E402
+from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 
 APP_ID = "io.github.mitchou10.Michel"
@@ -75,7 +77,7 @@ def _group(title: str, child: Gtk.Widget) -> Gtk.Box:
     return box
 
 
-def _detail(event: Event, result: str, on_action) -> Gtk.Widget:
+def _detail(event: Event, result: str, on_action, info=()) -> Gtk.Widget:
     style = _STYLE[event.level][0]
     page = Gtk.Box(
         orientation=Gtk.Orientation.VERTICAL,
@@ -105,7 +107,7 @@ def _detail(event: Event, result: str, on_action) -> Gtk.Widget:
     page.append(_group("Niveau de confiance", score))
 
     subject = _label(event.subject, "monospace", "card", "subject", selectable=True)
-    page.append(_group("Contenu analysé", subject))
+    page.append(_group("Commande lancée" if info else "Contenu analysé", subject))
 
     if event.reasons:
         reasons = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -114,6 +116,16 @@ def _detail(event: Event, result: str, on_action) -> Gtk.Widget:
             row = _row(reason, title_lines=0)
             reasons.append(row)
         page.append(_group("Pourquoi", reasons))
+
+    if info:
+        facts = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        facts.add_css_class("boxed-list")
+        for name, value in info:
+            row = _row(name, subtitle_lines=0, subtitle_selectable=True)
+            row.set_subtitle(clean(value))
+            row.add_css_class("property")
+            facts.append(row)
+        page.append(_group("Informations", facts))
 
     if event.opinion:
         page.append(_group("Avis de l'IA", _label(event.opinion)))
@@ -159,6 +171,7 @@ class Window(Adw.ApplicationWindow):
         self.gate = Gate(data_dir or _data_dir(), self._clear_clipboard)
         self.events: list[Event] = []
         self.results: dict[int, str] = {}
+        self._current: tuple[Event, Process | None] | None = None
 
         self.toasts = Adw.ToastOverlay()
         self.content = Adw.ToolbarView()
@@ -227,12 +240,43 @@ class Window(Adw.ApplicationWindow):
                 action_name="app.settings",
             )
         )
-        view = Adw.ToolbarView(
-            content=Gtk.ScrolledWindow(child=self.listbox, vexpand=True)
+        checks = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        checks.append(self.entry)
+        checks.append(Gtk.ScrolledWindow(child=self.listbox, vexpand=True))
+        self.processes = ProcessView(
+            self._background,
+            _icon,
+            self._on_process,
+            lambda: self.split.set_show_content(True),
         )
+        self.tabs = Adw.ViewStack()
+        self.tabs.add_titled_with_icon(
+            checks, "checks", "Vérifier", "security-high-symbolic"
+        )
+        self.tabs.add_titled_with_icon(
+            self.processes, "processes", "Processus", "system-run-symbolic"
+        )
+        self.tabs.connect("notify::visible-child-name", self._on_tab)
+        switcher = Adw.ViewSwitcher(
+            stack=self.tabs,
+            policy=Adw.ViewSwitcherPolicy.WIDE,
+            margin_start=12,
+            margin_end=12,
+            margin_bottom=6,
+        )
+        view = Adw.ToolbarView(content=self.tabs)
         view.add_top_bar(header)
-        view.add_top_bar(self.entry)
+        view.add_top_bar(switcher)
         return view
+
+    def _on_tab(self, *_args) -> None:
+        if self.tabs.get_visible_child_name() == "processes":
+            self.processes.refresh()
+        else:
+            self._on_selected(None, self.listbox.get_selected_row())
+
+    def show_processes(self) -> None:
+        self.tabs.set_visible_child_name("processes")
 
     # Analyse
 
@@ -306,7 +350,7 @@ class Window(Adw.ApplicationWindow):
         )
         check = None
         if action.risky:
-            box.append(_label(f"Attention : {action.event.reasons[0]}.", "error"))
+            box.append(_label(f"Attention : {action.warning}.", "error"))
             check = Gtk.CheckButton(label="J'ai compris le risque")
         elif action.name in REMEMBERABLE:
             check = Gtk.CheckButton(label="Ne plus demander pendant cette session")
@@ -340,11 +384,11 @@ class Window(Adw.ApplicationWindow):
         def done(outcome):
             message, event = outcome
             self.results[event.id] = message
-            index = next(i for i, e in enumerate(self.events) if e.id == event.id)
-            self.events[index] = event
-            row = self.listbox.get_selected_row()
-            if row and row.get_index() == index:
-                self._on_selected(None, row)
+            self.events = [event if e.id == event.id else e for e in self.events]
+            if self._current and self._current[0].id == event.id:
+                self._show(event, self._current[1])
+            if action.name == "kill":
+                self.processes.refresh_soon()
             self.toast(message.splitlines()[0])
 
         if action.name == "clear-clipboard":  # GTK : fil principal uniquement
@@ -375,6 +419,7 @@ class Window(Adw.ApplicationWindow):
 
     def add(self, event: Event) -> None:
         self._insert(event)
+        self.tabs.set_visible_child_name("checks")
         self.listbox.select_row(self.listbox.get_row_at_index(0))
         self.split.set_show_content(True)
 
@@ -396,9 +441,18 @@ class Window(Adw.ApplicationWindow):
 
     def _on_selected(self, _listbox, row) -> None:
         if row is not None:
-            event = self.events[row.get_index()]
-            result = self.results.get(event.id, "")
-            self.content.set_content(_detail(event, result, self.request))
+            self._show(self.events[row.get_index()])
+
+    def _on_process(self, process: Process) -> None:
+        self._show(process.event, process)
+
+    def _show(self, event: Event, process: Process | None = None) -> None:
+        self._current = (event, process)
+        result = self.results.get(event.id, "")
+        if process and result.startswith("Processus arrêté"):
+            event = replace(event, pid=0)  # plus rien à arrêter
+        info = details(process) if process else ()
+        self.content.set_content(_detail(event, result, self.request, info))
 
 
 class Michel(Adw.Application):
@@ -458,7 +512,13 @@ class Michel(Adw.Application):
     def toggle_bar(self) -> None:
         self.stay()
         if self._bar is None:
-            self._bar = Bar(self, self.open_window, self.open_settings, self._brain)
+            self._bar = Bar(
+                self,
+                self.open_window,
+                self.open_settings,
+                self.open_processes,
+                self._brain,
+            )
         self._bar.toggle()
 
     def open_window(self, event: Event | None = None, action=None) -> None:
@@ -470,6 +530,10 @@ class Michel(Adw.Application):
             self._window.add(event)
         if action:
             self._window.request(action)
+
+    def open_processes(self) -> None:
+        self.open_window()
+        self._window.show_processes()
 
     def open_settings(self) -> None:
         self.open_window()

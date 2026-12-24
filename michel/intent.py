@@ -30,6 +30,11 @@ _SETTINGS = re.compile(
     r"^(?:ouvre\s+)?(?:les\s+)?(?:r[ée]glages?|param[èe]tres?|config(?:uration)?)$",
     re.I,
 )
+_PROCESSES = re.compile(
+    r"^(?:(?:montre|ouvre|analyse|v[ée]rifie|liste)\s+)?(?:les\s+|mes\s+)?"
+    r"(?:process(?:us)?|ce qui tourne)(?:\s+(?:qui tournent|en cours))?\s*\??$",
+    re.I,
+)
 _HELLO = re.compile(r"^(?:bonjour|bonsoir|salut|coucou|hello)(?:\s+michel)?\W*$", re.I)
 _HELP = re.compile(r"^(?:aide|help|\?|que sais[- ]tu faire\s*\??)$", re.I)
 _BUILTINS = {"cd", "eval", "exec", "export", "history", "source", "unset", "alias"}
@@ -69,6 +74,7 @@ def understand(text: str) -> tuple[str, str | Path]:
         ("help", _HELP),
         ("window", _WINDOW),
         ("settings", _SETTINGS),
+        ("processes", _PROCESSES),
     ):
         if pattern.match(text):
             return name, ""

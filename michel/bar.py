@@ -41,7 +41,8 @@ _STATES = {
 }
 _HELP = (
     "Colle une commande ou le chemin d'un fichier, et je te dis ce que j'en pense. "
-    "Tu peux aussi écrire « presse-papier », « historique » ou « réglages »."
+    "Tu peux aussi écrire « presse-papier », « processus », "
+    "« historique » ou « réglages »."
 )
 
 
@@ -51,7 +52,12 @@ def greeting(hour: int) -> str:
 
 class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def __init__(
-        self, application: Adw.Application, open_window, open_settings, brain: Brain
+        self,
+        application: Adw.Application,
+        open_window,
+        open_settings,
+        open_processes,
+        brain: Brain,
     ):
         """`open_window(event, action)` montre un événement, voire demande l'accord."""
         super().__init__(
@@ -66,6 +72,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.set_titlebar(Gtk.Box(visible=False))
         self._open_window = open_window
         self._open_settings = open_settings
+        self._open_processes = open_processes
         self._brain = brain
         self._request = 0
 
@@ -152,6 +159,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         elif intent == "settings":
             self.set_visible(False)
             self._open_settings()
+        elif intent == "processes":
+            self.set_visible(False)
+            self._open_processes()
         elif intent == "hello":
             self.say(f"{greeting(datetime.now().hour)} !", _HELP)
         elif intent == "help":
