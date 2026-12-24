@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 from dataclasses import replace
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -170,11 +171,19 @@ class FakeService(BaseHTTPRequestHandler):
 
 
 def capture(window: Gtk.Native, name: str) -> None:
-    width, height = window.get_width(), window.get_height()
-    snapshot = Gtk.Snapshot()
-    Gtk.WidgetPaintable.new(window).snapshot(snapshot, width, height)
+    node, limit = None, time.monotonic() + 2
+    while node is None and time.monotonic() < limit:
+        # Rien à dessiner pendant un changement de taille : attend l'image suivante.
+        while GLib.MainContext.default().iteration(False):
+            pass
+        width, height = window.get_width(), window.get_height()
+        snapshot = Gtk.Snapshot()
+        Gtk.WidgetPaintable.new(window).snapshot(snapshot, width, height)
+        node = snapshot.to_node()
+    if node is None:
+        raise OSError(f"{name} : la fenêtre reste vide")
     area = Graphene.Rect().init(0, 0, width, height)
-    texture = window.get_renderer().render_texture(snapshot.to_node(), area)
+    texture = window.get_renderer().render_texture(node, area)
     if not texture.save_to_png(str(IMAGES / name)):
         raise OSError(f"écriture de {name} impossible")
     print(name)
@@ -311,6 +320,16 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     ask("oui")
     yield 1000
     capture(michel._bar, "25-discussion.png")
+
+    before = settings.load()
+    settings.save(replace(before, icon="robot"))
+    michel._bar.show_icon()
+    michel._bar.clear()
+    ask("echo bonjour")
+    yield 900
+    capture(michel._bar, "26-icone.png")
+    settings.save(before)
+    michel._bar.show_icon()
 
     michel.open_processes()
     yield 900

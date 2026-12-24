@@ -16,7 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from michel import __version__, settings, slash  # noqa: E402
+from michel import __version__, icon, settings, slash  # noqa: E402
 from michel.actions import Action, actions_for  # noqa: E402
 from michel.analysis import analyse_command  # noqa: E402
 from michel.catalog import Model  # noqa: E402
@@ -39,6 +39,7 @@ window.michel-bar { border-radius: 22px; }
   background-image: linear-gradient(135deg, #62a0ea, #9141ac);
   transition: background-image 300ms;
 }
+.portrait { border-radius: 99px; }
 .orb.success { background-image: linear-gradient(135deg, #57e389, #26a269); }
 .orb.neutral { background-image: linear-gradient(135deg, #99c1f1, #1a5fb4); }
 .orb.warning { background-image: linear-gradient(135deg, #f9f06b, #e5a50a); }
@@ -181,6 +182,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._inviting = False  # la réponse affichée propose de régler l'IA
 
         self.orb = Gtk.Box(valign=Gtk.Align.CENTER, css_classes=["orb"])
+        self.show_icon()
         self.entry = Gtk.Entry(hexpand=True)
         self.entry.connect("activate", self._on_activate)
         line = Gtk.Box(spacing=10)
@@ -375,6 +377,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _state(self, name: str) -> None:
         self.orb.set_css_classes(["orb", name] if name else ["orb"])
+
+    def show_icon(self) -> None:
+        """Applique l'icône choisie dans les réglages."""
+        icon.fill(self.orb, settings.load().icon, self._app.data_dir)
 
     # Conversation
 
