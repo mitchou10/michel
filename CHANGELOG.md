@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-rc.2](https://github.com/mitchou10/michel/compare/v0.2.0-rc.1...v0.2.0-rc.2) (2026-12-24)
+
+
+### Features
+
+* always show the AI score after an analysis ([51a3f93](https://github.com/mitchou10/michel/commit/51a3f932b266b5574020ec662d74fdc005f92e7a))
+
 ## [0.2.0-rc.1](https://github.com/mitchou10/michel/compare/v0.2.0-rc...v0.2.0-rc.1) (2026-12-24)
 
 
