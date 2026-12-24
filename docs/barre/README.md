@@ -7,8 +7,12 @@
 | `presse-papier` | analyse ce que tu viens de copier |
 | `processus` | montre ce qui tourne |
 | `historique` | ouvre la fenêtre |
-| `réglages` | ouvre les réglages |
+| `réglages` ou `options` | ouvre les réglages |
 | `aide` | rappelle ce qu'il sait faire |
+
+À droite du champ, l'engrenage ouvre les réglages et la croix ferme la barre. Michel reste
+alors en arrière-plan ; pour l'arrêter complètement, voir
+[Installer et lancer](../installation/README.md#arrêter-michel).
 
 Voici sa réponse à une commande piégée classique :
 

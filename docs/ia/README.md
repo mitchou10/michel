@@ -1,6 +1,6 @@
 # Réglages et IA
 
-Tape `réglages` dans la barre, ou clique sur l'engrenage de la fenêtre.
+Tape `réglages` dans la barre, ou clique sur l'engrenage de la barre ou de la fenêtre.
 
 ![Les réglages : adresse du service, modèle, clé et prompts](../images/07-reglages.png)
 
