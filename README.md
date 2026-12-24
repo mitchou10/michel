@@ -40,6 +40,11 @@ API compatible), modèle, clé et prompts. L'IA est désactivée par défaut.
 - Elle ne peut rien exécuter, ne relève un score que de 20 points au plus, et son avis
   ne dispense jamais de cocher « J'ai compris le risque ».
 
+## Langue
+
+Français ou anglais, à choisir dans les réglages. Pour en ajouter une, il suffit d'[un
+fichier à traduire](michel/locales/README.md).
+
 ## Autorisation
 
 Aucune action ne part sans accord explicite. Un accord vaut pour une action et une

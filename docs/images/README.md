@@ -70,3 +70,9 @@ Montre le choix du modèle, avec des modèles et des prix fictifs. Voir [le tuto
 Montre les tokens et le coût par jour, avec des nombres fictifs. Voir [le tutoriel](../consommation/README.md).
 
 ![La page Consommation](11-consommation.png)
+
+## 12-langue
+
+Montre les réglages après le passage à l'anglais. Voir [le tutoriel](../langue/README.md).
+
+![Les réglages en anglais](12-langue.png)

@@ -54,4 +54,4 @@ compteurs et le coût, jamais tes textes. Supprime ce fichier pour repartir de z
 
 ---
 
-[← Réglages et IA](../ia/README.md) · [Sommaire](../README.md)
+[← Réglages et IA](../ia/README.md) · [Sommaire](../README.md) · [Choisir la langue →](../langue/README.md)
