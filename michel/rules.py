@@ -113,6 +113,7 @@ _DOCUMENTS = set(
 _SCRIPTS = {".sh", ".bash", ".py", ".pl", ".rb", ".ps1", ".bat", ".run", ".desktop"}
 
 Finding = tuple[int, str]
+COMPILED = N("programme exécutable, contenu non vérifiable ici")
 
 
 def _urls(text: str) -> list[Finding]:
@@ -169,7 +170,7 @@ def check_file(path: Path) -> list[Finding]:
     if program and ext in _DOCUMENTS - {".txt"}:
         found.append((CRITICAL, N("programme déguisé en document ou image")))
     elif content.startswith((b"\x7fELF", b"MZ")):
-        found.append((MEDIUM, N("programme exécutable, contenu non vérifiable ici")))
+        found.append((MEDIUM, COMPILED))
     if ext in {".deb", ".rpm"}:
         found.append(
             (MEDIUM, N("paquet qui s'installe avec les droits administrateur"))

@@ -50,6 +50,11 @@ class Origin:
     def unknown(self) -> bool:
         return self.cap <= UNKNOWN_TRUST
 
+    @property
+    def verified(self) -> bool:
+        """Contenu garanti par le paquet dont il vient."""
+        return self.kind in {"package", "snap"}
+
     def __str__(self) -> str:
         name = self.name
         if name.startswith("/"):  # « /home/moi/./x » : plus lisible en « ~/x »
