@@ -82,3 +82,21 @@ Montre les réglages après le passage à l'anglais. Voir [le tutoriel](../langu
 Montre la barre quand aucune IA n'est réglée. Voir [le tutoriel](../ia/README.md).
 
 ![La barre propose de configurer une IA](13-demande-ia.png)
+
+## 14-question
+
+Montre une commande proposée par l'IA dans la barre. Voir [le tutoriel](../questions/README.md).
+
+![La barre propose une commande](14-question.png)
+
+## 15-accord-commande
+
+Montre la demande d'accord pour cette commande. Voir [le tutoriel](../questions/README.md).
+
+![La demande d'accord](15-accord-commande.png)
+
+## 16-reponse
+
+Montre la réponse de l'IA, sur un résultat fictif. Voir [le tutoriel](../questions/README.md).
+
+![La réponse de l'IA](16-reponse.png)

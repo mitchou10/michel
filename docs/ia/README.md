@@ -54,11 +54,13 @@ reconnus sont masqués, mais évite d'y coller des données sensibles.
 | autre fichier douteux | son nom et les indices relevés |
 | question libre dans la barre | oui, secrets reconnus masqués |
 | élément jugé légitime ou dangereux | non |
+| résultat d'une commande proposée par l'IA, si tu l'autorises | oui, secrets reconnus masqués |
 | processus en cours | non |
 
 ## Ce que l'IA ne peut pas faire
 
-Elle n'exécute rien et ne relève un score que de 20 points au plus. Son avis ne dispense
+Elle n'exécute rien : elle peut seulement [proposer une commande](../questions/README.md),
+que tu autorises ou non. Elle ne relève un score que de 20 points au plus. Son avis ne dispense
 jamais de cocher « J'ai compris le risque ». Changer les prompts n'y change rien.
 
 ## Si le test échoue
