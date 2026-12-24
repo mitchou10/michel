@@ -156,6 +156,11 @@ class Brain:
     def enabled(self) -> bool:
         return self._load().enabled
 
+    @property
+    def configured(self) -> bool:
+        """Sans lire la clé : un service local n'en demande pas."""
+        return bool(self._load().model)
+
     def command(self, text: str) -> Event:
         return self._refine(analysis.analyse_command(text), text)
 

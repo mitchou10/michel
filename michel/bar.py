@@ -12,6 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
+from michel import settings  # noqa: E402
 from michel.actions import actions_for  # noqa: E402
 from michel.i18n import N, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
@@ -46,6 +47,11 @@ _HELP = N(
     "« consommation », « historique » ou « réglages »."
 )
 
+AI_NEEDS = N(
+    "Il me faut l'adresse du service et ta clé API. Sans IA, je vérifie quand même les "
+    "commandes et les fichiers, avec mes règles locales."
+)
+
 
 def greeting(hour: int) -> str:
     return t("Bonsoir") if hour >= 18 or hour < 5 else t("Bonjour")
@@ -76,6 +82,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._open_processes = open_processes
         self._brain = brain
         self._request = 0
+        self._inviting = False  # la réponse affichée propose de régler l'IA
 
         self.orb = Gtk.Box(valign=Gtk.Align.CENTER, css_classes=["orb"])
         self.entry = Gtk.Entry(hexpand=True)
@@ -157,14 +164,37 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             t("{hello}, je vérifie quoi pour toi ?", hello=hello)
         )
         self._state("")
+        self._inviting = False
         self.revealer.set_reveal_child(False)
+        if not self._brain.configured and not settings.load().ai_declined:
+            self._invite(t("Veux-tu me brancher une IA ?"), decline=True)
         self.back()
+
+    def _invite(self, title: str, decline: bool = False) -> None:
+        buttons = [(t("Configurer l'IA"), lambda: self._show_settings("ai"))]
+        if decline:
+            buttons.append((t("Sans IA"), self._decline))
+        self.say(title, t(AI_NEEDS), buttons=buttons)
+        self._inviting = True
+
+    def _decline(self) -> None:
+        current = settings.load()
+        current.ai_declined = True
+        try:
+            settings.save(current)
+        except OSError as error:
+            self._failed(str(error))
+            return
+        self.say(t("D'accord, sans IA."), t(_HELP))
 
     def back(self) -> None:
         """Rouvre la barre telle qu'on l'a laissée, avec sa dernière réponse."""
         if not self.entry.get_placeholder_text():
             self.toggle()  # jamais ouverte : rien à retrouver
             return
+        if self._inviting and self._brain.configured:
+            self._inviting = False
+            self.revealer.set_reveal_child(False)
         self.present()
         self.entry.grab_focus()
 
@@ -210,6 +240,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._think(lambda: self._brain.command(content))
         elif self._brain.enabled:
             self._think(lambda: self._brain.chat(text), self._chatted)
+        elif not self._brain.configured:
+            self._invite(t("Il me faut une IA pour répondre à ça."))
         else:
             self.say(t("Je n'ai pas compris."), t(_HELP))
 
@@ -262,6 +294,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.say(f"{t(sentence)} {trust}", reasons, state, buttons)
 
     def say(self, title: str, text: str = "", state: str = "", buttons=()) -> None:
+        self._inviting = False
         self._state(state)
         self.title_label.set_label(clean(title))
         text = clean(text)

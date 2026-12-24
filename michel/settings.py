@@ -36,6 +36,7 @@ class Settings:
     price_sent: float = 0.0
     price_received: float = 0.0
     language: str = ""  # vide : celle du système
+    ai_declined: bool = False  # ne plus proposer l'IA à l'ouverture
 
     @property
     def price(self) -> tuple[float, float] | None:

@@ -207,3 +207,10 @@ def test_read_price(text, price):
 def test_price_needs_both_values():
     assert Settings(price_sent=1.0).price is None
     assert Settings(price_sent=1.0, price_received=2.0).price == (1.0, 2.0)
+
+
+def test_configured_only_once_a_model_is_chosen(config):
+    brain = Brain(lambda: "", lambda: config)
+    assert brain.configured
+    config.model = ""
+    assert not brain.configured

