@@ -28,6 +28,7 @@ MAX_PROMPT = 8000
 MAX_RESPONSE = 1_000_000
 # Le contenu analysé peut manipuler le LLM : il ne relève le score que d'un peu.
 MAX_RAISE = 20
+MAX_TRUST = 90  # personne ne garantit rien, l'IA non plus
 
 # Ajouté après le prompt de l'utilisateur, et non modifiable dans les réglages.
 _GUARD = """
@@ -75,6 +76,18 @@ class Reply:
     messages: tuple[dict, ...] = ()  # la conversation, pour la reprendre
     spent: Spent | None = None
     steps: int = 0  # commandes déjà lancées pour cette question
+
+
+@dataclass(frozen=True)
+class Inquiry:
+    """Exactement ce qui part vers l'IA pour avoir son avis, secrets masqués."""
+
+    header: str
+    content: str  # non fiable : placé entre deux marqueurs
+
+    @property
+    def text(self) -> str:
+        return f"{self.header}\n{self.content}"
 
 
 # Reçoit le modèle, le compte donné par le service et le prix réglé.
@@ -309,6 +322,11 @@ class Brain:
         """Sans lire la clé : un service local n'en demande pas."""
         return bool(self._load().model)
 
+    @property
+    def service(self) -> str:
+        """Serveur qui reçoit les demandes."""
+        return urlsplit(self._load().base_url).hostname or "?"
+
     def command(self, text: str) -> Event:
         return self._refine(analysis.analyse_command(text), text)
 
@@ -317,14 +335,50 @@ class Brain:
 
     def file(self, path: Path) -> Event:
         event = analysis.analyse_file(path)
-        content = f"Fichier : {path.name}"
-        if event.trust < 70 and self.enabled:
+        content = self._file_text(path) if event.level == "douteux" else ""
+        return self._refine(event, content)
+
+    @staticmethod
+    def _file_text(path: Path) -> str:
+        try:
             with path.open("rb") as handle:
                 head = handle.read(MAX_PROMPT)
-            # Seul le texte d'un script part, jamais celui d'un document.
-            if head.startswith(b"#!"):
-                content += "\n" + head.decode(errors="replace")
-        return self._refine(event, content)
+        except OSError:  # déplacé depuis, en quarantaine par exemple
+            head = b""
+        # Seul le texte d'un script part, jamais celui d'un document.
+        script = "\n" + head.decode(errors="replace") if head[:2] == b"#!" else ""
+        return f"Fichier : {path.name}{script}"
+
+    # Avis demandé par l'utilisateur, quel que soit le score
+
+    def can_advise(self, event: Event) -> bool:
+        return self.enabled and self.configured and event.spent is None
+
+    def inquiry(
+        self, event: Event, facts: list[tuple[str, str]] | None = None
+    ) -> Inquiry:
+        """Ce qui partirait, à montrer à l'utilisateur avant `opinion`."""
+        content = event.subject
+        if event.kind == "fichier":
+            content = self._file_text(Path(event.subject))
+        if looks_like_password(content):
+            raise LLMError(t("ça ressemble à un mot de passe, je ne l'envoie pas"))
+        origins = [(t("Origine du programme"), event.origin)] if event.origin else []
+        lines = [f"{name} : {value}" for name, value in [*origins, *(facts or [])]]
+        return self._inquiry(event, "\n".join([content, *lines]))
+
+    def opinion(self, event: Event, inquiry: Inquiry) -> Event:
+        """À n'appeler qu'après un accord explicite pour cet envoi précis."""
+        return self._advised(event, inquiry)
+
+    @staticmethod
+    def _inquiry(event: Event, content: str) -> Inquiry:
+        # Le dossier personnel contient souvent ton nom.
+        content = content.replace(str(Path.home()), "~")
+        return Inquiry(
+            f"Type : {event.kind}\nIndices déjà relevés : {' ; '.join(event.reasons)}",
+            redact(content)[:MAX_PROMPT],
+        )
 
     def chat(
         self,
@@ -402,25 +456,26 @@ class Brain:
         if looks_like_password(content):
             return event
         try:
-            trust, opinion, used = self._judge(config, event, content)
+            return self._advised(event, self._inquiry(event, content))
         except Exception as error:  # l'IA est un plus : le verdict local reste valable
             return replace(event, opinion=t("Avis indisponible : {error}", error=error))
-        return replace(
-            event,
-            trust=min(trust, event.trust + MAX_RAISE, event.cap),
-            rules_trust=event.trust,
-            opinion=opinion,
-            spent=used,
+
+    def _advised(self, event: Event, inquiry: Inquiry) -> Event:
+        trust, opinion, used = self._judge(self._load(), inquiry)
+        highest = min(event.trust + MAX_RAISE, event.cap, MAX_TRUST)
+        return analysis.advised(
+            replace(
+                event,
+                trust=min(trust, highest),
+                rules_trust=event.trust,
+                opinion=opinion,
+                spent=used,
+            )
         )
 
-    def _judge(
-        self, config: Settings, event: Event, content: str
-    ) -> tuple[int, str, Spent]:
+    def _judge(self, config: Settings, inquiry: Inquiry) -> tuple[int, str, Spent]:
         marker = secrets.token_hex(8)
-        user = (
-            f"Type : {event.kind}\nIndices déjà relevés : {' ; '.join(event.reasons)}\n"
-            f"{marker}\n{redact(content)[:MAX_PROMPT]}\n{marker}"
-        )
+        user = f"{inquiry.header}\n{marker}\n{inquiry.content}\n{marker}"
         system = _in_language(config.analysis_prompt) + _GUARD.format(marker=marker)
         answer, used = self._ask(config, system, user)
         try:

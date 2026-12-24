@@ -1,6 +1,7 @@
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -387,3 +388,48 @@ def test_opinion_tells_what_it_used_even_after_quarantine(brain, tmp_path):
     gate.grant(action)
     gate.execute(action)
     assert [e.subject for e in gate.quarantined()] == [str(path)]
+
+
+def test_asked_opinion_sends_exactly_what_was_shown(brain, server):
+    server.answer = '{"trust": 100, "explanation": "Banal."}'
+    event = brain.command(f"ls {Path.home()}/x --password hunter2")
+    assert server.seen == []  # à 90, rien ne part tout seul
+    inquiry = brain.inquiry(event, [("Lancé par", "bash")])
+    assert server.seen == []
+    assert "hunter2" not in inquiry.text and str(Path.home()) not in inquiry.text
+    assert "~/x" in inquiry.text and "Lancé par : bash" in inquiry.text
+    asked = brain.opinion(event, inquiry)
+    [(_, _, body)] = server.seen
+    sent = body["messages"][1]["content"].splitlines()
+    assert [x for x in sent if x not in {sent[-1]}] == inquiry.text.splitlines()
+    assert (asked.id, asked.trust, asked.opinion) == (event.id, 90, "Banal.")
+    assert brain.can_advise(event) and not brain.can_advise(asked)
+
+
+def test_asked_opinion_lowers_trust_and_updates_the_advice(brain, server):
+    server.answer = '{"trust": 5, "explanation": "Non."}'
+    event = brain.command("ls")
+    asked = brain.opinion(event, brain.inquiry(event))
+    assert asked.level == "dangereux" and asked.advice and not event.advice
+
+
+def test_asked_opinion_refuses_a_password(brain, server):
+    with pytest.raises(LLMError):
+        brain.inquiry(brain.clipboard("Azerty123!"))
+    assert server.seen == []
+
+
+def test_asked_opinion_on_a_file(brain, server, tmp_path):
+    path = tmp_path / "x.sh"
+    path.write_text("#!/bin/sh\nls\n")
+    assert "\nls" in brain.inquiry(brain.file(path)).text
+    path.write_text("journal intime")
+    event = brain.file(path)
+    assert "intime" not in brain.inquiry(event).text
+    path.unlink()  # en quarantaine, par exemple
+    assert "x.sh" in brain.inquiry(event).text
+
+
+def test_no_question_without_an_ai(brain, config):
+    config.enabled = False
+    assert not brain.can_advise(brain.command("ls"))

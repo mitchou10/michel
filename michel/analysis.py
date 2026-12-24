@@ -19,6 +19,11 @@ _ADVICE = {
 }
 
 
+def advised(event: Event) -> Event:
+    """Accorde le conseil au verdict."""
+    return replace(event, advice=_ADVICE[event.level])
+
+
 def score(
     kind: str,
     subject: str,
@@ -53,7 +58,7 @@ def score(
         cap=source.cap if source else 100,
         unknown=unknown and not doubtful,
     )
-    return replace(event, advice=_ADVICE[event.level])
+    return advised(event)
 
 
 def analyse_command(command: str) -> Event:
