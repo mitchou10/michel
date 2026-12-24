@@ -28,13 +28,24 @@ jobs:
       - name: Draw the bar and the window
         run: build/macos/venv/bin/python packaging/macos/preview.py dist/preview
       - name: Open the app
+        if: ${{ !cancelled() }}
         run: |
-          dist/Michel.app/Contents/MacOS/Michel --bar >dist/preview/app.log 2>&1 &
-          app=$!
-          sleep 15
-          screencapture -x dist/preview/ecran.png || true
-          cat dist/preview/app.log
-          kill $app  # échoue si l'application s'est déjà arrêtée
+          mkdir -p dist/preview
+          open_app() {  # nom de l'image, puis options de Michel
+            name=$1; shift
+            dist/Michel.app/Contents/MacOS/Michel "$@" >"dist/preview/$name.log" 2>&1 &
+            app=$!
+            sleep 10
+            screencapture -x "dist/preview/$name.png" || true
+            cat "dist/preview/$name.log"
+            kill $app  # échoue si l'application s'est déjà arrêtée
+            wait $app || true
+          }
+          open_app ecran-barre --bar
+          open_app ecran-fenetre
+          export GSK_RENDERER=cairo
+          open_app ecran-barre-cairo --bar
+          open_app ecran-fenetre-cairo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ always() }}
         with:
