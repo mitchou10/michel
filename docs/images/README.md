@@ -118,3 +118,15 @@ Montre le menu « ⋯ » d'une réponse, avec des nombres fictifs. Voir [le tuto
 Montre la liste des commandes « / ». Voir [le tutoriel](../barre/README.md#les-commandes--).
 
 ![Les commandes de la barre](19-commandes.png)
+
+## 20-inconnu
+
+Montre un programme d'origine inconnue. Voir [le tutoriel](../verdict/README.md#les-quatre-verdicts).
+
+![Un programme d'origine inconnue](20-inconnu.png)
+
+## 21-demander-ia
+
+Montre ce qui partirait vers l'IA, avant l'accord. Voir [le tutoriel](../ia/README.md#demander-un-avis).
+
+![La demande d'accord avant un envoi à l'IA](21-demander-ia.png)

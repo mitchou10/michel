@@ -10,8 +10,8 @@ contenus du presse-papier, avec un score de confiance.
 ## Ce qui marche
 
 - Vérifier à la demande une commande, un fichier ou le presse-papier, par des règles
-  locales. Rien n'est envoyé sur le réseau tant que l'IA n'est pas activée.
-- Analyser les processus en cours, et en arrêter un.
+  locales et en cherchant [d'où vient le programme](docs/verdict/README.md). Rien n'est envoyé sur le réseau tant que l'IA n'est pas activée.
+- Analyser les processus en cours, avec leur origine et leurs connexions, et en arrêter un.
 - Agir : exécuter la commande, mettre un fichier en quarantaine ou le restaurer,
   vider le presse-papier.
 
@@ -35,12 +35,13 @@ continue dans la barre. Aucune action ne part sans ton accord. Tes
 API compatible), modèle, clé et prompts. L'IA est désactivée par défaut.
 
 - La clé est gardée dans le trousseau GNOME, le reste dans `~/.config/michel/config.json`.
-- L'IA reçoit seulement les éléments douteux et les questions posées dans la barre. Les
+- L'IA reçoit seulement les éléments douteux, ceux pour lesquels tu cliques sur « Demander à
+  l'IA… », et les questions posées dans la barre. Les
   secrets reconnus sont masqués, mais ce filtre peut en manquer.
 - Pour un fichier, elle reçoit son nom et, si c'est un script, son début.
 - Pour répondre, elle peut proposer une commande : Michel te demande ton accord, puis lui
   envoie le résultat. Voir [le tutoriel](docs/questions/README.md).
-- Elle ne peut rien exécuter elle-même, ne relève un score que de 20 points au plus, et son avis
+- Elle ne peut rien exécuter elle-même, ne relève un score que de 20 points au plus (90 maximum), et son avis
   ne dispense jamais de cocher « J'ai compris le risque ».
 
 ## Langue

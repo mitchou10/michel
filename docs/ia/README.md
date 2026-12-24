@@ -54,14 +54,26 @@ reconnus sont masqués, mais évite d'y coller des données sensibles.
 | script douteux | son nom et son début |
 | autre fichier douteux | son nom et les indices relevés |
 | question libre dans la barre | oui, secrets reconnus masqués |
-| élément jugé légitime ou dangereux | non |
+| élément légitime, inconnu ou dangereux | seulement si tu cliques sur « Demander à l'IA… » |
 | résultat d'une commande proposée par l'IA, si tu l'autorises | oui, secrets reconnus masqués |
-| processus en cours | non |
+| processus | seulement si tu le demandes : commande, origine, parent, réseau |
+
+Ton dossier personnel est remplacé par `~`, car il contient souvent ton nom.
+
+## Demander un avis
+
+« Demander à l'IA… » apparaît sous chaque verdict, dans la barre et dans la fenêtre, quel
+que soit le score. Michel montre d'abord exactement ce qui va partir :
+
+![Le texte exact à envoyer, avec « Annuler » et « Envoyer »](../images/21-demander-ia.png)
+
+Rien ne part avant « Envoyer ». Un texte qui ressemble à un mot de passe est refusé.
 
 ## Ce que l'IA ne peut pas faire
 
 Elle n'exécute rien : elle peut seulement [proposer une commande](../questions/README.md),
-que tu autorises ou non. Elle ne relève un score que de 20 points au plus. Son avis ne dispense
+que tu autorises ou non. Elle ne relève un score que de 20 points au plus, sans dépasser 90
+ni [ce que permet l'origine](../verdict/README.md#doù-vient-le-programme). Son avis ne dispense
 jamais de cocher « J'ai compris le risque ». Changer les prompts n'y change rien.
 
 ## Si le test échoue
