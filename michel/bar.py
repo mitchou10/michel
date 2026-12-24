@@ -66,6 +66,11 @@ def greeting(hour: int) -> str:
     return t("Bonsoir") if hour >= 18 or hour < 5 else t("Bonjour")
 
 
+def _sentence(text: str) -> str:
+    text = clean(text)
+    return text[:1].upper() + text[1:]
+
+
 class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def __init__(self, application: Adw.Application, brain: Brain):
         super().__init__(
@@ -85,6 +90,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._pending: Gtk.Button | None = None  # accord attendu
         self._details: list[Gtk.Widget] = []
         self._passing = False  # le dernier message annonce seulement une attente
+        self._writer: object = None  # réponse en train d'arriver
+        self._live = False  # le dernier message est cette réponse, encore incomplète
+        self._aim: float | None = None  # position choisie par Michel dans le fil
         self._running = False  # une commande autorisée est en cours
         self._closed = time.monotonic()
         self._last: Gtk.Widget | None = None
@@ -230,7 +238,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._request += 1
         self._show_thread()
         self._reply = self._pending = self._last = self.chat = None
-        self._inviting = self._passing = False
+        self._inviting = self._passing = self._live = False
         while child := self.thread.get_first_child():
             self.thread.remove(child)
         self._state("")
@@ -317,7 +325,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._think(lambda: self._brain.command(content))
         elif self._brain.enabled:
             previous = self._reply
-            self._think(lambda: self._brain.chat(text, previous), self._chatted)
+            write = self._writing()
+            self._think(lambda: self._brain.chat(text, previous, write), self._chatted)
         else:
             self.say(t("Je n'ai pas compris."), t(_HELP))
 
@@ -340,6 +349,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
         def finish(callback, value):
             if request == self._request:  # sinon, une autre question a suivi
+                self._writer = None
                 callback(value)
 
         def target():
@@ -351,6 +361,30 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                 GLib.idle_add(finish, done or self.answer, value)
 
         threading.Thread(target=target, daemon=True).start()
+
+    def _writing(self):
+        """Fonction qui affiche la réponse au fur et à mesure, depuis un autre fil."""
+        request, latest = self._request, [""]
+
+        def show() -> None:
+            text, latest[0] = latest[0], ""
+            if self._writer is not write or request != self._request:
+                return
+            if self._live:
+                self.text_label.set_label(_sentence(text))
+            else:
+                self.say("", text, "thinking", keep=False)
+                self._live = self._passing = True
+
+        def write(text: str) -> bool:
+            waiting = bool(latest[0])
+            latest[0] = text
+            if not waiting:  # au plus 20 fois par seconde
+                GLib.timeout_add(50, show)
+            return request == self._request
+
+        self._writer = write
+        return write
 
     def _failed(self, error: str) -> None:
         self._running = False
@@ -365,7 +399,13 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._ask(action, reply)
         else:
             text = reply.text[:8000] or t("Le service n'a rien répondu.")
-            self.say("", text)
+            if self._live:  # déjà à l'écran : la complète sans la déplacer
+                self.text_label.set_label(_sentence(text))
+                self._live = self._passing = False
+                self._state("")
+                self._log(MICHEL, "", text)
+            else:
+                self.say("", text)
 
     # Commande : rien ne part sans un clic sur « Autoriser », ou un « oui » écrit
 
@@ -444,7 +484,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._app.record(event, output)
             if reply:
                 self._replace(t("L'IA lit le résultat…"))
-                self._think(lambda: self._brain.follow(reply, output), followed)
+                write = self._writing()
+                self._think(lambda: self._brain.follow(reply, output, write), followed)
                 return
             self._running = False
             title, _, text = output.partition("\n")
@@ -483,7 +524,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                 old.set_visible(False)
         if self._last and self._passing:
             self.thread.remove(self._last)
-        self._passing = False
+        self._live = self._passing = False
+        self._aim = None
         self._pending = None
         self._inviting = False
         self._last = child
@@ -498,11 +540,14 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def _scroll_to_last(self) -> None:
         """Montre le début du dernier message, même s'il est long."""
         adjustment = self.scroll.get_vadjustment()
+        if self._aim is not None and abs(adjustment.get_value() - self._aim) > 1:
+            return  # tu as fait défiler toi-même
         if self._last and not self._listing:
             found, bounds = self._last.compute_bounds(self.thread)
             if found:
                 bottom = adjustment.get_upper() - adjustment.get_page_size()
                 adjustment.set_value(min(bottom, bounds.get_y()))
+                self._aim = adjustment.get_value()
 
     # Historique des conversations
 
@@ -638,10 +683,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         """Ajoute une réponse de Michel à la conversation."""
         self._state(state)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=36)
-        text = clean(text)
+        text = _sentence(text)
         self.title_label = self._label("heading", clean(title))
         self.title_label.set_visible(bool(title))
-        self.text_label = self._label("body", text[:1].upper() + text[1:])
+        self.text_label = self._label("body", text)
         self.text_label.set_visible(bool(text))
         self.text_label.set_selectable(True)
         self.buttons = Gtk.Box(spacing=8, margin_top=2)

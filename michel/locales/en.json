@@ -260,5 +260,7 @@
   "Tout supprimer": "Delete all",
   "Aucune conversation gardée.": "No saved conversation.",
   "Confirmer": "Confirm",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "le service a échoué : {reason}": "the service failed: {reason}",
+  "la réponse a été coupée, repose ta question": "the answer was cut off, ask your question again"
 }

@@ -17,6 +17,7 @@ class FakeServer(HTTPServer):
     seen: list
     status: int
     answer: str
+    events: list
 
 
 @pytest.fixture
@@ -31,6 +32,10 @@ def server():
             self.end_headers()
             message = {"message": {"content": http.answer}}
             usage = {"prompt_tokens": 9, "completion_tokens": 2}
+            if http.events and body.get("stream"):
+                for event in http.events:
+                    self.wfile.write(f"data: {event}\n\n".encode())
+                return
             reply = {"choices": [message], "usage": usage}
             self.wfile.write(json.dumps(reply).encode())
 
@@ -44,7 +49,7 @@ def server():
             pass
 
     http = FakeServer(("127.0.0.1", 0), Handler)
-    http.seen, http.status = [], 200
+    http.seen, http.status, http.events = [], 200, []
     http.answer = '{"trust": 100, "explanation": "Rien à signaler."}'
     threading.Thread(target=http.serve_forever, args=(0.01,), daemon=True).start()
     yield http
@@ -292,3 +297,59 @@ def test_long_conversation_is_shortened(brain, server):
     assert messages[1]["content"] != "question 0"
     assert messages[-1]["content"] == "question 5"
     assert sum(len(m["content"]) for m in messages[1:]) < 21_000
+
+
+def piece(text, **more):
+    return json.dumps({"choices": [{"delta": {"content": text}, **more}]})
+
+
+def collect(seen):
+    def on_text(text):
+        seen.append(text)
+        return True
+
+    return on_text
+
+
+def test_answer_arrives_in_pieces(config, server):
+    usage = {"prompt_tokens": 5, "completion_tokens": 3}
+    end = json.dumps({"choices": [], "usage": usage})
+    server.events = [piece("Il "), piece("reste"), piece(" 90 Go."), end, "[DONE]"]
+    seen, counts = [], []
+    brain = Brain(lambda: "", lambda: config, lambda _m, used, _p: counts.append(used))
+    reply = brain.chat("place ?", None, collect(seen))
+    assert reply.text == "Il reste 90 Go."
+    assert seen == ["Il ", "Il reste", "Il reste 90 Go."]
+    assert counts == [usage]
+
+
+def test_proposed_command_is_never_shown_in_pieces(brain, server):
+    server.events = [piece(DF[:9]), piece(DF[9:], finish_reason="stop")]
+    seen = []
+    reply = brain.chat("place ?", None, collect(seen))
+    assert (reply.command, seen) == ("df -h /", [])
+
+
+@pytest.mark.parametrize(
+    "events",
+    [[piece("Il reste")], [piece("Il"), '{"error": "surcharge"}'], ["cassé"], ["[]"]],
+)
+def test_broken_stream_is_an_error(brain, server, events):
+    server.events = events
+    with pytest.raises(LLMError):
+        brain.chat("place ?", None, lambda text: True)
+
+
+def test_reading_stops_when_nobody_waits(brain, server):
+    server.events = [piece("un"), piece(" deux"), "[DONE]"]
+    assert brain.chat("place ?", None, lambda text: False).text == "un"
+
+
+def test_service_without_streaming(brain, server):
+    server.answer = "Salut."
+    assert brain.chat("place ?", None, lambda text: True).text == "Salut."
+    server.status = 400
+    with pytest.raises(LLMError):
+        brain.chat("place ?", None, lambda text: True)
+    bodies = [body for _, _, body in server.seen]
+    assert [body.get("stream", False) for body in bodies] == [True, True, False]

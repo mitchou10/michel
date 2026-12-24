@@ -9,7 +9,9 @@ import secrets
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -56,7 +58,9 @@ MAX_COMMAND = 1000
 
 
 class LLMError(Exception):
-    pass
+    def __init__(self, message: str, status: int = 0):
+        super().__init__(message)
+        self.status = status  # code HTTP, s'il y en a un
 
 
 @dataclass(frozen=True)
@@ -74,6 +78,9 @@ class Reply:
 Recorder = Callable[[str, object, tuple[float, float] | None], None]
 
 
+OnText = Callable[[str], bool]
+
+
 def _ignore(_model: str, _usage: object, _price: tuple[float, float] | None) -> None:
     pass
 
@@ -86,8 +93,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect)
 
 
-def _call(config: Settings, key: str, path: str, body: dict | None = None) -> dict:
-    """Appelle le service : POST avec `body`, GET sinon."""
+@contextmanager
+def _open(config: Settings, key: str, path: str, body: dict | None = None):
+    """Appelle le service (POST avec `body`, GET sinon) et donne sa réponse à lire."""
     try:
         url = urlsplit(config.base_url)
         local = url.hostname in {"localhost", "127.0.0.1", "::1"}
@@ -107,17 +115,82 @@ def _call(config: Settings, key: str, path: str, body: dict | None = None) -> di
             headers=headers,
         )
         with _opener.open(request, timeout=45 if body else 15) as response:
-            data = json.loads(response.read(MAX_RESPONSE))
+            yield response
     except urllib.error.HTTPError as error:
-        raise LLMError(_http_reason(error)) from error
-    except (OSError, ValueError) as error:
+        raise LLMError(_http_reason(error), error.code) from error
+    except (OSError, ValueError, HTTPException) as error:
         reason = getattr(error, "reason", None) or t("réponse inattendue")
         raise LLMError(
             t("service injoignable ou incompatible ({reason})", reason=reason)
         ) from error
+
+
+def _load(raw: bytes) -> dict:
+    data = json.loads(raw)
     if not isinstance(data, dict):
         raise LLMError(t("service incompatible (réponse inattendue)"))
     return data
+
+
+def _call(config: Settings, key: str, path: str, body: dict | None = None) -> dict:
+    with _open(config, key, path, body) as response:
+        return _load(response.read(MAX_RESPONSE))
+
+
+def _whole(data: dict) -> tuple[str, object]:
+    try:
+        text = str(data["choices"][0]["message"]["content"] or "")
+    except (LookupError, TypeError) as error:
+        raise LLMError(t("service incompatible (réponse inattendue)")) from error
+    return text, data.get("usage")
+
+
+def _pieces(response, on_text: OnText) -> tuple[str, object]:
+    """Lit une réponse envoyée morceau par morceau (« server-sent events »)."""
+    line = response.readline(MAX_RESPONSE)
+    if line.lstrip().startswith(b"{"):  # le service a tout envoyé d'un coup
+        return _whole(_load(line + response.read(MAX_RESPONSE)))
+    text, usage, size, finished = "", None, 0, False
+    while line and size < MAX_RESPONSE:
+        size += len(line)
+        value = line.strip().removeprefix(b"data:").strip()
+        if line.startswith(b"data:") and value == b"[DONE]":
+            finished = True
+            break
+        if line.startswith(b"data:") and value:
+            data = _load(value)
+            if data.get("error"):
+                reason = redact(str(data["error"]))[:200]
+                raise LLMError(t("le service a échoué : {reason}", reason=reason))
+            usage = data.get("usage") or usage
+            for choice in (data.get("choices") or [])[:1]:
+                finished = finished or bool(choice.get("finish_reason"))
+                piece = (choice.get("delta") or {}).get("content")
+                if isinstance(piece, str) and piece:
+                    text += piece
+                    # Une commande proposée se montre entière, jamais en morceaux.
+                    shown = not text.lstrip().startswith(("{", "`"))
+                    if shown and text.strip() and not on_text(text):
+                        return text, usage  # plus personne n'attend la suite
+        line = response.readline(MAX_RESPONSE)
+    if not finished:
+        raise LLMError(t("la réponse a été coupée, repose ta question"))
+    return text, usage
+
+
+def _streamed(
+    config: Settings, key: str, body: dict, on_text: OnText
+) -> tuple[str, object]:
+    path = "chat/completions"
+    live = {**body, "stream": True, "stream_options": {"include_usage": True}}
+    try:
+        with _open(config, key, path, live) as response:
+            return _pieces(response, on_text)
+    except LLMError as error:
+        if error.status not in {400, 422}:
+            raise
+    # Ce service refuse l'envoi par morceaux : on attend la réponse entière.
+    return _whole(_call(config, key, path, body))
 
 
 def complete(
@@ -125,22 +198,21 @@ def complete(
     key: str,
     messages: list[dict],
     record: Recorder = _ignore,
+    on_text: OnText | None = None,
 ) -> str:
+    """`on_text` reçoit la réponse au fur et à mesure, et renvoie False pour arrêter."""
     if not config.model:
         raise LLMError(t("aucun modèle choisi dans les réglages"))
-    body = {
-        "model": config.model,
-        "messages": messages,
-    }
-    data = _call(config, key, "chat/completions", body)
+    body = {"model": config.model, "messages": messages}
+    if on_text:
+        text, usage = _streamed(config, key, body, on_text)
+    else:
+        text, usage = _whole(_call(config, key, "chat/completions", body))
     try:
-        record(config.model, data.get("usage"), config.price)
+        record(config.model, usage, config.price)
     except OSError:
         pass  # une statistique manquée ne doit pas faire perdre la réponse
-    try:
-        return str(data["choices"][0]["message"]["content"] or "")
-    except (LookupError, TypeError) as error:
-        raise LLMError(t("service incompatible (réponse inattendue)")) from error
+    return text
 
 
 def list_models(config: Settings, key: str) -> list[Model]:
@@ -247,7 +319,12 @@ class Brain:
                 content += "\n" + head.decode(errors="replace")
         return self._refine(event, content)
 
-    def chat(self, text: str, previous: Reply | None = None) -> Reply:
+    def chat(
+        self,
+        text: str,
+        previous: Reply | None = None,
+        on_text: OnText | None = None,
+    ) -> Reply:
         """`previous` : dernière réponse de la conversation à poursuivre."""
         if looks_like_password(text):
             raise LLMError(t("ça ressemble à un mot de passe, je ne l'envoie pas"))
@@ -259,9 +336,9 @@ class Brain:
             if previous.command:
                 messages[1]["content"] = _REFUSED + question
             messages[1:1] = _recent(previous.messages)
-        return self._converse(config, question, messages)
+        return self._converse(config, question, messages, on_text=on_text)
 
-    def follow(self, reply: Reply, output: str) -> Reply:
+    def follow(self, reply: Reply, output: str, on_text: OnText | None = None) -> Reply:
         """Donne à l'IA le résultat de la commande que l'utilisateur a autorisée."""
         # Plus strict que pour une question : « 7.0.0-48-generic » n'a rien de secret.
         if looks_like_password(output.partition("\n")[2], kinds=4):
@@ -275,12 +352,18 @@ class Brain:
         if steps >= MAX_COMMANDS:
             content += _LAST
         messages = [*reply.messages, {"role": "user", "content": content}]
-        return self._converse(self._load(), reply.question, messages, steps)
+        return self._converse(self._load(), reply.question, messages, steps, on_text)
 
     def _converse(
-        self, config: Settings, question: str, messages: list[dict], steps: int = 0
+        self,
+        config: Settings,
+        question: str,
+        messages: list[dict],
+        steps: int = 0,
+        on_text: OnText | None = None,
     ) -> Reply:
-        answer = complete(config, self._get_key(), messages, self._record)
+        key = self._get_key()
+        answer = complete(config, key, messages, self._record, on_text)
         messages = [*messages, {"role": "assistant", "content": answer}]
         command, reason = _proposal(answer)
         if not command:
