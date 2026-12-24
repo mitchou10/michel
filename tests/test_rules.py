@@ -1,5 +1,6 @@
 import pytest
 
+from michel import origin
 from michel.analysis import analyse_command, analyse_file
 
 
@@ -39,7 +40,12 @@ def test_dangerous(command):
         "curl http://localhost:8000/health",
     ],
 )
-def test_ordinary(command):
+def test_ordinary(command, monkeypatch):
+    # Sans dépendre de ce qui est installé sur la machine de test.
+    monkeypatch.setattr(origin.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(
+        origin, "find", lambda paths: {p: origin.Origin("package", "x") for p in paths}
+    )
     assert analyse_command(command).level == "probablement légitime"
 
 

@@ -6,8 +6,18 @@ import unicodedata
 
 from michel.models import Event
 
-_STYLES = {"probablement légitime": "32", "douteux": "33", "dangereux": "31"}
-_MARKS = {"probablement légitime": "✔", "douteux": "?", "dangereux": "✖"}
+_STYLES = {
+    "probablement légitime": "32",
+    "inconnu": "36",
+    "douteux": "33",
+    "dangereux": "31",
+}
+_MARKS = {
+    "probablement légitime": "✔",
+    "inconnu": "·",
+    "douteux": "?",
+    "dangereux": "✖",
+}
 
 
 def clean(text: str) -> str:

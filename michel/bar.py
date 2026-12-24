@@ -40,6 +40,7 @@ window.michel-bar { border-radius: 22px; }
   transition: background-image 300ms;
 }
 .orb.success { background-image: linear-gradient(135deg, #57e389, #26a269); }
+.orb.neutral { background-image: linear-gradient(135deg, #99c1f1, #1a5fb4); }
 .orb.warning { background-image: linear-gradient(135deg, #f9f06b, #e5a50a); }
 .orb.error { background-image: linear-gradient(135deg, #ff7b63, #c01c28); }
 .orb.thinking { animation: breathe 900ms ease-in-out infinite alternate; }
@@ -54,6 +55,7 @@ window.michel-bar { border-radius: 22px; }
 """
 _STATES = {
     "probablement légitime": ("success", N("Je ne vois rien de suspect.")),
+    "inconnu": ("neutral", N("Rien de suspect, mais je ne sais pas d'où ça vient.")),
     "douteux": ("warning", N("J'ai un doute.")),
     "dangereux": ("error", N("Attention, je te le déconseille.")),
 }

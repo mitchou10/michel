@@ -2,6 +2,9 @@ from dataclasses import dataclass
 
 from michel.i18n import N
 
+SAFE_TRUST = 70
+UNKNOWN_TRUST = 60  # score maximal sans preuve d'origine
+
 
 @dataclass(frozen=True)
 class Spent:
@@ -29,11 +32,16 @@ class Event:
     rules_trust: int | None = None  # score des règles seules, si le LLM l'a changé
     pid: int = 0  # processus que l'utilisateur peut arrêter, sinon 0
     started: str = ""  # démarrage du processus, pour ne pas en viser un autre
+    origin: str = ""  # d'où vient le programme, en toutes lettres
+    unknown: bool = False  # pas douteux, mais aucune preuve d'origine
+    cap: int = 100  # score maximal que permet cette origine
     quarantined: str = ""  # emplacement en quarantaine, s'il y est
 
     @property
     def level(self) -> str:
-        if self.trust >= 70:
+        if self.unknown and self.trust >= UNKNOWN_TRUST:
+            return N("inconnu")
+        if self.trust >= SAFE_TRUST:
             return N("probablement légitime")
         if self.trust >= 35:
             return N("douteux")
