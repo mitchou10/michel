@@ -88,3 +88,9 @@ def test_empty_or_damaged_files(tmp_path):
     data = json.loads((tmp_path / f"{chat.id}.json").read_text())
     (tmp_path / "x.json").write_text(json.dumps({**data, "memory": [3]}))
     assert [c.title for c in chats.all()] == ["bonne"]
+
+
+def test_total_of_a_conversation():
+    total = talk("question").total
+    assert (total.requests, total.sent, total.received) == (2, 10, 4)
+    assert (total.priced, total.cost, total.unknown) == (1, 0.01, 0)

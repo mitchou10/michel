@@ -13,6 +13,29 @@
 | une question libre | la pose à l'[IA](../questions/README.md), qui peut te proposer une commande |
 | `aide` | rappelle ce qu'il sait faire |
 
+## Les commandes « / »
+
+Tape `/` pour voir la liste, puis clique ou complète avec Tab :
+
+![Les commandes de la barre](../images/19-commandes.png)
+
+| Commande | Effet |
+|---|---|
+| `/usage` | tokens et coût de la conversation, du jour, du mois et en tout |
+| `/modele` | montre les modèles du service : clique sur celui que tu veux |
+| `/modele mini` | prend le modèle qui contient « mini », ou montre ceux qui correspondent |
+| `/nouveau` | commence une nouvelle conversation |
+| `/historique` | montre tes conversations |
+| `/verifier`, `/processus`, `/reglages` | ouvrent ces pages |
+| `/aide` | rappelle ce que Michel sait faire |
+
+Un début de nom suffit, comme `/mod`, et les accents sont facultatifs. Ces commandes ne sont
+ni envoyées à l'IA, ni gardées dans la conversation. Un chemin comme `/etc/hosts` reste un
+fichier à vérifier. Changer de modèle garde la conversation en cours, et reprend le prix du
+service s'il le donne.
+
+## Les boutons
+
 À droite du champ, la croix ferme la barre et le menu mène au reste :
 
 ![La barre](../images/01-barre.png)

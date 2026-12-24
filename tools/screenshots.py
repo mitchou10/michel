@@ -187,7 +187,7 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel.open_settings()
     yield 1000
     capture(window, "07-reglages.png")
-    fake_history(michel._usage)
+    fake_history(michel.usage)
     michel.preferences.close()
     yield 600
     michel.open_settings("usage")
@@ -222,6 +222,10 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     capture(michel._bar.more.get_popover(), "18-details.png")
     michel._bar.more.popdown()
     yield 300
+    michel._bar.entry.set_text("/")
+    yield 500
+    capture(michel._bar, "19-commandes.png")
+    michel._bar.entry.set_text("")
     michel._bar.show_history()
     yield 600
     capture(michel._bar, "16-conversations.png")
