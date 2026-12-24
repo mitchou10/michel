@@ -23,6 +23,19 @@ conclut. Ça marche pour une commande, un fichier, un texte copié ou un process
 
 Ensuite, tu peux poser d'autres questions sur ce qu'elle a trouvé.
 
+## La note
+
+La conclusion donne deux nombres, de 0 (malveillant) à 100 (sûr) :
+
+- **Confiance** : le score que Michel garde, dans le titre.
+- **Note de l'IA** : ce que l'IA a répondu. Si elle est plus haute que ses
+  [limites](#les-limites), Michel garde un score plus bas et le dit.
+
+Si l'IA conclut sans note, Michel la lui redemande une fois, ce qui fait un appel de plus. Si elle
+n'en donne toujours pas, le score reste celui des règles et c'est écrit.
+
+« Demander à l'IA… » affiche la note de la même façon.
+
 ## Ce que l'IA reçoit d'un fichier
 
 - **Un texte** : tout s'il est court, sinon son début et sa fin.

@@ -7,7 +7,7 @@ import pytest
 
 from michel import origin, settings
 from michel.actions import Gate, actions_for
-from michel.llm import Brain, LLMError
+from michel.llm import Brain, LLMError, note
 from michel.redact import MASK, looks_like_password, redact
 from michel.settings import Settings
 
@@ -454,6 +454,7 @@ def test_deep_analysis(brain, server, tmp_path):
     done = brain.conclude(event, final)
     assert (done.trust, done.level) == (60, "inconnu")  # l'origine limite toujours
     assert done.opinion == final.text and done.spent
+    assert "100/100. Michel garde 60/100" in note(done)  # sa note n'est pas cachée
 
 
 def test_deep_analysis_goes_on_without_a_refused_file(brain, server):
@@ -466,7 +467,37 @@ def test_deep_analysis_goes_on_without_a_refused_file(brain, server):
     with pytest.raises(LLMError, match="demande trop"):
         brain.skip(reply)
     server.answer = "Je ne sais pas."
-    assert brain.conclude(event, brain.skip(reply)) == event
+    done = brain.conclude(event, brain.skip(reply))
+    assert (done.trust, done.ai_trust, done.opinion) == (90, None, "Je ne sais pas.")
+    assert "pas donné de note" in note(done)
+
+
+def test_deep_analysis_asks_again_for_a_missing_score(brain, server, monkeypatch):
+    event = brain.command("ls")
+    answers = iter(["C'est sûr.", '{"trust": "85/100", "explanation": "Sûr."}'])
+    each = property(lambda _: next(answers))
+    monkeypatch.setattr(FakeServer, "answer", each, raising=False)
+    reply = brain.investigate(event, brain.inquiry(event))
+    assert (reply.trust, reply.text, reply.spent.sent) == (85, "Sûr.", 18)
+    assert "manque ta note" in server.seen[-1][2]["messages"][-1]["content"]
+    done = brain.conclude(event, reply)
+    assert (done.trust, note(done)) == (85, "Note de l'IA : 85/100.")
+
+
+def test_score_after_a_few_sentences(brain, server):
+    event = brain.command("ls")
+    server.answer = (
+        'Voici {ma} note :\n```json\n{"trust": 40, "explanation": "Bof."}\n```'
+    )
+    reply = brain.investigate(event, brain.inquiry(event))
+    assert (reply.trust, reply.text, len(server.seen)) == (40, "Bof.", 1)
+
+
+def test_an_abandoned_analysis_is_not_asked_again(brain, server):
+    event = brain.command("ls")
+    server.events = ['{"choices": [{"delta": {"content": "Bon"}}]}']
+    brain.investigate(event, brain.inquiry(event), lambda _text: False)
+    assert len(server.seen) == 1
 
 
 def test_second_opinion_starts_from_the_rules(brain, server):

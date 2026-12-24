@@ -30,6 +30,7 @@ class Event:
     opinion: str = ""  # avis du LLM
     spent: Spent | None = None  # ce que cet avis a consommé
     rules_trust: int | None = None  # score des règles seules, si le LLM l'a changé
+    ai_trust: int | None = None  # note donnée par l'IA, avant les limites de Michel
     pid: int = 0  # processus que l'utilisateur peut arrêter, sinon 0
     started: str = ""  # démarrage du processus, pour ne pas en viser un autre
     origin: str = ""  # d'où vient le programme, en toutes lettres
