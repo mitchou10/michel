@@ -67,6 +67,6 @@ Montre le choix du modèle, avec des modèles et des prix fictifs. Voir [le tuto
 
 ## 11-consommation
 
-Montre les tokens utilisés, avec des nombres fictifs. Voir [le tutoriel](../consommation/README.md).
+Montre les tokens et le coût par jour, avec des nombres fictifs. Voir [le tutoriel](../consommation/README.md).
 
 ![La page Consommation](11-consommation.png)
