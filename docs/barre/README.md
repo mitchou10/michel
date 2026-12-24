@@ -7,15 +7,18 @@
 | `presse-papier` | analyse ce que tu viens de copier |
 | `processus` | montre ce qui tourne |
 | `consommation` | montre les tokens utilisés |
-| `historique` | ouvre la fenêtre |
+| `historique` | montre tes [conversations](../conversations/README.md) |
+| `fenêtre` | ouvre la fenêtre |
 | `réglages` ou `options` | ouvre les réglages |
 | une question libre | la pose à l'[IA](../questions/README.md), qui peut te proposer une commande |
 | `aide` | rappelle ce qu'il sait faire |
 
-À droite du champ, quatre boutons :
+À droite du champ :
 
 | Bouton | Ouvre |
 |---|---|
+| gomme | une nouvelle conversation, si une est en cours |
+| horloge | tes conversations |
 | bouclier | « Vérifier » : tes analyses, et de quoi en lancer une |
 | liste | « Processus » : ce qui tourne |
 | engrenage | les réglages |
@@ -26,7 +29,7 @@
 Une fois la barre fermée, Michel reste en arrière-plan ; pour l'arrêter complètement, voir
 [Installer et lancer](../installation/README.md#arrêter-michel).
 
-Dans la fenêtre, la flèche en haut à gauche ramène à la barre, avec sa dernière réponse. Les
+Dans la fenêtre, la flèche en haut à gauche ramène à la barre, avec la conversation en cours. Les
 réglages ouverts depuis la barre y ramènent aussi quand tu les fermes.
 
 Voici sa réponse à une commande piégée classique :

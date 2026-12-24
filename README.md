@@ -25,8 +25,9 @@ Michel reste en arrière-plan (environ 35 Mo, aucune activité au repos).
 
 `make bar-install` ajoute le raccourci Super+J et le lancement avec la session ;
 `make bar-remove` les retire. La barre comprend des phrases simples par des règles
-locales ; si l'IA est activée, elle répond aussi aux autres questions. Elle n'exécute rien : chaque action passe par la demande
-d'accord de la fenêtre.
+locales ; si l'IA est activée, elle répond aussi aux autres questions et la discussion
+continue dans la barre. Aucune action ne part sans ton accord. Tes
+[conversations](docs/conversations/README.md) sont gardées sur ta machine.
 
 ## Réglages et IA
 

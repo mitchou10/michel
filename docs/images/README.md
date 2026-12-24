@@ -85,18 +85,18 @@ Montre la barre quand aucune IA n'est réglée. Voir [le tutoriel](../ia/README.
 
 ## 14-question
 
-Montre une commande proposée par l'IA dans la barre. Voir [le tutoriel](../questions/README.md).
+Montre une commande proposée par l'IA, et la demande d'accord. Voir [le tutoriel](../questions/README.md).
 
-![La barre propose une commande](14-question.png)
+![La barre demande l'accord pour une commande](14-question.png)
 
-## 15-accord-commande
+## 15-conversation
 
-Montre la demande d'accord pour cette commande. Voir [le tutoriel](../questions/README.md).
+Montre la réponse de l'IA et la suite, sur un résultat fictif. Voir [le tutoriel](../questions/README.md).
 
-![La demande d'accord](15-accord-commande.png)
+![Une conversation dans la barre](15-conversation.png)
 
-## 16-reponse
+## 16-conversations
 
-Montre la réponse de l'IA, sur un résultat fictif. Voir [le tutoriel](../questions/README.md).
+Montre la liste des conversations. Voir [le tutoriel](../conversations/README.md).
 
-![La réponse de l'IA](16-reponse.png)
+![La liste des conversations](16-conversations.png)

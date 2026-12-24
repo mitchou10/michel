@@ -13,6 +13,9 @@ Une fois l'action autorisée, le résultat s'affiche en bas de la page :
 Une commande qui demande une saisie, comme le mot de passe de `sudo`, échoue : lance-la
 toi-même dans un terminal.
 
+Dans la barre, une commande s'autorise sur place, avec les mêmes règles. Les autres actions
+ouvrent la fenêtre.
+
 ## Les règles
 
 - Un accord vaut pour une action et une cible précises, une seule fois.
