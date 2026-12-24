@@ -1,6 +1,7 @@
 """Fenêtre des réglages."""
 
 import threading
+from pathlib import Path
 
 import gi
 
@@ -12,18 +13,23 @@ from michel import settings  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.render import clean  # noqa: E402
+from michel.usage import Usage  # noqa: E402
+from michel.usage_page import UsagePage  # noqa: E402
 
 
 class Preferences(Adw.PreferencesDialog):
     """Les réglages sont enregistrés à la fermeture et avant un test."""
 
-    def __init__(self, brain: Brain, keyring):
+    def __init__(self, brain: Brain, keyring, usage: Usage, data_dir: Path):
         super().__init__(title="Réglages")
         self._brain = brain
         self._keyring = keyring
         current = settings.load()
-        page = Adw.PreferencesPage()
+        page = Adw.PreferencesPage(
+            title="Réglages", name="settings", icon_name="emblem-system-symbolic"
+        )
         self.add(page)
+        self.add(UsagePage(usage, data_dir))
 
         service = Adw.PreferencesGroup(
             title="Intelligence artificielle",

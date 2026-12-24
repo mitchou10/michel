@@ -32,6 +32,7 @@ from michel.preferences import Preferences  # noqa: E402
 from michel.process_view import ProcessView, details  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
+from michel.usage import Usage  # noqa: E402
 
 APP_ID = "io.github.mitchou10.Michel"
 _STYLE = {
@@ -226,6 +227,13 @@ class Window(Adw.ApplicationWindow):
         )
 
         header = Adw.HeaderBar()
+        header.pack_start(
+            Gtk.Button(
+                icon_name="go-previous-symbolic",
+                tooltip_text="Revenir à la barre",
+                action_name="app.back",
+            )
+        )
         for icon, tip, callback in (
             ("document-open-symbolic", "Vérifier un fichier", self._on_open),
             ("edit-paste-symbolic", "Vérifier le presse-papier", self._on_clipboard),
@@ -468,9 +476,10 @@ class Michel(Adw.Application):
             application_id=application_id,
             flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
-        self._data_dir = data_dir
+        self._data_dir = data_dir or _data_dir()
         self._keyring = keyring
-        self._brain = Brain(keyring.get)
+        self._usage = Usage(self._data_dir / "usage.json")
+        self._brain = Brain(keyring.get, record=self._usage.record)
         self._window: Window | None = None
         self._bar: Bar | None = None
         self._resident = False
@@ -486,6 +495,7 @@ class Michel(Adw.Application):
         )
         for name, callback in (
             ("bar", self.toggle_bar),
+            ("back", self.back_to_bar),
             ("settings", self.open_settings),
             ("quit", self.quit),
         ):
@@ -510,6 +520,15 @@ class Michel(Adw.Application):
             self.hold()
 
     def toggle_bar(self) -> None:
+        self._get_bar().toggle()
+
+    def back_to_bar(self) -> None:
+        bar = self._get_bar()
+        if self._window:
+            self._window.set_visible(False)
+        bar.back()
+
+    def _get_bar(self) -> Bar:
         self.stay()
         if self._bar is None:
             self._bar = Bar(
@@ -519,7 +538,7 @@ class Michel(Adw.Application):
                 self.open_processes,
                 self._brain,
             )
-        self._bar.toggle()
+        return self._bar
 
     def open_window(self, event: Event | None = None, action=None) -> None:
         if self._window is None:
@@ -535,9 +554,17 @@ class Michel(Adw.Application):
         self.open_window()
         self._window.show_processes()
 
-    def open_settings(self) -> None:
+    def open_settings(self, page: str = "", from_bar: bool = False) -> None:
+        """Ouverts depuis la barre, les réglages y ramènent quand on les ferme."""
+        alone = not (self._window and self._window.get_visible())
         self.open_window()
-        self.preferences = Preferences(self._brain, self._keyring)
+        self.preferences = Preferences(
+            self._brain, self._keyring, self._usage, self._data_dir
+        )
+        if page:
+            self.preferences.set_visible_page_name(page)
+        if from_bar and alone:
+            self.preferences.connect("closed", lambda *_: self.back_to_bar())
         self.preferences.present(self._window)
 
     def _on_window_closed(self, window) -> bool:

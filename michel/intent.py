@@ -30,6 +30,11 @@ _SETTINGS = re.compile(
     r"^(?:ouvre\s+)?(?:les\s+)?(?:r[ée]glages?|param[èe]tres?|options?|config(?:uration)?)$",
     re.I,
 )
+_USAGE = re.compile(
+    r"^(?:(?:montre|ouvre)\s+)?(?:mes\s+|ma\s+|les\s+|la\s+)?"
+    r"(?:stats?|statistiques?|conso(?:mmation)?|tokens?)\s*\??$",
+    re.I,
+)
 _PROCESSES = re.compile(
     r"^(?:(?:montre|ouvre|analyse|v[ée]rifie|liste)\s+)?(?:les\s+|mes\s+)?"
     r"(?:process(?:us)?|ce qui tourne)(?:\s+(?:qui tournent|en cours))?\s*\??$",
@@ -75,6 +80,7 @@ def understand(text: str) -> tuple[str, str | Path]:
         ("window", _WINDOW),
         ("settings", _SETTINGS),
         ("processes", _PROCESSES),
+        ("usage", _USAGE),
     ):
         if pattern.match(text):
             return name, ""

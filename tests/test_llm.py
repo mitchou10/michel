@@ -30,7 +30,9 @@ def server():
                 self.send_header("Location", "/ailleurs")
             self.end_headers()
             message = {"message": {"content": http.answer}}
-            self.wfile.write(json.dumps({"choices": [message]}).encode())
+            usage = {"prompt_tokens": 9, "completion_tokens": 2}
+            reply = {"choices": [message], "usage": usage}
+            self.wfile.write(json.dumps(reply).encode())
 
         def do_GET(self):
             http.seen.append((self.path, self.headers["Authorization"], None))
@@ -176,3 +178,16 @@ def test_redact(text):
 def test_password_detection():
     assert looks_like_password("Azerty123!")
     assert not looks_like_password("https://Exemple.fr/1")
+
+
+def test_tokens_are_recorded_and_never_block_the_answer(config, server):
+    seen = []
+
+    def record(model, usage):
+        seen.append((model, usage))
+        raise OSError("disque plein")
+
+    server.answer = "Salut."
+    brain = Brain(lambda: "cle", lambda: config, record)
+    assert brain.chat("comment vas-tu ?") == "Salut."
+    assert seen == [("modele", {"prompt_tokens": 9, "completion_tokens": 2})]

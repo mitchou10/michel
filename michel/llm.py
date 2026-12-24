@@ -77,7 +77,13 @@ def _call(config: Settings, key: str, path: str, body: dict | None = None) -> di
     return data
 
 
-def complete(config: Settings, key: str, system: str, user: str) -> str:
+def complete(
+    config: Settings,
+    key: str,
+    system: str,
+    user: str,
+    record: Callable[[str, object], None] = lambda model, usage: None,
+) -> str:
     if not config.model:
         raise LLMError("aucun modèle choisi dans les réglages")
     body = {
@@ -88,6 +94,10 @@ def complete(config: Settings, key: str, system: str, user: str) -> str:
         ],
     }
     data = _call(config, key, "chat/completions", body)
+    try:
+        record(config.model, data.get("usage"))
+    except OSError:
+        pass  # une statistique manquée ne doit pas faire perdre la réponse
     try:
         return str(data["choices"][0]["message"]["content"] or "")
     except (LookupError, TypeError) as error:
@@ -119,7 +129,9 @@ class Brain:
         self,
         get_key: Callable[[], str],
         load: Callable[[], Settings] = settings.load,
+        record: Callable[[str, object], None] = lambda model, usage: None,
     ):
+        self._record = record
         self._get_key = get_key
         self._load = load
 
@@ -149,13 +161,16 @@ class Brain:
             raise LLMError("ça ressemble à un mot de passe, je ne l'envoie pas")
         config = self._load()
         prompt = config.chat_prompt + _CHAT_GUARD
-        return complete(config, self._get_key(), prompt, redact(text)[:MAX_PROMPT])
+        return self._ask(config, prompt, redact(text)[:MAX_PROMPT])
 
     def models(self) -> list[Model]:
         return list_models(self._load(), self._get_key())
 
     def test(self) -> str:
-        return complete(self._load(), self._get_key(), "Réponds : ok", "ok ?")
+        return self._ask(self._load(), "Réponds : ok", "ok ?")
+
+    def _ask(self, config: Settings, system: str, user: str) -> str:
+        return complete(config, self._get_key(), system, user, self._record)
 
     def _refine(self, event: Event, content: str) -> Event:
         config = self._load()
@@ -181,7 +196,7 @@ class Brain:
             f"{marker}\n{redact(content)[:MAX_PROMPT]}\n{marker}"
         )
         system = config.analysis_prompt + _GUARD.format(marker=marker)
-        answer = complete(config, self._get_key(), system, user)
+        answer = self._ask(config, system, user)
         try:
             data = json.loads(answer[answer.index("{") : answer.rindex("}") + 1])
             return min(100, max(0, int(data["trust"]))), str(data["explanation"])[:800]
