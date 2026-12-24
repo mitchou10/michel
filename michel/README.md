@@ -9,6 +9,8 @@
 | [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
 | [slash.py](slash.py) | commandes « / » de la barre |
 | [rules.py](rules.py) | règles qui repèrent les signes suspects |
+| [origin.py](origin.py) | d'où vient un programme : paquet, snap, inconnu… |
+| [activity.py](activity.py) | réseau, démarrage automatique et parent d'un processus |
 | [processes.py](processes.py) | lit et note les processus en cours |
 | [analysis.py](analysis.py) | transforme ces signes en score |
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
@@ -27,8 +29,10 @@
 ## Le trajet d'une demande
 
 1. `intent.py` reconnaît une commande, un fichier ou le presse-papier.
-2. `rules.py` relève les signes suspects et `analysis.py` calcule le score.
-3. Si c'est douteux et que l'IA est activée, `llm.py` demande son avis.
+2. `rules.py` relève les signes suspects, `origin.py` cherche d'où vient le programme, et
+   `analysis.py` calcule le score.
+3. Si c'est douteux et que l'IA est activée, `llm.py` demande son avis. Sinon,
+   l'utilisateur peut le demander lui-même, après avoir vu ce qui part.
 4. La barre ou la fenêtre affiche le verdict.
 5. Pour agir, la fenêtre demande l'accord, puis `Gate.execute` lance l'action. Pour une
    commande, la barre peut aussi le demander, par `Michel.grant`.
