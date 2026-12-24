@@ -30,7 +30,7 @@ from michel.actions import (  # noqa: E402
     Gate,
     actions_for,
 )
-from michel.bar import AI_NEEDS, AI_SENDS, Bar  # noqa: E402
+from michel.bar import AI_NEEDS, AI_SENDS, Bar, badge_row, badges  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
@@ -157,8 +157,11 @@ def _detail(
         page.append(_group(t("Informations"), facts))
 
     if event.opinion:
-        opinion = "\n\n".join(filter(None, (note(event), event.opinion)))
-        page.append(_group(t("Avis de l'IA"), _label(opinion)))
+        opinion = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        opinion.append(badge_row(badges(event)[1:]))
+        for text in filter(None, (note(event), event.opinion)):
+            opinion.append(_label(text))
+        page.append(_group(t("Avis de l'IA"), opinion))
 
     if event.advice:
         page.append(_group(t("Conseil"), _label(t(event.advice))))
@@ -552,6 +555,10 @@ class Window(Adw.ApplicationWindow):
         known = facts(process) if process else None
         self.get_application().investigate(event, known, done)
 
+    def _discuss(self, event: Event, process: Process | None) -> None:
+        known = facts(process) if process else None
+        self.get_application().discuss(event, known)
+
     def _clear_clipboard(self, _text: str) -> None:
         self.get_clipboard().set("")
 
@@ -621,6 +628,8 @@ class Window(Adw.ApplicationWindow):
         if self._brain.ready:
             deep = partial(self._investigate, event, process)
             extra.append((t("Analyse approfondie…"), deep))
+            talk = partial(self._discuss, event, process)
+            extra.append((t("En discuter…"), talk))
         self.content.set_content(
             _detail(event, result, self.request, info, question, answer, extra)
         )
@@ -776,6 +785,10 @@ class Michel(Adw.Application):
     def investigate(self, event: Event, known, done) -> None:
         self.back_to_bar()
         self._bar.investigate(event, known, done)
+
+    def discuss(self, event: Event, known) -> None:
+        self.back_to_bar()
+        self._bar.discuss(event, known)
 
     def update(self, event: Event) -> None:
         if self._window:

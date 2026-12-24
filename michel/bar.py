@@ -50,6 +50,10 @@ window.michel-bar { border-radius: 22px; }
   border-top: 1px solid alpha(currentColor, 0.12); padding-top: 14px;
 }
 .michel-bar .more > button { min-height: 18px; min-width: 22px; padding: 0 2px; }
+.badge {
+  padding: 2px 10px; border-radius: 99px; font-size: 0.85em; font-weight: bold;
+  background-color: alpha(currentColor, 0.15);
+}
 .michel-bar .command { padding: 8px 12px; }
 @keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
 """
@@ -85,6 +89,15 @@ AI_DIGS = N(
     "prompt d'analyse :"
 )
 
+AI_TALKS = N(
+    "Écris ta question : elle partira vers {service} avec le texte ci-dessous. Les "
+    "secrets reconnus sont masqués, mais ce filtre peut en manquer."
+)
+AI_JOINS = N(
+    "Pour que l'IA sache de quoi tu parles, ce texte partira vers {service} avec ta "
+    "question. Les secrets reconnus sont masqués, mais ce filtre peut en manquer."
+)
+
 FORGET = 30 * 60  # secondes : ensuite, une nouvelle conversation commence
 
 
@@ -99,6 +112,32 @@ def _moment(when: float) -> str:
     if moment.date() == today:
         return f"{moment:%H:%M}"
     return f"{day(moment, year=moment.year != today.year)} {moment:%H:%M}"
+
+
+def badges(event: Event) -> list[tuple[str, str, str]]:
+    """Score gardé par Michel, puis note de l'IA : (style, texte, bulle d'aide)."""
+    confidence = t("Confiance {n}/100", n=event.trust)
+    found = [(_STATES[event.level][0], confidence, "")]
+    if event.ai_trust is not None:
+        level = replace(event, trust=event.ai_trust, unknown=False).level
+        label = t("IA {n}/100", n=event.ai_trust)
+        found.append((_STATES[level][0], label, note(event)))
+    elif event.spent:
+        found.append(("", t("IA : pas de note"), note(event)))
+    return found
+
+
+def badge_row(shown) -> Adw.WrapBox:
+    row = Adw.WrapBox(child_spacing=6, line_spacing=6)
+    for style, text, tip in shown:
+        label = Gtk.Label(label=clean(text), css_classes=["badge"])
+        if style:
+            label.add_css_class(style)
+        if tip:
+            label.set_tooltip_text(clean(tip))
+        row.append(label)
+    row.set_visible(bool(shown))
+    return row
 
 
 def _sentence(text: str) -> str:
@@ -127,6 +166,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._details: list[Gtk.Widget] = []
         self._decision: list[Gtk.Widget] = []
         self._passing = False  # le dernier message annonce seulement une attente
+        self._subject: Event | None = None  # verdict affiché en dernier
+        self._context: Inquiry | None = None  # ce qui partira avec la question
         self._writer: object = None  # réponse en train d'arriver
         self._live = False  # le dernier message est cette réponse, encore incomplète
         self._aim: float | None = None  # position choisie par Michel dans le fil
@@ -293,6 +334,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._show_thread()
         self._reply = self._pending = self._last = self.chat = self._case = None
         self._exchange = None
+        self._subject = self._context = None
         self._inviting = self._passing = self._live = False
         while child := self.thread.get_first_child():
             self.thread.remove(child)
@@ -349,12 +391,17 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._slash(*command or ("unknown", text))
             return
         self._request += 1
+        if self._context:  # l'utilisateur a choisi d'en discuter
+            self.entry.set_text("")
+            self._discussed(text, self._context)
+            return
         intent, content = understand(text)
         opens = intent in {"window", "chats", "settings", "usage", "processes"}
         if intent == "unknown" and not self._brain.configured:
             self._invite(t("Il me faut une IA pour répondre à ça."))
             return  # la question reste dans le champ, prête à être posée
         self.entry.set_text("")
+        subject = self._subject
         if not opens:
             self._mine(text)
         if intent == "window":
@@ -377,12 +424,73 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._think(lambda: self._brain.file(content))
         elif intent == "command":
             self._think(lambda: self._brain.command(content))
+        elif self._brain.enabled and subject:
+            self._join(subject, text)
         elif self._brain.enabled:
-            previous = self._reply
-            write = self._writing()
-            self._think(lambda: self._brain.chat(text, previous, write), self._chatted)
+            self._question(text)
         else:
             self.say(t("Je n'ai pas compris."), t(_HELP))
+
+    def _question(self, text: str, about: Inquiry | None = None) -> None:
+        previous = self._reply
+        write = self._writing()
+        self._think(
+            lambda: self._brain.chat(text, previous, write, about), self._chatted
+        )
+
+    # Discuter d'une analyse : elle ne part avec la question qu'une fois montrée
+
+    def discuss(self, event: Event, facts=None) -> None:
+        """Depuis la fenêtre."""
+        if self._running:
+            return
+        self._request += 1
+        self._mine(t("Discuter de : {subject}", subject=event.subject))
+        self._open_talk(event, facts)
+
+    def _open_talk(self, event: Event, facts=None) -> None:
+        """Montre ce qui partira, et attend la question."""
+        shown = self._show_text(t("Que veux-tu savoir ?"), AI_TALKS, event, facts)
+        if not shown:
+            return
+        self._context, box = shown
+        self._add_buttons([(t("Annuler"), self._keep_private)])
+        self._details = [box, self.buttons]
+        self._decision = [self.title_label, self.text_label]
+        self.entry.grab_focus()
+
+    def _discussed(self, text: str, about: Inquiry) -> None:
+        word = text.casefold().strip(" .!")
+        if word in meta("_no"):
+            self._keep_private()
+        elif word not in meta("_yes"):  # « oui » : on attend encore la question
+            self._mine(text)
+            self._question(text, about)
+
+    def _join(self, event: Event, text: str) -> None:
+        """Question posée juste après un verdict : propose de l'envoyer avec."""
+        title = t("Envoyer cette analyse avec ta question ?")
+        shown = self._show_text(title, AI_JOINS, event)
+        if not shown:
+            return
+        about, box = shown
+
+        def send(inquiry: Inquiry | None) -> None:
+            self._wait(t("L'IA réfléchit…"))
+            self._question(text, inquiry)
+
+        buttons = [
+            (t("Envoyer"), lambda: send(about)),
+            (t("Annuler"), self._keep_private),
+            (t("Ma question seule"), lambda: send(None)),
+        ]
+        self._wait_consent(buttons, hidden=[box])
+
+    def _go_on(self) -> None:
+        """Après une enquête, l'IA a déjà tout en mémoire."""
+        text = t("L'IA se souvient de son enquête.")
+        self.say(t("Que veux-tu savoir ?"), text, keep=False)
+        self.entry.grab_focus()
 
     # Commandes « / »
 
@@ -666,13 +774,13 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         state = _STATES[event.level][0]
         title = t("Veux-tu exécuter une commande ?")
         spent = reply.spent if reply else None
-        self.say(title, text, state, keep=False, spent=spent)
-        self._log(MICHEL, title, f"{text}\n{event.subject}".strip(), spent)
+        rated = badges(event)
+        self.say(title, text, state, keep=False, spent=spent, badges=rated)
+        self._log(MICHEL, title, f"{text}\n{event.subject}".strip(), spent, rated)
         command = self._label("monospace", clean(event.subject))
         command.add_css_class("card")
         command.add_css_class("command")
-        notes = [t("Confiance {n}/100", n=event.trust), t(event.reasons[0])]
-        extra = [command, self._label("dim-label", " · ".join(notes))]
+        extra = [command, self._label("dim-label", _sentence(t(event.reasons[0])))]
         if reply:
             note = t(
                 "Le résultat sera envoyé à l'IA. Les secrets reconnus sont masqués, "
@@ -749,11 +857,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
         self._think(lambda: self._app.execute(action), executed)
 
-    def answer(self, event: Event) -> None:
+    def answer(self, event: Event, explored: bool = False) -> None:
+        """`explored` : l'IA vient d'enquêter dans cette conversation."""
         state, sentence = _STATES[event.level]
         reasons = event.opinion or " · ".join(t(r) for r in event.reasons[:2])
-        if scored := note(event):
-            reasons = f"{scored}\n{reasons}"
         buttons = [(t("Détails"), lambda: self._leave(event))]
         for action in actions_for(event):
             here = action.name == "run"
@@ -764,8 +871,18 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         if self._brain.ready and event.kind != "processus":
             deep = (t("Analyse approfondie…"), lambda: self.investigate(event))
             buttons.append(deep)
-        trust = t("Confiance {n}/100", n=event.trust)
-        self.say(f"{t(sentence)} {trust}", reasons, state, buttons, spent=event.spent)
+        if self._brain.ready:
+            talk = self._go_on if explored else lambda: self._open_talk(event)
+            buttons.append((t("En discuter…"), talk))
+        self.say(
+            t(sentence),
+            reasons,
+            state,
+            buttons,
+            spent=event.spent,
+            badges=badges(event),
+        )
+        self._subject = None if explored else event
 
     def _consult(self, event: Event) -> None:
         """Avis de l'IA en un seul envoi."""
@@ -782,20 +899,29 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _show_inquiry(self, title: str, note: str, event: Event, facts, send) -> None:
         """Montre ce qui partirait vers l'IA, et attend l'accord."""
+        found = self._show_text(title, note, event, facts, self._brain.inquiry)
+        if found:
+            inquiry, shown = found
+            stop = (t("Annuler"), self._keep_private)
+            self._wait_consent(
+                [(t("Envoyer"), lambda: send(inquiry)), stop], hidden=[shown]
+            )
+
+    def _show_text(
+        self, title: str, message: str, event: Event, facts=None, build=None
+    ) -> tuple[Inquiry, Gtk.Widget] | None:
+        """Affiche exactement ce qui partirait vers l'IA."""
         if self._running:
-            return
+            return None
         try:
-            inquiry = self._brain.inquiry(event, facts)
+            inquiry = (build or self._brain.discussion)(event, facts)
         except LLMError as error:
             self._failed(str(error))
-            return
-        self.say(title, t(note, service=self._brain.service), keep=False)
+            return None
+        self.say(title, t(message, service=self._brain.service), keep=False)
         shown = self._excerpt(inquiry.text)
         self._last.insert_child_after(shown, self.buttons.get_prev_sibling())
-        stop = (t("Annuler"), self._keep_private)
-        self._wait_consent(
-            [(t("Envoyer"), lambda: send(inquiry)), stop], hidden=[shown]
-        )
+        return inquiry, shown
 
     def _excerpt(self, text: str) -> Gtk.Widget:
         content = self._label("monospace", clean(text))
@@ -851,7 +977,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         event, done = self._case
         event = self._brain.conclude(event, reply)
         done(event)
-        self.answer(event)
+        self.answer(event, explored=True)
 
     def _refusals(self, reply: Reply | None, refuse) -> list:
         if reply and reply.deep:
@@ -897,7 +1023,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         """Ajoute un message à l'échange en cours, ou à un nouveau, placé en haut."""
         self._show_thread()
         # Un ancien bouton ne doit plus pouvoir agir sur une demande dépassée.
-        if self._last and self._pending:
+        if self._last and (self._pending or self._context):
             for old in self._decision:
                 old.set_sensitive(False)
             for old in self._details:
@@ -906,7 +1032,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._remove_last()
         self._live = self._passing = False
         self._aim = None
-        self._pending = None
+        self._pending = self._subject = self._context = None
         self._inviting = False
         self._last = child
         if new or not self._exchange:
@@ -934,9 +1060,16 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     # Historique des conversations
 
-    def _log(self, who: str, title: str, text: str, spent: Spent | None = None) -> None:
+    def _log(
+        self,
+        who: str,
+        title: str,
+        text: str,
+        spent: Spent | None = None,
+        badges=(),
+    ) -> None:
         self.chat = self.chat or Chat()
-        self.chat.add(who, title, text, spent)
+        self.chat.add(who, title, text, spent, badges)
         self._save()
 
     def _keep(self, reply: Reply) -> None:
@@ -966,6 +1099,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                     keep=False,
                     when=line.when,
                     spent=line.spent,
+                    badges=line.badges,
                 )
         self.chat, self._reply = chat, chat.reply
         self.entry.grab_focus()
@@ -1082,6 +1216,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         keep: bool = True,
         when: float | None = None,
         spent: Spent | None = None,
+        badges=(),
     ) -> None:
         """Ajoute une réponse de Michel à la conversation."""
         self._state(state)
@@ -1103,13 +1238,14 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         foot = Gtk.Box(spacing=4)
         foot.append(self.time_label)
         foot.append(self.more)
-        parts = (self.title_label, self.text_label, self.buttons, foot)
+        self.badges = badge_row(badges)
+        parts = (self.title_label, self.badges, self.text_label, self.buttons, foot)
         for child in parts:
             box.append(child)
         self._add_buttons(buttons)
         self._append(box)
         if keep:
-            self._log(MICHEL, title, text, spent)
+            self._log(MICHEL, title, text, spent, badges)
 
     def _set_spent(self, spent: Spent | None) -> None:
         """Remplit le menu « ⋯ » d'un message de l'IA."""

@@ -20,6 +20,31 @@ Elle peut aussi demander à lire un fichier ou un dossier. Michel te montre alor
 exact qui partirait, et n'envoie rien avant « Envoyer ». Les emplacements qui contiennent
 souvent des secrets sont [refusés d'office](../analyse/README.md#ce-que-michel-refuse-de-lire).
 
+## Discuter d'une analyse
+
+Après une analyse, approfondie ou non, tu peux poser tes questions dessus : « pourquoi c'est
+risqué ? », « comment faire autrement ? ». Il y a deux façons :
+
+- écris ta question juste après le verdict ;
+- ou clique sur « En discuter… », dans la barre ou dans la fenêtre, puis écris-la.
+
+L'IA ne connaît pas encore l'élément. Michel montre donc le texte exact qui partira avec ta
+question :
+
+![Michel montre l'analyse à envoyer avec la question](../images/24-discuter.png)
+
+| Choix | Effet |
+|---|---|
+| « Envoyer », ou `oui` | l'IA reçoit l'analyse et ta question |
+| « Ma question seule » | l'IA ne reçoit que ta question |
+| « Annuler », ou `non` | rien ne part |
+
+![L'IA répond à propos de la commande analysée](../images/25-discussion.png)
+
+Avec « En discuter… », le texte est montré avant ta question : l'écrire et valider l'envoie.
+Ensuite, la conversation continue normalement. Après une
+[analyse approfondie](../analyse/README.md), l'IA sait déjà tout : rien n'est redemandé.
+
 ## Les règles
 
 - L'IA propose, elle ne lance rien. Il lui faut une autre commande ? Michel te redemande.
