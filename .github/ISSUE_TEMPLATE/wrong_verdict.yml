@@ -1,0 +1,57 @@
+name: Wrong verdict
+description: A safe item is flagged, or a suspicious one is missed.
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Remove passwords, API keys, names and personal paths before posting.**
+        Do not attach a malicious file, and do not post a working link to one.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong?
+      options:
+        - A safe item is flagged as suspicious
+        - A suspicious item is not flagged
+    validations:
+      required: true
+  - type: dropdown
+    id: item
+    attributes:
+      label: Type of item
+      options:
+        - Command
+        - File or archive
+        - Clipboard
+        - Process
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: Item
+      description: The command, or a description of the file or process.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: verdict
+    attributes:
+      label: Verdict shown by Michel
+      description: The score and the reasons listed under "Details".
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it wrong?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Michel version
+      description: Shown at the bottom of the bar's menu and of the settings.
+    validations:
+      required: true
