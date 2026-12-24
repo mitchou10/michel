@@ -4,6 +4,7 @@
 |---|---|
 | [app.py](app.py) | fenêtre principale, demande d'accord, processus en arrière-plan |
 | [bar.py](bar.py) | barre d'assistance |
+| [watch.py](watch.py) | surveille le presse-papier et envoie les notifications |
 | [preferences.py](preferences.py) | fenêtre des réglages |
 | [process_view.py](process_view.py) | onglet des processus |
 | [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
@@ -23,7 +24,7 @@
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py), [keyring.py](keyring.py) | réglages, et clé API dans le trousseau |
 | [i18n.py](i18n.py), [locales](locales/README.md) | choix de la langue, et une traduction par fichier |
-| [setup.py](setup.py) | raccourci Super+J et lancement avec la session |
+| [setup.py](setup.py) | raccourcis clavier et lancement avec la session |
 | [models.py](models.py) | l'événement analysé |
 | [render.py](render.py), [notify.py](notify.py), [cli.py](cli.py), [demo.py](demo.py) | rendu terminal et notifications, encore sur des exemples fictifs |
 

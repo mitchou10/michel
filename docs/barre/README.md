@@ -4,7 +4,7 @@
 |---|---|
 | une commande, ou `est-ce que ls -la est sûr ?` | l'analyse, sans la lancer |
 | le chemin d'un fichier | l'analyse, sans l'ouvrir |
-| `presse-papier` | analyse ce que tu viens de copier |
+| `presse-papier` | analyse ce que tu [viens de copier](../presse-papier/README.md) ; ou Super+Maj+J |
 | `processus` | montre ce qui tourne |
 | `consommation` | montre les tokens utilisés |
 | `historique` | montre tes [conversations](../conversations/README.md) |
@@ -78,4 +78,4 @@ coupée.
 
 ---
 
-[← Installer et lancer](../installation/README.md) · [Sommaire](../README.md) · [Comprendre le verdict →](../verdict/README.md)
+[← Installer et lancer](../installation/README.md) · [Sommaire](../README.md) · [Vérifier ce que tu copies →](../presse-papier/README.md)

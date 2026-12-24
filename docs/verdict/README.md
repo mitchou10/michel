@@ -59,4 +59,4 @@ administrateur peut fausser la vérification. Ce n'est pas un antivirus.
 
 ---
 
-[← La barre d'assistance](../barre/README.md) · [Sommaire](../README.md) · [Autoriser une action →](../autorisation/README.md)
+[← Vérifier ce que tu copies](../presse-papier/README.md) · [Sommaire](../README.md) · [Autoriser une action →](../autorisation/README.md)
