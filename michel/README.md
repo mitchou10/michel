@@ -1,0 +1,42 @@
+# Le code de Michel
+
+| Fichier | Rôle |
+|---|---|
+| [app.py](app.py) | fenêtre principale, demande d'accord, processus en arrière-plan |
+| [bar.py](bar.py) | barre d'assistance |
+| [preferences.py](preferences.py) | fenêtre des réglages |
+| [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
+| [rules.py](rules.py) | règles qui repèrent les signes suspects |
+| [analysis.py](analysis.py) | transforme ces signes en score |
+| [llm.py](llm.py) | avis de l'IA et ses garde-fous |
+| [redact.py](redact.py) | masque les secrets avant un envoi |
+| [actions.py](actions.py) | actions, et l'autorisation qui les protège |
+| [settings.py](settings.py), [keyring.py](keyring.py) | réglages, et clé API dans le trousseau |
+| [setup.py](setup.py) | raccourci Super+J et lancement avec la session |
+| [models.py](models.py) | l'événement analysé |
+| [render.py](render.py), [notify.py](notify.py), [cli.py](cli.py), [demo.py](demo.py) | rendu terminal et notifications, encore sur des exemples fictifs |
+
+## Le trajet d'une demande
+
+1. `intent.py` reconnaît une commande, un fichier ou le presse-papier.
+2. `rules.py` relève les signes suspects et `analysis.py` calcule le score.
+3. Si c'est douteux et que l'IA est activée, `llm.py` demande son avis.
+4. La barre ou la fenêtre affiche le verdict.
+5. Pour agir, la fenêtre demande l'accord, puis `Gate.execute` lance l'action.
+
+## À respecter
+
+- Toute action passe par `Gate.execute`, et `Gate.grant` ne suit qu'un accord explicite.
+- Un texte analysé passe par `clean` avant d'être affiché, jamais comme du balisage.
+- Rien ne part sur le réseau sans passer par `redact`.
+
+## Ajouter une règle
+
+Dans `rules.py`, ajoute à `_RULES` une gravité, un motif et une raison lisible. Ajoute
+ensuite dans `tests/test_rules.py` une commande à repérer et une commande ordinaire
+proche, qui ne doit pas l'être. Puis :
+
+```bash
+make tests
+make lint
+```

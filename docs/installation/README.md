@@ -1,0 +1,35 @@
+# Installer et lancer
+
+Il faut Ubuntu avec GNOME, et ces paquets :
+
+```bash
+sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
+```
+
+Puis, dans le dossier du projet :
+
+```bash
+make bar
+```
+
+![La barre vide, qui attend une question](../images/01-barre.png)
+
+Échap ou un clic ailleurs ferme la barre ; `make bar` la rouvre. Pour l'ouvrir avec
+**Super+J** et lancer Michel avec ta session : `make bar-install` (`make bar-remove`
+annule).
+
+## Ajouter Michel au menu des applications
+
+```bash
+make shortcut
+```
+
+## Arrêter Michel
+
+```bash
+gapplication action io.github.mitchou10.Michel quit
+```
+
+---
+
+[Sommaire](../README.md) · [La barre d'assistance →](../barre/README.md)
