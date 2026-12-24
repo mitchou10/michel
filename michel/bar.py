@@ -26,6 +26,7 @@ from michel.intent import understand  # noqa: E402
 from michel.llm import MAX_DEEP, Brain, Inquiry, LLMError, Reply, note  # noqa: E402
 from michel.models import Event, Spent  # noqa: E402
 from michel.picture import SUFFIXES, BadImage, Canvas, Editor, decode, export, load  # noqa: E402
+from michel.platforms import system  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Total  # noqa: E402
 from michel.usage_page import describe, money  # noqa: E402
@@ -302,6 +303,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         )
         self.entry.connect("changed", self._suggest)
         box.append(line)
+        if warning := system().warning:
+            box.append(self._label("warning", warning))
         box.append(self.hints)
         box.append(self.revealer)
         self.set_child(Gtk.WindowHandle(child=box))
