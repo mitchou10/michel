@@ -8,7 +8,10 @@ import pytest
 from michel.actions import ActionError, Gate, actions_for
 from michel.analysis import score
 from michel.origin import Origin
-from michel.processes import Sentry, _origin, check_process, scan
+from michel.processes import Sentry, check_process, scan
+
+proc = pytest.importorskip("michel.platforms.linux.proc")
+_origin = proc._origin
 
 
 @pytest.fixture

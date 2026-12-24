@@ -5,8 +5,8 @@ import re
 from pathlib import Path
 
 _ID = "io.github.mitchou10.Michel"
-_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ICON = Path(__file__).resolve().parent / "icons" / "dot.svg"
+_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_ICON = _ROOT / "michel/icons/dot.svg"
 
 
 def path() -> Path:
@@ -46,7 +46,3 @@ def set_icon(icon: Path) -> None:
 
 def remove() -> None:
     path().unlink(missing_ok=True)
-
-
-if __name__ == "__main__":
-    add()

@@ -119,7 +119,7 @@ def _line(data) -> Line:
 
 def _read(path: Path) -> Chat | None:
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
         chat = Chat(
             path.stem,
             float(data["updated"]),

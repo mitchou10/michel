@@ -12,6 +12,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 from michel import i18n  # noqa: E402
 from michel.chart import DayChart  # noqa: E402
 from michel.i18n import N, number, t  # noqa: E402
+from michel.platforms.base import Unsupported  # noqa: E402
 from michel.process_view import size  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import (  # noqa: E402
@@ -206,7 +207,7 @@ class UsagePage(Adw.PreferencesPage):
     def refresh(self) -> bool:
         try:
             own = footprint(self._data_dir)
-        except (OSError, ValueError, StopIteration):
+        except (OSError, ValueError, StopIteration, Unsupported):
             return True
         cpu = t("mesure en cours…")
         if self._last and own.seconds > self._last.seconds:

@@ -19,6 +19,8 @@ from gi.repository import Gdk, Gio, GLib  # noqa: E402
 from michel.analysis import clipboard_alert, file_alert  # noqa: E402
 from michel.i18n import t  # noqa: E402
 from michel.models import Event  # noqa: E402
+from michel.platforms import system  # noqa: E402
+from michel.platforms.base import Unsupported  # noqa: E402
 from michel.processes import Process, Sentry  # noqa: E402
 from michel.render import clean  # noqa: E402
 
@@ -106,11 +108,17 @@ class ProcessWatch:
     def active(self) -> bool:
         return self._timer != 0
 
-    def start(self) -> None:
+    def start(self) -> str:
+        """Renvoie ce qui empêche la surveillance, ou « »."""
         if not self.active:
+            try:
+                system().pids()
+            except Unsupported as error:
+                return str(error)
             self._sentry, self._turn = Sentry(), 0
             self._timer = GLib.timeout_add_seconds(self.PERIOD, self._tick)
             self._tick()
+        return ""
 
     def stop(self) -> None:
         if self.active:
