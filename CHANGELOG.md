@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0-rc](https://github.com/mitchou10/michel/compare/v0.2.0...v0.3.0-rc) (2026-12-24)
+
+
+### Features
+
+* choose the icon of Michel in the settings ([ef527d0](https://github.com/mitchou10/michel/commit/ef527d09a3c17d449d08d2726e10440cdc0f3a6c)), closes [#22](https://github.com/mitchou10/michel/issues/22)
+
 ## [0.2.0](https://github.com/mitchou10/michel/compare/v0.1.0...v0.2.0) (2026-12-24)
 
 
