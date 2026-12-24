@@ -25,11 +25,23 @@ _SENSITIVE = (
     "*/google-chrome*/*", "*/chromium/*", "*/bravesoftware/*", "*/microsoft-edge*/*",
     "*/.config/gh/*", "*/.config/gcloud/*", "*/.config/rclone/*", "*/bitwarden*/*",
     "*/.local/share/michel/*", "*/etc/ssl/private/*", "*/system-connections/*",
+    # les mêmes sur macOS, et ce que macOS protège
+    "*/library/keychains/*", "*/library/messages/*", "*/library/mail/*",
+    "*/library/safari/*", "*/library/cookies/*", "*/library/containers/*",
+    "*/library/group containers/*", "*/library/calendars/*", "*/com.apple.tcc/*",
+    "*/library/application support/addressbook/*", "*/mobilesync/*",
+    "*/application support/google/*", "*/application support/firefox/*",
+    "*/application support/thunderbird/*", "*/application support/microsoft edge*/*",
+    "*/application support/arc/*", "*/application support/com.operasoftware*/*",
+    "*/application support/vivaldi/*", "*/application support/michel/*",
+    "*/var/db/dslocal/*",
+    "/.vol/*",  # désigne un fichier par son numéro, donc sans son nom
     # fichiers
     "*/.env", "*/.env.*", "*/.netrc", "*/.pgpass", "*/.my.cnf", "*/.npmrc", "*/.pypirc",
     "*/.git-credentials", "*/*_history", "*/id_rsa*", "*/id_ed25519*", "*/id_ecdsa*",
     "*.pem", "*.key", "*.kdbx", "*.p12", "*.pfx", "*.ovpn", "*/cookies*",
     "*/credentials*", "*/etc/shadow*", "*/etc/gshadow*", "*/etc/sudoers*",
+    "*/etc/master.passwd*", "*.keychain", "*.keychain-db",
     # mémoire et variables d'un processus
     "/proc/*/environ", "/proc/*/mem", "/proc/*/maps", "/proc/*/fd/*", "/proc/kcore",
 )  # fmt: skip
@@ -104,7 +116,7 @@ def read(asked: str) -> str:
         about, data = _content(real)
         source = origin.find([real])[real]
     except OSError as error:
-        raise Refused(error.strerror or str(error)) from error
+        raise Refused(system().why(error)) from error
     known = "inconnue" if source.kind == "unknown" else source
     title = f"Fichier {real}, {about}, origine : {known}"
     if b"\0" in data[:8192]:

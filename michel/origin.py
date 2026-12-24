@@ -21,6 +21,14 @@ _KINDS = {
     "changed": (UNKNOWN_TRUST, N("paquet {name}, mais fichier modifié depuis")),
     "snap": (100, N("snap {name}")),
     "builtin": (100, N("commande intégrée au terminal")),
+    "sealed": (100, N("livré avec macOS, sur son volume protégé")),
+    "apple": (100, N("signé par Apple")),
+    "store": (75, N("signé par l'App Store")),
+    "signed": (75, N("signé par {name}, développeur identifié par Apple")),
+    "homebrew": (
+        UNKNOWN_TRUST,
+        N("Homebrew {name}, dans un dossier que tout programme peut modifier"),
+    ),
     "unchecked": (75, N("paquet {name}, contenu non vérifiable")),
     "system": (75, N("installé par un administrateur, hors paquet")),
     "service": (75, N("service du système {name}")),
@@ -47,8 +55,8 @@ class Origin:
 
     @property
     def verified(self) -> bool:
-        """Contenu garanti par le paquet dont il vient."""
-        return self.kind in {"package", "snap"}
+        """Contenu garanti par le paquet dont il vient, ou par Apple."""
+        return self.kind in {"package", "snap", "sealed", "apple"}
 
     def __str__(self) -> str:
         name = self.name
@@ -71,7 +79,7 @@ def find(paths: list[str]) -> dict[str, Origin]:
 # Lecture d'une ligne de commande
 
 _INTERPRETER = re.compile(
-    r"(?:python[\d.]*|(?:ba|da|z|k|fi)?sh|perl[\d.]*|ruby[\d.]*|node|php[\d.]*|gjs"
+    r"(?:[Pp]ython[\d.]*|osascript|(?:ba|da|z|k|fi)?sh|perl[\d.]*|ruby[\d.]*|node|php[\d.]*|gjs"
     r"|java|lua[\d.]*)$"
 )
 _BUILTINS = set(

@@ -24,7 +24,7 @@ def use(monkeypatch, system: System) -> System:
     return system
 
 
-@pytest.fixture(params=[System, Windows, MacOS])
+@pytest.fixture(params=[System, Windows])
 def other(request, monkeypatch):
     return use(monkeypatch, request.param())
 

@@ -146,7 +146,7 @@ class Gate:
             target.chmod(0o400)
         except OSError as error:
             raise ActionError(
-                t("quarantaine impossible : {error}", error=error)
+                t("quarantaine impossible : {error}", error=system().why(error))
             ) from error
         return t("Fichier mis en quarantaine."), moved
 
@@ -160,7 +160,7 @@ class Gate:
             source.with_suffix(".json").unlink(missing_ok=True)
         except OSError as error:
             raise ActionError(
-                t("restauration impossible : {error}", error=error)
+                t("restauration impossible : {error}", error=system().why(error))
             ) from error
         return t("Fichier restauré, sans droit d'exécution."), replace(
             event, quarantined=""

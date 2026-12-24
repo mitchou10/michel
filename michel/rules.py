@@ -16,13 +16,14 @@ MAX_CONTENT = 1_000_000
 _SH = r"(?:\S*/)?(?:(?:ba|z|da|k|fi)?sh|python[\d.]*|perl|ruby|node)\b"
 _KEYS = (
     r"(?:\.ssh/id_|\.aws/credentials|\.gnupg|/etc/shadow|\.netrc|logins\.json|"
-    r"key4\.db|wallet\.dat|\.kube/config)"
+    r"Library/Keychains|Cookies\.binarycookies|key4\.db|wallet\.dat|\.kube/config)"
 )
 _SEND = r"\b(?:curl|wget|nc|ncat|scp|rsync|sftp|ftp|socat)\b"
 _SUDO = r"(?:sudo\s+(?:-\S+\s+)*)?"
 
 # Ce que chaque règle sait lire. Un système choisit ses groupes dans `rule_sets`.
-SHARED, SHELL, LINUX, WINDOWS = "commun", "shell", "linux", "windows"
+SHARED, SHELL = "commun", "shell"
+LINUX, MACOS, WINDOWS = "linux", "macos", "windows"
 
 _RULES = [
     (
@@ -52,7 +53,8 @@ _RULES = [
         CRITICAL,
         r"\brm\s+(?=[^;&|\n]*(?:\s|^)?(?:-[a-zA-Z]*[rR]|--recursive))(?:-\S+\s+)+"
         r"[\"']?(?:/\*?|~/?\*?|\$\{?HOME\}?/?\*?"
-        r"|/(?:etc|usr|bin|boot|lib|var|home)/?\*?)[\"']?(?=[\s;|&]|$)",
+        r"|/(?:etc|usr|bin|boot|lib|var|home|Users|System|Library|Applications)/?\*?)"
+        r"[\"']?(?=[\s;|&]|$)",
         N("supprime tout le système ou ton dossier personnel"),
     ),
     (
@@ -79,7 +81,8 @@ _RULES = [
         SHELL,
         MEDIUM,
         r"(?:>>?|\btee\s+(?:-a\s+)?)\s*\S*(?:authorized_keys|\.bashrc|\.zshrc"
-        r"|\.profile|/etc/cron|\.config/autostart|systemd/)|\bcrontab\s+-(?:\s|$)",
+        r"|\.zshenv|\.zprofile|\.bash_profile|\.profile|/etc/cron|\.config/autostart"
+        r"|systemd/)|\bcrontab\s+-(?:\s|$)",
         N("s'installe pour se relancer automatiquement"),
     ),
     (
@@ -106,7 +109,7 @@ _RULES = [
     (
         SHELL,
         MEDIUM,
-        rf"(?:^|[;&|]\s*){_SUDO}(?:/tmp|/dev/shm|/var/tmp)/\S+",
+        rf"(?:^|[;&|]\s*){_SUDO}(?:(?:/private)?(?:/tmp|/var/tmp)|/dev/shm)/\S+",
         N("exécute un programme depuis un dossier temporaire"),
     ),
     (
@@ -114,6 +117,68 @@ _RULES = [
         CRITICAL,
         r"\bxmrig\b|stratum\+(?:tcp|ssl)://",
         N("mineur de cryptomonnaie"),
+    ),
+    (
+        MACOS,
+        HIGH,
+        rf"\b(?:curl|wget)\b[^;&\n]*\|\s*{_SUDO}(?:\S*/)?osascript\b",
+        N("exécute directement un script venu d'internet, sans pouvoir le relire"),
+    ),
+    (
+        MACOS,
+        CRITICAL,
+        rf"\bbase64\s+-D\b[^|\n]*\|\s*{_SUDO}(?:{_SH}|(?:\S*/)?osascript\b)",
+        N("décode un contenu masqué puis l'exécute"),
+    ),
+    (
+        MACOS,
+        CRITICAL,
+        r"\bdd\b[^;\n]*\bof=/dev/r?disk\d|>\s*/dev/r?disk\d"
+        r"|\bdiskutil\s+(?:\w+\s+)?(?:erase|zero|random|secureErase|partition|delete)",
+        N("écrit directement sur un disque : les données peuvent être perdues"),
+    ),
+    (
+        MACOS,
+        HIGH,
+        r"(?s)\bosascript\b.*\bhidden\s+answer\b",
+        N("affiche une fausse demande de mot de passe"),
+    ),
+    (
+        MACOS,
+        MEDIUM,
+        r"(?s)\bosascript\b.*\b(?:do\s+shell\s+script|administrator\s+privileges)\b",
+        N("lance une autre commande à travers AppleScript"),
+    ),
+    (
+        MACOS,
+        HIGH,
+        r"\bxattr\s+(?:-[a-z]+\s+)*-(?:[a-z]*c[a-z]*|[a-z]*d[a-z]*\s+com\.apple\.quarantine)\b",
+        N("retire le contrôle de macOS sur un fichier téléchargé"),
+    ),
+    (
+        MACOS,
+        HIGH,
+        r"\bspctl\s+[^;\n]*--(?:master-disable|global-disable|add)\b"
+        r"|\bcsrutil\s+(?:authenticated-root\s+)?disable\b|\bfdesetup\s+disable\b"
+        r"|\bsocketfilterfw\s+[^;\n]*--setglobalstate\s+off\b|\bpfctl\s+-d\b",
+        N("désactive une protection du système"),
+    ),
+    (
+        MACOS,
+        HIGH,
+        r"\bsecurity\s+(?:dump-keychain|export"
+        r"|find-(?:generic|internet)-password\b[^;|\n]*\s-[a-z]*[wg])\b",
+        N("lit les mots de passe du Trousseau"),
+    ),
+    (
+        MACOS,
+        MEDIUM,
+        r"(?:>>?|\btee\s+(?:-a\s+)?)\s*\S*/Launch(?:Agents|Daemons)/"
+        # La destination seulement : copier depuis ce dossier n'installe rien.
+        r"|\b(?:cp|mv|ln|install)\s[^;|&\n]*\s\S*/Launch(?:Agents|Daemons)(?:/\S*)?"
+        r"[\"']?\s*(?:$|[;|&])"
+        r"|\blaunchctl\s+(?:load|bootstrap|submit|enable)\b",
+        N("s'installe pour se relancer automatiquement"),
     ),
     (
         WINDOWS,
@@ -130,12 +195,12 @@ _LOCAL = re.compile(r"localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.
 
 PROGRAMS = set(
     ".exe .scr .bat .cmd .msi .ps1 .vbs .js .jar .sh .run .appimage .desktop .deb "
-    ".rpm .lnk .hta".split()
+    ".rpm .lnk .hta .pkg .dmg .command .scpt".split()
 )
 _DOCUMENTS = set(
     ".pdf .doc .docx .xls .xlsx .odt .txt .jpg .jpeg .png .gif .mp3 .mp4 .csv".split()
 )
-SCRIPTS = {".sh", ".bash", ".py", ".pl", ".rb", ".ps1", ".bat", ".run", ".desktop"}
+SCRIPTS = set(".sh .bash .zsh .command .py .pl .rb .ps1 .bat .run .desktop".split())
 
 Finding = tuple[int, str]
 COMPILED = N("programme exécutable, contenu non vérifiable ici")
@@ -182,6 +247,16 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def _compiled(content: bytes) -> bool:
+    """Programme de Linux, de Windows ou de macOS."""
+    if content[:4] in {b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"}:
+        # Même début qu'une classe Java, dont la version dépasse toujours 44.
+        return 0 < int.from_bytes(content[4:8]) < 45
+    return content.startswith(
+        (b"\x7fELF", b"MZ", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe")
+    )
+
+
 def check_file(path: Path) -> list[Finding]:
     mode = path.lstat().st_mode
     if not stat.S_ISREG(mode):
@@ -189,7 +264,8 @@ def check_file(path: Path) -> list[Finding]:
     with path.open("rb") as handle:
         content = handle.read(MAX_CONTENT)
     ext = path.suffix.lower()
-    program = content.startswith((b"\x7fELF", b"MZ", b"#!"))
+    compiled = _compiled(content)
+    program = compiled or content.startswith(b"#!")
     found = []
 
     if clean(path.name) != path.name:
@@ -199,9 +275,9 @@ def check_file(path: Path) -> list[Finding]:
         found.append((HIGH, N("double extension : programme déguisé en document")))
     if program and ext in _DOCUMENTS - {".txt"}:
         found.append((CRITICAL, N("programme déguisé en document ou image")))
-    elif content.startswith((b"\x7fELF", b"MZ")):
+    elif compiled:
         found.append((MEDIUM, COMPILED))
-    if ext in {".deb", ".rpm"}:
+    if ext in {".deb", ".rpm", ".pkg"}:
         found.append(
             (MEDIUM, N("paquet qui s'installe avec les droits administrateur"))
         )

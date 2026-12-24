@@ -11,6 +11,8 @@ from michel.rules import LOW, MEDIUM, Finding
 
 _READERS = {
     "soffice.bin", "evince", "papers", "okular", "atril", "xreader", "thunderbird",
+    "Preview", "Mail", "Pages", "Microsoft Word", "Microsoft Excel",
+    "Microsoft Outlook", "AdobeAcrobat", "AdobeReader",
 }  # fmt: skip
 
 

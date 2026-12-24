@@ -11,23 +11,12 @@ import subprocess
 from pathlib import Path
 
 from michel.origin import Origin
+from michel.platforms.posix import protected as _protected
 
 _INFO = Path("/var/lib/dpkg/info")
 _DPKG = "/usr/bin/dpkg-query"
 
 _cache: dict[str, tuple[tuple, Origin]] = {}
-
-
-def _protected(path: Path) -> bool:
-    """Seul l'administrateur peut modifier ce fichier et les dossiers qui y mènent."""
-    for part in (path, *path.parents):
-        info = part.lstat()
-        shared = info.st_mode & stat.S_IWOTH or (
-            info.st_mode & stat.S_IWGRP and info.st_gid != 0
-        )
-        if info.st_uid != 0 or shared:
-            return False
-    return True
 
 
 def _packages(paths: list[str]) -> dict[str, str]:

@@ -435,7 +435,8 @@ class Window(Adw.ApplicationWindow):
             try:
                 value = work()
             except (OSError, ValueError, ActionError, LLMError, Unsupported) as error:
-                GLib.idle_add(self.toast, t("Échec : {error}", error=error))
+                reason = system().why(error) if isinstance(error, OSError) else error
+                GLib.idle_add(self.toast, t("Échec : {error}", error=reason))
             else:
                 GLib.idle_add(done, value)
 
