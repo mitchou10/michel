@@ -5,7 +5,6 @@
 | [app.py](app.py) | fenêtre principale, demande d'accord, processus en arrière-plan |
 | [bar.py](bar.py) | barre d'assistance |
 | [icon.py](icon.py), [icons](icons) | icône de Michel : pastille, dessins fournis ou image choisie |
-| [launcher.py](launcher.py) | lanceur pour la liste des applications |
 | [watch.py](watch.py) | surveille le presse-papier, les processus et les téléchargements, et envoie les notifications |
 | [preferences.py](preferences.py) | fenêtre des réglages |
 | [process_view.py](process_view.py) | onglet des processus |
@@ -16,7 +15,7 @@
 | [archives.py](archives.py) | regarde dans les archives et les paquets, sans rien extraire |
 | [provenance.py](provenance.py) | site d'où un fichier a été téléchargé |
 | [activity.py](activity.py) | réseau, démarrage automatique et parent d'un processus |
-| [processes.py](processes.py) | lit et note les processus en cours |
+| [processes.py](processes.py) | note les processus en cours |
 | [analysis.py](analysis.py) | transforme ces signes en score |
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
 | [reading.py](reading.py) | lit un fichier demandé par l'IA, et refuse les emplacements sensibles |
@@ -26,9 +25,10 @@
 | [chats.py](chats.py) | conversations gardées sur le disque |
 | [redact.py](redact.py) | masque les secrets avant un envoi |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
-| [settings.py](settings.py), [keyring.py](keyring.py) | réglages, et clé API dans le trousseau |
+| [settings.py](settings.py) | réglages |
 | [i18n.py](i18n.py), [locales](locales/README.md) | choix de la langue, et une traduction par fichier |
-| [setup.py](setup.py) | raccourcis clavier et lancement avec la session |
+| [platforms](platforms/README.md) | tout ce qui dépend du système : processus, paquets, trousseau, raccourcis, lanceur |
+| [setup.py](setup.py) | ajoute ou retire Michel de la session (commandes `make`) |
 | [models.py](models.py) | l'événement analysé |
 | [render.py](render.py), [notify.py](notify.py), [cli.py](cli.py), [demo.py](demo.py) | rendu terminal et notifications, encore sur des exemples fictifs |
 

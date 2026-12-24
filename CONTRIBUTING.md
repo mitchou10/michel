@@ -67,13 +67,16 @@ Michel reads hostile content and can act on the machine. Every change must keep 
 - **Network.** Nothing is sent without going through `redact`, and the user sees new kinds of data
   before they leave.
 - **Honesty.** When a check cannot be done, say so. Never raise a score because of it.
+- **Systems.** Code that only works on one system goes in `michel/platforms`. See
+  [its guide](michel/platforms/README.md) (in French).
 
 ## Common contributions
 
 ### A detection rule
 
-Add a severity, a pattern and a readable reason to `_RULES` in
-[rules.py](michel/rules.py). Then add two tests in [test_rules.py](tests/test_rules.py): a command
+Add a group, a severity, a pattern and a readable reason to `_RULES` in
+[rules.py](michel/rules.py). The group says what the rule reads: `SHARED` (any text), `SHELL`
+(Linux and macOS commands), `LINUX` or `WINDOWS`. Then add two tests in [test_rules.py](tests/test_rules.py): a command
 that must be flagged, and a similar ordinary command that must not.
 
 ### A translation
