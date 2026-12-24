@@ -3,6 +3,7 @@ import time
 
 from michel.chats import ME, MICHEL, Chat, Chats
 from michel.llm import Reply
+from michel.models import Spent
 from michel.redact import MASK
 
 MESSAGES = (
@@ -15,7 +16,8 @@ MESSAGES = (
 def talk(text: str) -> Chat:
     chat = Chat()
     chat.add(ME, "", text)
-    chat.add(MICHEL, "", "réponse")
+    chat.add(MICHEL, "", "réponse", Spent("m", 5, 2, None, 1.5))
+    chat.add(MICHEL, "", "suite", Spent("m", 5, 2, 0.01, 1.5))
     return chat
 
 

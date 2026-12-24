@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from michel.i18n import t
+from michel.models import Spent
 from michel.processes import PROC, stat_fields
 
 _KEYS = ("requests", "sent", "received", "unknown", "priced", "cost")
@@ -37,6 +38,19 @@ def _count(value) -> int:
 def _money(value) -> float | None:
     valid = isinstance(value, int | float) and not isinstance(value, bool)
     return float(value) if valid and 0 <= value < 1e9 else None
+
+
+def spent(
+    model: str, usage: object, price: tuple[float, float] | None, seconds: float = 0
+) -> Spent:
+    """Lit le champ `usage` d'une réponse du service."""
+    fields = usage if isinstance(usage, dict) else {}
+    sent = _count(fields.get("prompt_tokens"))
+    received = _count(fields.get("completion_tokens"))
+    cost = _money(fields.get("cost"))  # quelques services le donnent eux-mêmes
+    if cost is None and price and sent + received:
+        cost = (sent * price[0] + received * price[1]) / 1e6
+    return Spent(model, sent, received, cost, seconds)
 
 
 def _clean_row(row: dict) -> dict:
@@ -89,19 +103,14 @@ class Usage:
 
         Le coût est figé à l'appel : changer de prix ne réécrit pas le passé.
         """
-        fields = usage if isinstance(usage, dict) else {}
-        sent = _count(fields.get("prompt_tokens"))
-        received = _count(fields.get("completion_tokens"))
-        cost = _money(fields.get("cost"))  # quelques services le donnent eux-mêmes
-        if cost is None and price and sent + received:
-            cost = (sent * price[0] + received * price[1]) / 1e6
+        call = spent(model, usage, price)
         added = (
             1,
-            sent,
-            received,
-            int(not sent + received),
-            int(cost is not None),
-            cost or 0.0,
+            call.sent,
+            call.received,
+            int(not call.sent + call.received),
+            int(call.cost is not None),
+            call.cost or 0.0,
         )
         with self._lock:
             days = self._load()

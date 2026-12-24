@@ -135,7 +135,7 @@ class Gate:
             target = self.folder / event.digest
             if target.exists():
                 raise ActionError(t("un fichier identique est déjà en quarantaine"))
-            moved = replace(event, quarantined=str(target))
+            moved = replace(event, quarantined=str(target), spent=None)
             # La note d'abord : le fichier reste restaurable même après un arrêt.
             target.with_suffix(".json").write_text(json.dumps(vars(moved)))
             shutil.move(source, target)

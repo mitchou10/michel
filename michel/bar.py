@@ -18,11 +18,12 @@ from michel import settings  # noqa: E402
 from michel.actions import Action, actions_for  # noqa: E402
 from michel.analysis import analyse_command  # noqa: E402
 from michel.chats import ME, MICHEL, Chat  # noqa: E402
-from michel.i18n import N, day, meta, t  # noqa: E402
+from michel.i18n import N, day, meta, number, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
 from michel.llm import Brain, Reply  # noqa: E402
-from michel.models import Event  # noqa: E402
+from michel.models import Event, Spent  # noqa: E402
 from michel.render import clean  # noqa: E402
+from michel.usage_page import money  # noqa: E402
 
 CSS = """
 window.michel-bar { border-radius: 22px; }
@@ -43,6 +44,7 @@ window.michel-bar { border-radius: 22px; }
 .exchange:not(:first-child) {
   border-top: 1px solid alpha(currentColor, 0.12); padding-top: 14px;
 }
+.michel-bar .more > button { min-height: 18px; min-width: 22px; padding: 0 2px; }
 .michel-bar .command { padding: 8px 12px; }
 @keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
 """
@@ -101,6 +103,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._reply: Reply | None = None  # dernière réponse de l'IA
         self._pending: Gtk.Button | None = None  # accord attendu
         self._details: list[Gtk.Widget] = []
+        self._decision: list[Gtk.Widget] = []
         self._passing = False  # le dernier message annonce seulement une attente
         self._writer: object = None  # réponse en train d'arriver
         self._live = False  # le dernier message est cette réponse, encore incomplète
@@ -411,9 +414,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                 self.time_label.set_label(_moment(time.time()))  # heure de la fin
                 self._live = self._passing = False
                 self._state("")
-                self._log(MICHEL, "", text)
+                self._set_spent(reply.spent)
+                self._log(MICHEL, "", text, reply.spent)
             else:
-                self.say("", text)
+                self.say("", text, spent=reply.spent)
 
     # Commande : rien ne part sans un clic sur « Autoriser », ou un « oui » écrit
 
@@ -425,8 +429,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         text = reply.text if reply else ""
         state = _STATES[event.level][0]
         title = t("Veux-tu exécuter une commande ?")
-        self.say(title, text, state, keep=False)
-        self._log(MICHEL, title, f"{text}\n{event.subject}".strip())
+        spent = reply.spent if reply else None
+        self.say(title, text, state, keep=False, spent=spent)
+        self._log(MICHEL, title, f"{text}\n{event.subject}".strip(), spent)
         command = self._label("monospace", clean(event.subject))
         command.add_css_class("card")
         command.add_css_class("command")
@@ -455,7 +460,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         )
         allow = self.buttons.get_first_child()
         self._pending = allow
-        self._details = [*extra[1:], self.buttons]  # la commande, elle, reste visible
+        # Une fois décidé, la commande reste visible, mais grisée.
+        self._details = [*extra[1:], self.buttons]
+        self._decision = [self.title_label, self.text_label, command, self.buttons]
         if check:
             allow.set_sensitive(False)
             check.connect("toggled", lambda c: allow.set_sensitive(c.get_active()))
@@ -521,7 +528,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             act = self._ask if here else lambda a: self._leave(event, a)
             buttons.append((f"{action.label}…", lambda a=action, act=act: act(a)))
         trust = t("Confiance {n}/100", n=event.trust)
-        self.say(f"{t(sentence)} {trust}", reasons, state, buttons)
+        self.say(f"{t(sentence)} {trust}", reasons, state, buttons, spent=event.spent)
 
     def _remove_last(self) -> None:
         exchange = self._exchange
@@ -536,7 +543,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._show_thread()
         # Un ancien bouton ne doit plus pouvoir agir sur une demande dépassée.
         if self._last and self._pending:
-            self._last.set_sensitive(False)
+            for old in self._decision:
+                old.set_sensitive(False)
             for old in self._details:
                 old.set_visible(False)
         if self._last and self._passing:
@@ -571,9 +579,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     # Historique des conversations
 
-    def _log(self, who: str, title: str, text: str) -> None:
+    def _log(self, who: str, title: str, text: str, spent: Spent | None = None) -> None:
         self.chat = self.chat or Chat()
-        self.chat.add(who, title, text)
+        self.chat.add(who, title, text, spent)
         self._save()
 
     def _keep(self, reply: Reply) -> None:
@@ -597,7 +605,13 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             if line.who == ME:
                 self._mine(line.text, keep=False, when=line.when)
             else:
-                self.say(line.title, line.text, keep=False, when=line.when)
+                self.say(
+                    line.title,
+                    line.text,
+                    keep=False,
+                    when=line.when,
+                    spent=line.spent,
+                )
         self.chat, self._reply = chat, chat.reply
         self.entry.grab_focus()
 
@@ -712,6 +726,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         buttons=(),
         keep: bool = True,
         when: float | None = None,
+        spent: Spent | None = None,
     ) -> None:
         """Ajoute une réponse de Michel à la conversation."""
         self._state(state)
@@ -724,13 +739,51 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.text_label.set_selectable(True)
         self.buttons = Gtk.Box(spacing=8, margin_top=2)
         self.time_label = self._stamp(when)
-        parts = (self.title_label, self.text_label, self.buttons, self.time_label)
+        self.more = Gtk.MenuButton(
+            icon_name="view-more-horizontal-symbolic",
+            tooltip_text=t("Détails de la réponse"),
+            css_classes=["flat", "more"],
+        )
+        self._set_spent(spent)
+        foot = Gtk.Box(spacing=4)
+        foot.append(self.time_label)
+        foot.append(self.more)
+        parts = (self.title_label, self.text_label, self.buttons, foot)
         for child in parts:
             box.append(child)
         self._add_buttons(buttons)
         self._append(box)
         if keep:
-            self._log(MICHEL, title, text)
+            self._log(MICHEL, title, text, spent)
+
+    def _set_spent(self, spent: Spent | None) -> None:
+        """Remplit le menu « ⋯ » d'un message de l'IA."""
+        self.more.set_visible(spent is not None)
+        if spent is None:
+            return
+        counted = spent.sent + spent.received > 0
+        missing = t("non fourni par le service")
+        cost = t("inconnu") if spent.cost is None else money(spent.cost)
+        grid = Gtk.Grid(
+            column_spacing=16,
+            row_spacing=6,
+            margin_top=8,
+            margin_bottom=8,
+            margin_start=8,
+            margin_end=8,
+        )
+        for index, (name, value) in enumerate(
+            (
+                (t("Modèle"), clean(spent.model)),
+                (t("Tokens envoyés"), number(spent.sent) if counted else missing),
+                (t("Tokens reçus"), number(spent.received) if counted else missing),
+                (t("Coût estimé"), cost),
+                (t("Durée"), t("{n} s", n=number(spent.seconds, 1))),
+            )
+        ):
+            grid.attach(self._label("dim-label", name), 0, index, 1, 1)
+            grid.attach(self._label("body", value), 1, index, 1, 1)
+        self.more.set_popover(Gtk.Popover(child=grid))
 
     def _replace(self, text: str) -> None:
         self.text_label.set_label(text)

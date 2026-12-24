@@ -6,6 +6,7 @@ Il parle, ou propose une commande : seul l'utilisateur décide de la lancer.
 import json
 import re
 import secrets
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -18,9 +19,10 @@ from urllib.parse import urlsplit
 from michel import analysis, settings
 from michel.catalog import Model, read_models
 from michel.i18n import meta, t
-from michel.models import Event
+from michel.models import Event, Spent
 from michel.redact import looks_like_password, redact
 from michel.settings import Settings
+from michel.usage import spent
 
 MAX_PROMPT = 8000
 MAX_RESPONSE = 1_000_000
@@ -71,6 +73,7 @@ class Reply:
     text: str
     command: str = ""
     messages: tuple[dict, ...] = ()  # la conversation, pour la reprendre
+    spent: Spent | None = None
     steps: int = 0  # commandes déjà lancées pour cette question
 
 
@@ -137,20 +140,20 @@ def _call(config: Settings, key: str, path: str, body: dict | None = None) -> di
         return _load(response.read(MAX_RESPONSE))
 
 
-def _whole(data: dict) -> tuple[str, object]:
+def _whole(data: dict) -> tuple[str, object, object]:
     try:
         text = str(data["choices"][0]["message"]["content"] or "")
     except (LookupError, TypeError) as error:
         raise LLMError(t("service incompatible (réponse inattendue)")) from error
-    return text, data.get("usage")
+    return text, data.get("usage"), data.get("model")
 
 
-def _pieces(response, on_text: OnText) -> tuple[str, object]:
+def _pieces(response, on_text: OnText) -> tuple[str, object, object]:
     """Lit une réponse envoyée morceau par morceau (« server-sent events »)."""
     line = response.readline(MAX_RESPONSE)
     if line.lstrip().startswith(b"{"):  # le service a tout envoyé d'un coup
         return _whole(_load(line + response.read(MAX_RESPONSE)))
-    text, usage, size, finished = "", None, 0, False
+    text, usage, model, size, finished = "", None, None, 0, False
     while line and size < MAX_RESPONSE:
         size += len(line)
         value = line.strip().removeprefix(b"data:").strip()
@@ -163,6 +166,7 @@ def _pieces(response, on_text: OnText) -> tuple[str, object]:
                 reason = redact(str(data["error"]))[:200]
                 raise LLMError(t("le service a échoué : {reason}", reason=reason))
             usage = data.get("usage") or usage
+            model = data.get("model") or model
             for choice in (data.get("choices") or [])[:1]:
                 finished = finished or bool(choice.get("finish_reason"))
                 piece = (choice.get("delta") or {}).get("content")
@@ -171,16 +175,16 @@ def _pieces(response, on_text: OnText) -> tuple[str, object]:
                     # Une commande proposée se montre entière, jamais en morceaux.
                     shown = not text.lstrip().startswith(("{", "`"))
                     if shown and text.strip() and not on_text(text):
-                        return text, usage  # plus personne n'attend la suite
+                        return text, usage, model  # plus personne n'attend la suite
         line = response.readline(MAX_RESPONSE)
     if not finished:
         raise LLMError(t("la réponse a été coupée, repose ta question"))
-    return text, usage
+    return text, usage, model
 
 
 def _streamed(
     config: Settings, key: str, body: dict, on_text: OnText
-) -> tuple[str, object]:
+) -> tuple[str, object, object]:
     path = "chat/completions"
     live = {**body, "stream": True, "stream_options": {"include_usage": True}}
     try:
@@ -199,20 +203,23 @@ def complete(
     messages: list[dict],
     record: Recorder = _ignore,
     on_text: OnText | None = None,
-) -> str:
+) -> tuple[str, Spent]:
     """`on_text` reçoit la réponse au fur et à mesure, et renvoie False pour arrêter."""
     if not config.model:
         raise LLMError(t("aucun modèle choisi dans les réglages"))
     body = {"model": config.model, "messages": messages}
+    start = time.monotonic()
     if on_text:
-        text, usage = _streamed(config, key, body, on_text)
+        text, usage, served = _streamed(config, key, body, on_text)
     else:
-        text, usage = _whole(_call(config, key, "chat/completions", body))
+        text, usage, served = _whole(_call(config, key, "chat/completions", body))
     try:
         record(config.model, usage, config.price)
     except OSError:
         pass  # une statistique manquée ne doit pas faire perdre la réponse
-    return text
+    # Le service précise parfois la version exacte du modèle.
+    model = served[:100] if isinstance(served, str) and served else config.model
+    return text, spent(model, usage, config.price, time.monotonic() - start)
 
 
 def list_models(config: Settings, key: str) -> list[Model]:
@@ -363,13 +370,11 @@ class Brain:
         on_text: OnText | None = None,
     ) -> Reply:
         key = self._get_key()
-        answer = complete(config, key, messages, self._record, on_text)
+        answer, used = complete(config, key, messages, self._record, on_text)
         messages = [*messages, {"role": "assistant", "content": answer}]
         command, reason = _proposal(answer)
         if not command:
-            return Reply(
-                question, answer.strip(), messages=tuple(messages), steps=steps
-            )
+            return Reply(question, answer.strip(), "", tuple(messages), used, steps)
         if steps >= MAX_COMMANDS:
             raise LLMError(t("l'IA demande trop de commandes, je m'arrête là"))
         # Une IA trompée par ce qu'elle lit ne doit pas pouvoir te tendre un piège.
@@ -378,15 +383,15 @@ class Brain:
             or analysis.analyse_command(command).level == "dangereux"
         ):
             raise LLMError(t("l'IA propose une commande dangereuse, je l'ai écartée"))
-        return Reply(question, reason, command, tuple(messages), steps)
+        return Reply(question, reason, command, tuple(messages), used, steps)
 
     def models(self) -> list[Model]:
         return list_models(self._load(), self._get_key())
 
     def test(self) -> str:
-        return self._ask(self._load(), "Réponds : ok", "ok ?")
+        return self._ask(self._load(), "Réponds : ok", "ok ?")[0]
 
-    def _ask(self, config: Settings, system: str, user: str) -> str:
+    def _ask(self, config: Settings, system: str, user: str) -> tuple[str, Spent]:
         messages = _messages(system, user)
         return complete(config, self._get_key(), messages, self._record)
 
@@ -397,7 +402,7 @@ class Brain:
         if looks_like_password(content):
             return event
         try:
-            trust, opinion = self._judge(config, event, content)
+            trust, opinion, used = self._judge(config, event, content)
         except Exception as error:  # l'IA est un plus : le verdict local reste valable
             return replace(event, opinion=t("Avis indisponible : {error}", error=error))
         return replace(
@@ -405,18 +410,22 @@ class Brain:
             trust=min(trust, event.trust + MAX_RAISE),
             rules_trust=event.trust,
             opinion=opinion,
+            spent=used,
         )
 
-    def _judge(self, config: Settings, event: Event, content: str) -> tuple[int, str]:
+    def _judge(
+        self, config: Settings, event: Event, content: str
+    ) -> tuple[int, str, Spent]:
         marker = secrets.token_hex(8)
         user = (
             f"Type : {event.kind}\nIndices déjà relevés : {' ; '.join(event.reasons)}\n"
             f"{marker}\n{redact(content)[:MAX_PROMPT]}\n{marker}"
         )
         system = _in_language(config.analysis_prompt) + _GUARD.format(marker=marker)
-        answer = self._ask(config, system, user)
+        answer, used = self._ask(config, system, user)
         try:
             data = json.loads(answer[answer.index("{") : answer.rindex("}") + 1])
-            return min(100, max(0, int(data["trust"]))), str(data["explanation"])[:800]
+            trust = min(100, max(0, int(data["trust"])))
+            return trust, str(data["explanation"])[:800], used
         except (ValueError, LookupError, TypeError, OverflowError) as error:
             raise LLMError(t("réponse de l'IA inexploitable")) from error

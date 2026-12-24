@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from michel import settings
-from michel.actions import actions_for
+from michel.actions import Gate, actions_for
 from michel.llm import Brain, LLMError
 from michel.redact import MASK, looks_like_password, redact
 from michel.settings import Settings
@@ -31,7 +31,7 @@ def server():
                 self.send_header("Location", "/ailleurs")
             self.end_headers()
             message = {"message": {"content": http.answer}}
-            usage = {"prompt_tokens": 9, "completion_tokens": 2}
+            usage: dict = {"prompt_tokens": 9, "completion_tokens": 2}
             if http.events and body.get("stream"):
                 for event in http.events:
                     self.wfile.write(f"data: {event}\n\n".encode())
@@ -353,3 +353,27 @@ def test_service_without_streaming(brain, server):
         brain.chat("place ?", None, lambda text: True)
     bodies = [body for _, _, body in server.seen]
     assert [body.get("stream", False) for body in bodies] == [True, True, False]
+
+
+def test_reply_tells_what_it_used(brain, config, server):
+    config.price_sent, config.price_received = 2.0, 8.0
+    server.answer = "Salut."
+    used = brain.chat("comment vas-tu ?").spent
+    assert (used.model, used.sent, used.received) == ("modele", 9, 2)
+    assert used.cost == pytest.approx(34e-6) and used.seconds > 0
+    end = {"choices": [], "model": "modele-2026", "usage": {"prompt_tokens": 5}}
+    server.events = [piece("Il"), json.dumps(end), "[DONE]"]
+    used = brain.chat("place ?", None, lambda text: True).spent
+    assert (used.model, used.sent) == ("modele-2026", 5)
+
+
+def test_opinion_tells_what_it_used_even_after_quarantine(brain, tmp_path):
+    path = tmp_path / "x.sh"
+    path.write_text("#!/bin/sh\nchmod 777 notes\n")
+    event = brain.file(path)
+    assert event.spent.sent == 9
+    gate = Gate(tmp_path / "data", lambda text: None)
+    [action] = actions_for(event)
+    gate.grant(action)
+    gate.execute(action)
+    assert [e.subject for e in gate.quarantined()] == [str(path)]
