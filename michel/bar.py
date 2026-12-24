@@ -71,6 +71,11 @@ AI_NEEDS = N(
     "commandes et les fichiers, avec mes règles locales."
 )
 
+AI_SENDS = N(
+    "Voici exactement ce qui sera envoyé à {service}, avec ton prompt d'analyse. Les "
+    "secrets reconnus sont masqués, mais ce filtre peut en manquer."
+)
+
 FORGET = 30 * 60  # secondes : ensuite, une nouvelle conversation commence
 
 
@@ -109,6 +114,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._request = 0
         self._reply: Reply | None = None  # dernière réponse de l'IA
         self._pending: Gtk.Button | None = None  # accord attendu
+        self._refusal: Gtk.Button | None = None  # son bouton de refus
         self._details: list[Gtk.Widget] = []
         self._decision: list[Gtk.Widget] = []
         self._passing = False  # le dernier message annonce seulement une attente
@@ -628,6 +634,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         )
         allow = self.buttons.get_first_child()
         self._pending = allow
+        self._refusal = self.buttons.get_last_child()
         # Une fois décidé, la commande reste visible, mais grisée.
         self._details = [*extra[1:], self.buttons]
         self._decision = [self.title_label, self.text_label, command, self.buttons]
@@ -640,7 +647,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         word = text.casefold().strip(" .!")
         if word in meta("_no"):
             self.entry.set_text("")
-            self._refuse()
+            self._refusal.emit("clicked")
             return True
         if word in meta("_yes"):
             # Bouton bloqué : la case du risque n'est pas cochée.
@@ -695,8 +702,52 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             here = action.name == "run"
             act = self._ask if here else lambda a: self._leave(event, a)
             buttons.append((f"{action.label}…", lambda a=action, act=act: act(a)))
+        if self._brain.can_advise(event):
+            buttons.append((t("Demander à l'IA…"), lambda: self._consult(event)))
         trust = t("Confiance {n}/100", n=event.trust)
         self.say(f"{t(sentence)} {trust}", reasons, state, buttons, spent=event.spent)
+
+    def _consult(self, event: Event) -> None:
+        """Montre ce qui partirait vers l'IA, et attend l'accord."""
+        if self._running:
+            return
+        try:
+            inquiry = self._brain.inquiry(event)
+        except LLMError as error:
+            self._failed(str(error))
+            return
+        note = t(AI_SENDS, service=self._brain.service)
+        self.say(t("Demander à l'IA ?"), note, keep=False)
+        content = self._label("monospace", clean(inquiry.text))
+        content.add_css_class("command")
+        shown = Gtk.ScrolledWindow(
+            child=content,
+            hscrollbar_policy=Gtk.PolicyType.NEVER,
+            propagate_natural_height=True,
+            max_content_height=180,
+            css_classes=["card"],
+        )
+        self._last.insert_child_after(shown, self.buttons.get_prev_sibling())
+
+        def advised(new: Event) -> None:
+            self._app.update(new)
+            self.answer(new)
+
+        def send() -> None:
+            self.say("", t("L'IA réfléchit…"), keep=False)
+            self._passing = True
+            self._think(lambda: self._brain.opinion(event, inquiry), advised)
+
+        self._add_buttons(
+            [
+                (t("Envoyer"), send),
+                (t("Annuler"), lambda: self.say("", t("D'accord, je n'envoie rien."))),
+            ]
+        )
+        self._pending = self.buttons.get_first_child()
+        self._refusal = self.buttons.get_last_child()
+        self._details = [self.buttons]
+        self._decision = [self.title_label, self.text_label, shown, self.buttons]
 
     def _remove_last(self) -> None:
         exchange = self._exchange

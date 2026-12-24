@@ -1,5 +1,7 @@
 """Liste des processus dans la fenêtre. Lue à l'ouverture et à la demande."""
 
+from dataclasses import replace
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -8,6 +10,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from michel import activity, processes  # noqa: E402
 from michel.i18n import number, t  # noqa: E402
+from michel.models import Event  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 
@@ -31,6 +34,15 @@ def details(process: Process) -> list[tuple[str, str]]:
     ]
 
 
+def facts(process: Process) -> list[tuple[str, str]]:
+    """Ce qui aide à juger le programme, sans ce qui t'identifie."""
+    return [
+        (t("Programme"), process.program or t("illisible sans droits administrateur")),
+        (t("Lancé par"), process.parent),
+        *activity.details(process.activity),
+    ]
+
+
 class ProcessView(Gtk.Box):
     def __init__(self, background, make_icon, on_selected, on_activated):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -39,6 +51,7 @@ class ProcessView(Gtk.Box):
         self._on_selected = on_selected
         self._loading = False
         self.shown: list[Process] = []
+        self._opinions: dict[tuple[int, str], Event] = {}
 
         self.search = Gtk.SearchEntry(placeholder_text=t("Filtrer"), hexpand=True)
         self.search.connect(
@@ -74,7 +87,22 @@ class ProcessView(Gtk.Box):
         finally:
             self._loading = False
 
+    def advise(self, process: Process, event: Event) -> None:
+        """Garde l'avis de l'IA, même quand la liste est relue."""
+        self._opinions[process.pid, event.started] = event
+        self._show(self.shown)
+
+    def _with_opinion(self, process: Process) -> Process:
+        event = process.event
+        known = self._opinions.get((process.pid, event.started))
+        # Un avis donné sur d'autres signes ne vaut plus.
+        if known is None or event.spent or known.reasons != event.reasons:
+            return process
+        return replace(process, event=replace(known, id=event.id, pid=event.pid))
+
     def _show(self, found: list[Process]) -> None:
+        found = [self._with_opinion(process) for process in found]
+        found.sort(key=lambda p: p.event.trust)  # l'ordre d'origine départage
         selected = self.listbox.get_selected_row()
         previous = self.shown[selected.get_index()] if selected else None
         self.listbox.remove_all()

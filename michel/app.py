@@ -8,6 +8,7 @@ import os
 import sys
 import threading
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import gi
@@ -25,14 +26,14 @@ from michel.actions import (  # noqa: E402
     Gate,
     actions_for,
 )
-from michel.bar import AI_NEEDS, Bar  # noqa: E402
+from michel.bar import AI_NEEDS, AI_SENDS, Bar  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
-from michel.llm import Brain  # noqa: E402
+from michel.llm import Brain, LLMError  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
-from michel.process_view import ProcessView, details  # noqa: E402
+from michel.process_view import ProcessView, details, facts  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
@@ -85,7 +86,7 @@ def _group(title: str, child: Gtk.Widget) -> Gtk.Box:
 
 
 def _detail(
-    event: Event, result: str, on_action, info=(), question="", answer=""
+    event: Event, result: str, on_action, info=(), question="", answer="", on_ask=None
 ) -> Gtk.Widget:
     style = _STYLE[event.level][0]
     page = Gtk.Box(
@@ -155,6 +156,10 @@ def _detail(
         button.add_css_class("pill")
         button.connect("clicked", lambda _button, a=action: on_action(a))
         buttons.append(button)
+    if on_ask:
+        ask = Gtk.Button(label=t("Demander à l'IA…"), css_classes=["pill"])
+        ask.connect("clicked", lambda _button: on_ask())
+        buttons.append(ask)
     page.append(buttons)
 
     if result:
@@ -387,7 +392,7 @@ class Window(Adw.ApplicationWindow):
         def target():
             try:
                 value = work()
-            except (OSError, ValueError, ActionError) as error:
+            except (OSError, ValueError, ActionError, LLMError) as error:
                 GLib.idle_add(self.toast, t("Échec : {error}", error=error))
             else:
                 GLib.idle_add(done, value)
@@ -488,6 +493,43 @@ class Window(Adw.ApplicationWindow):
             self.toast(t("Commande en cours…"))
         self._background(lambda: self.gate.execute(action), done)
 
+    def ask_ai(self, event: Event, process: Process | None = None) -> None:
+        """Montre exactement ce qui partirait, et attend l'accord."""
+        try:
+            inquiry = self._brain.inquiry(event, facts(process) if process else None)
+        except LLMError as error:
+            self.toast(t("Échec : {error}", error=error))
+            return
+        dialog = Adw.AlertDialog(
+            heading=t("Demander à l'IA ?"),
+            body=t(AI_SENDS, service=self._brain.service),
+        )
+        text = _label(clean(inquiry.text), "monospace", "card", "subject")
+        dialog.set_extra_child(
+            Gtk.ScrolledWindow(
+                child=text, propagate_natural_height=True, max_content_height=260
+            )
+        )
+        dialog.add_response("refuse", t("Annuler"))
+        dialog.add_response("send", t("Envoyer"))
+        dialog.set_default_response("refuse")
+        dialog.set_close_response("refuse")
+
+        def advised(new: Event) -> None:
+            if process:
+                self.processes.advise(process, new)
+            else:
+                self.update(new)
+
+        def answered(_dialog, response):
+            if response == "send":
+                self.toast(t("L'IA réfléchit…"))
+                self._background(lambda: self._brain.opinion(event, inquiry), advised)
+
+        dialog.connect("response", answered)
+        dialog.present(self)
+        self.dialog = dialog
+
     def _clear_clipboard(self, _text: str) -> None:
         self.get_clipboard().set("")
 
@@ -506,15 +548,28 @@ class Window(Adw.ApplicationWindow):
         if all(known.id != event.id for known in self.events):
             self._insert(event)
 
-    def _insert(self, event: Event) -> None:
-        self.events.insert(0, event)
+    def update(self, event: Event) -> None:
+        """Remplace un élément de l'historique par sa version avec avis."""
+        ids = [known.id for known in self.events]
+        if event.id not in ids:
+            return
+        index = ids.index(event.id)
+        shown = self._current and self._current[0].id == event.id
+        self.listbox.remove(self.listbox.get_row_at_index(index))
+        del self.events[index]
+        self._insert(event, index)
+        if shown:
+            self.listbox.select_row(self.listbox.get_row_at_index(index))
+
+    def _insert(self, event: Event, index: int = 0) -> None:
+        self.events.insert(index, event)
         row = _row(
             " ".join(event.subject[:300].split()),
             subtitle=f"{t(event.kind)} · {event.time} · {event.trust}/100",
             title_lines=1,
         )
         row.add_prefix(_icon(event, 16))
-        self.listbox.prepend(row)
+        self.listbox.insert(row, index)
 
     def toast(self, text: str) -> None:
         self.toasts.dismiss_all()
@@ -527,7 +582,8 @@ class Window(Adw.ApplicationWindow):
             self._show(self.events[row.get_index()])
 
     def _on_process(self, process: Process) -> None:
-        self._show(process.event, process)
+        if self.tabs.get_visible_child_name() == "processes":
+            self._show(process.event, process)
 
     def _show(self, event: Event, process: Process | None = None) -> None:
         self._current = (event, process)
@@ -537,8 +593,11 @@ class Window(Adw.ApplicationWindow):
         info = details(process) if process else ()
         question = self.questions.get(event.id, "")
         answer = self.answers.get(event.id, "")
+        ask = None
+        if self._brain.can_advise(event):
+            ask = partial(self.ask_ai, event, process)
         self.content.set_content(
-            _detail(event, result, self.request, info, question, answer)
+            _detail(event, result, self.request, info, question, answer, ask)
         )
 
 
@@ -625,6 +684,10 @@ class Michel(Adw.Application):
             self._window = Window(self, self._brain, self._data_dir)
             self._window.connect("close-request", self._on_window_closed)
         return self._window
+
+    def update(self, event: Event) -> None:
+        if self._window:
+            self._window.update(event)
 
     def open_window(self, event: Event | None = None, action=None) -> None:
         self._get_window().present()
