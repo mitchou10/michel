@@ -17,6 +17,7 @@ from michel.platforms.posix import protected
 
 _CODESIGN = "/usr/bin/codesign"
 _BREW = re.compile(r"/(?:opt/homebrew|usr/local)/(?:Cellar|Caskroom)/([^/]+)/")
+_SYSTEM = re.compile(r"/(?:System/(?!Volumes/)|usr/(?!local/)|bin/|sbin/)")
 _APPLE = "Software Signing"
 _STORE = "Apple Mac OS Application Signing"
 _DEVELOPER = "Developer ID Application: "
@@ -73,14 +74,22 @@ def _signed(path: str) -> Origin | None:
     return signer(details) if code == 0 else None
 
 
-def _sealed(info: os.stat_result) -> bool:
-    """Sur le volume de macOS : en lecture seule, et vérifié au démarrage."""
-    read_only = os.statvfs("/").f_flag & os.ST_RDONLY
-    return bool(read_only) and info.st_dev == os.stat("/").st_dev
+def _sealed(path: str, info: os.stat_result) -> bool:
+    """Sur le volume de macOS : en lecture seule, et vérifié au démarrage.
+
+    `st_dev` ne suffit pas : macOS donne le même numéro au volume de tes fichiers. C'est
+    donc le volume de ce fichier qui doit être en lecture seule, pas celui de « / ».
+    """
+    return (
+        bool(_SYSTEM.match(path))
+        and info.st_uid == 0
+        and info.st_dev == os.stat("/").st_dev
+        and bool(os.statvfs(path).f_flag & os.ST_RDONLY)
+    )
 
 
 def _judge(path: str, info: os.stat_result) -> Origin:
-    if _sealed(info):
+    if _sealed(path, info):
         return Origin("sealed")
     if found := _signed(path):
         return found

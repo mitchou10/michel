@@ -160,6 +160,35 @@ def test_an_invalid_signature_is_never_read(monkeypatch):
     assert len(calls) == 1 and "--verify" in calls[0]
 
 
+def _status(uid=0, dev=1):
+    return os.stat_result([0o100755, 5, dev, 1, uid, 0, 10, 0, 0, 0])
+
+
+@pytest.mark.parametrize(
+    ("path", "uid", "read_only", "sealed"),
+    [
+        ("/bin/ls", 0, True, True),
+        ("/System/Library/x", 0, True, True),
+        ("/bin/ls", 0, False, False),  # protection de macOS désactivée
+        ("/bin/ls", 501, True, False),
+        ("/Users/u/x.sh", 501, False, False),
+        ("/Users/u/x.sh", 0, True, False),
+        ("/usr/local/bin/x", 0, True, False),
+        ("/System/Volumes/Data/Users/u/x", 0, True, False),
+    ],
+)
+def test_only_files_of_macos_are_sealed(monkeypatch, path, uid, read_only, sealed):
+    """Les deux volumes ont le même numéro, et « / » est toujours en lecture seule."""
+
+    def volume(asked):
+        flag = os.ST_RDONLY if asked == "/" or read_only else 0
+        return os.statvfs_result([0] * 8 + [flag, 255])
+
+    monkeypatch.setattr(signatures.os, "statvfs", volume)
+    monkeypatch.setattr(signatures.os, "stat", lambda _path: _status())
+    assert signatures._sealed(path, _status(uid)) is sealed
+
+
 def test_scripts_of_mac_interpreters():
     assert script(["/x/Python.app/Contents/MacOS/Python", "/x/a.py"]) == "/x/a.py"
     assert script(["osascript", "-e", "beep"]) == ""
@@ -313,12 +342,16 @@ def test_real_scan():
 def test_real_origins(tmp_path):
     assert signatures.find(["/bin/ls"])["/bin/ls"] == Origin("sealed")
     assert analyse_command("ls -la").level == "probablement légitime"
+    notes = tmp_path / "notes.txt"
+    notes.write_text("bonjour", encoding="utf-8")
+    assert analyse_file(notes).level == "inconnu"
     copy = tmp_path / "ls"
     copy.write_bytes(Path("/bin/ls").read_bytes())
     assert signatures.find([str(copy)])[str(copy)] == Origin("apple")
-    data = bytearray(copy.read_bytes())
-    data[len(data) // 2] ^= 0xFF
-    copy.write_bytes(data)
+    data = copy.read_bytes()
+    changed = data.replace(b"usage: ", b"usagE: ")
+    assert changed != data
+    copy.write_bytes(changed)
     assert signatures.find([str(copy)])[str(copy)].unknown
 
 
