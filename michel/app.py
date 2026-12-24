@@ -40,6 +40,7 @@ from michel.usage import Usage  # noqa: E402
 APP_ID = "io.github.mitchou10.Michel"
 _STYLE = {
     "probablement légitime": ("success", "emblem-ok-symbolic"),
+    "inconnu": ("neutral", "dialog-question-symbolic"),
     "douteux": ("warning", "dialog-warning-symbolic"),
     "dangereux": ("error", "dialog-error-symbolic"),
 }
@@ -47,6 +48,8 @@ _STYLE = {
 _CSS = """
 .subject, .chart { padding: 12px; }
 levelbar.success block.filled { background-color: @success_color; }
+.neutral { color: @accent_color; }
+levelbar.neutral block.filled { background-color: @accent_bg_color; }
 levelbar.warning block.filled { background-color: @warning_color; }
 levelbar.error block.filled { background-color: @error_color; }
 """
@@ -128,10 +131,12 @@ def _detail(
             reasons.append(row)
         page.append(_group(t("Pourquoi"), reasons))
 
-    if info:
+    source = [(t("Origine du programme"), event.origin)] if event.origin else []
+    facts_shown = [*source, *info]
+    if facts_shown:
         facts = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         facts.add_css_class("boxed-list")
-        for name, value in info:
+        for name, value in facts_shown:
             row = _row(name, subtitle_lines=0, subtitle_selectable=True)
             row.set_subtitle(clean(value))
             row.add_css_class("property")

@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from michel import settings
+from michel import origin, settings
 from michel.actions import Gate, actions_for
 from michel.llm import Brain, LLMError
 from michel.redact import MASK, looks_like_password, redact
@@ -63,7 +63,10 @@ def config(server):
 
 
 @pytest.fixture
-def brain(config):
+def brain(config, monkeypatch):
+    # Sans dépendre des paquets de la machine de test.
+    known = origin.Origin("package", "x")
+    monkeypatch.setattr(origin, "of_command", lambda command: known)
     return Brain(lambda: "cle", lambda: config)
 
 
@@ -74,6 +77,13 @@ def test_opinion_cannot_waive_the_risk_confirmation(brain, server):
     assert actions_for(event)[0].risky
     path, authorization, _ = server.seen[0]
     assert (path, authorization) == ("/v1/chat/completions", "Bearer cle")
+
+
+def test_opinion_cannot_replace_a_proof_of_origin(brain, monkeypatch):
+    unknown = origin.Origin("unknown", "x")
+    monkeypatch.setattr(origin, "of_command", lambda command: unknown)
+    event = brain.command(DOUBTFUL)
+    assert (event.trust, event.level) == (60, "douteux")
 
 
 def test_opinion_can_lower_trust(brain, server):

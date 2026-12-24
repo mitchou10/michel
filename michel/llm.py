@@ -407,7 +407,7 @@ class Brain:
             return replace(event, opinion=t("Avis indisponible : {error}", error=error))
         return replace(
             event,
-            trust=min(trust, event.trust + MAX_RAISE),
+            trust=min(trust, event.trust + MAX_RAISE, event.cap),
             rules_trust=event.trust,
             opinion=opinion,
             spent=used,
