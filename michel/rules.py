@@ -115,7 +115,7 @@ Finding = tuple[int, str]
 COMPILED = N("programme exécutable, contenu non vérifiable ici")
 
 
-def _urls(text: str) -> list[Finding]:
+def check_urls(text: str) -> list[Finding]:
     found = []
     for url in _URL.findall(text)[:50]:
         try:
@@ -143,7 +143,7 @@ def check_text(text: str) -> list[Finding]:
     found = [(p, reason) for p, rx, reason in _COMPILED if rx.search(text)]
     if clean(text) != text:
         found.append((HIGH, N("contient des caractères invisibles ou de contrôle")))
-    return found + _urls(text)
+    return found + check_urls(text)
 
 
 def digest(path: Path) -> str:

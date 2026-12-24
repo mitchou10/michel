@@ -349,6 +349,7 @@ def known(event: Event) -> list[tuple[str, str]]:
     """Ce que Michel sait d'autre sur l'élément."""
     rows = [
         (t("Origine du programme"), event.origin),
+        (t("Téléchargé depuis"), event.site),
         (t("Fichier en cause dans l'archive"), event.inside),
     ]
     return [(name, value) for name, value in rows if value]
