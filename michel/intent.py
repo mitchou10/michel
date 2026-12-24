@@ -26,6 +26,10 @@ _WINDOW = re.compile(
     r"|historique))$",
     re.I,
 )
+_SETTINGS = re.compile(
+    r"^(?:ouvre\s+)?(?:les\s+)?(?:r[ée]glages?|param[èe]tres?|config(?:uration)?)$",
+    re.I,
+)
 _HELLO = re.compile(r"^(?:bonjour|bonsoir|salut|coucou|hello)(?:\s+michel)?\W*$", re.I)
 _HELP = re.compile(r"^(?:aide|help|\?|que sais[- ]tu faire\s*\??)$", re.I)
 _BUILTINS = {"cd", "eval", "exec", "export", "history", "source", "unset", "alias"}
@@ -60,7 +64,12 @@ def understand(text: str) -> tuple[str, str | Path]:
     donnerait à tort un bon score.
     """
     text = text.strip()
-    for name, pattern in (("hello", _HELLO), ("help", _HELP), ("window", _WINDOW)):
+    for name, pattern in (
+        ("hello", _HELLO),
+        ("help", _HELP),
+        ("window", _WINDOW),
+        ("settings", _SETTINGS),
+    ):
         if pattern.match(text):
             return name, ""
     asked = _QUESTION.sub("", _POLITE.sub("", text)).strip()

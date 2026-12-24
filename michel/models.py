@@ -11,6 +11,8 @@ class Event:
     reasons: tuple[str, ...] = ()
     advice: str = ""
     digest: str = ""  # empreinte du fichier au moment de l'analyse
+    opinion: str = ""  # avis du LLM
+    rules_trust: int | None = None  # score des règles seules, si le LLM l'a changé
     quarantined: str = ""  # emplacement en quarantaine, s'il y est
 
     @property

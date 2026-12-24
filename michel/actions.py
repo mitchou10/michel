@@ -44,7 +44,10 @@ class Action:
     @property
     def risky(self) -> bool:
         """Demande une confirmation renforcée."""
-        return self.name in {"run", "restore"} and self.event.trust < 70
+        event = self.event
+        # Un avis favorable du LLM ne dispense jamais de cette confirmation.
+        trust = min(event.trust, event.rules_trust or event.trust)
+        return self.name in {"run", "restore"} and trust < 70
 
 
 def actions_for(event: Event) -> list[Action]:
