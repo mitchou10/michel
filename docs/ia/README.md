@@ -5,8 +5,26 @@ Tape `réglages` dans la barre, ou clique sur l'engrenage de la barre ou de la f
 ![Les réglages : adresse du service, modèle, clé et prompts](../images/07-reglages.png)
 
 1. Garde l'adresse d'OpenAI, ou mets celle d'un service compatible.
-2. Écris le nom du modèle et colle ta clé. Elle est gardée dans le trousseau GNOME.
+2. Colle ta clé, puis valide avec la coche ou Entrée. Elle est gardée dans le trousseau
+   GNOME. Michel te propose alors les modèles du service : clique sur celui que tu veux.
 3. Active « Utiliser l'IA », puis clique sur « Tester ».
+
+![La liste des modèles proposés, avec un filtre](../images/10-modeles.png)
+
+Sous chaque nom, Michel affiche ce que le service indique, les plus récents d'abord :
+
+| Information | Fournie par |
+|---|---|
+| date de création et propriétaire | OpenAI et la plupart des services |
+| taille de contexte, c'est-à-dire la longueur de texte acceptée | certains services |
+| prix et description | quelques services |
+
+L'API d'OpenAI ne donne ni prix, ni contexte, ni description : regarde son site pour les
+connaître. Une information absente n'est pas affichée.
+
+« Choisir… » rouvre cette liste. Les modèles qui ne servent pas à converser (images, voix…)
+sont masqués d'après leur nom. S'il en manque un, ou si le service ne donne pas de liste,
+écris son nom à la main.
 
 Plus bas, tu peux modifier les deux prompts ; « Par défaut » rétablit l'original.
 

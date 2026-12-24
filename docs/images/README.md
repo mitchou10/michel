@@ -58,3 +58,9 @@ Montre l'avis de l'IA. Voir [le tutoriel](../ia/README.md).
 Montre la liste des processus, fictifs eux aussi. Voir [le tutoriel](../processus/README.md).
 
 ![La liste des processus](09-processus.png)
+
+## 10-modeles
+
+Montre le choix du modèle, avec des modèles et des prix fictifs. Voir [le tutoriel](../ia/README.md).
+
+![Le choix du modèle](10-modeles.png)
