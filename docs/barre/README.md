@@ -30,8 +30,9 @@ La pastille donne le verdict :
 | jaune | 35 à 69 | douteux, à vérifier |
 | rouge | 0 à 34 | dangereux, à éviter |
 
-Si Michel répond « Je n'ai pas compris », c'est qu'il n'a reconnu ni commande ni fichier.
-Avec l'[IA activée](../ia/README.md), il répond aussi aux autres questions.
+Si Michel n'a reconnu ni commande ni fichier, il lui faut une [IA](../ia/README.md) pour
+répondre : il te propose de la configurer, ou répond « Je n'ai pas compris » si tu l'as
+coupée.
 
 ---
 
