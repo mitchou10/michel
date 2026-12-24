@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/mitchou10/michel/compare/v0.3.1...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* check a screenshot with a vision model ([2b75f3d](https://github.com/mitchou10/michel/commit/2b75f3d7cc22dc6576699f93cd7e96e1ba2f7778))
+
 ## [0.3.1](https://github.com/mitchou10/michel/compare/v0.3.0...v0.3.1) (2026-12-24)
 
 
