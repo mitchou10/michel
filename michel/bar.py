@@ -42,7 +42,7 @@ _STATES = {
 _HELP = (
     "Colle une commande ou le chemin d'un fichier, et je te dis ce que j'en pense. "
     "Tu peux aussi écrire « presse-papier », « processus », "
-    "« historique » ou « réglages »."
+    "« consommation », « historique » ou « réglages »."
 )
 
 
@@ -135,9 +135,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         button.connect("clicked", lambda _button: callback())
         return button
 
-    def _show_settings(self) -> None:
+    def _show_settings(self, page: str = "") -> None:
         self.set_visible(False)
-        self._open_settings()
+        self._open_settings(page, True)
 
     @staticmethod
     def _label(css: str) -> Gtk.Label:
@@ -155,6 +155,13 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.entry.set_placeholder_text(f"{hello}, je vérifie quoi pour toi ?")
         self._state("")
         self.revealer.set_reveal_child(False)
+        self.back()
+
+    def back(self) -> None:
+        """Rouvre la barre telle qu'on l'a laissée, avec sa dernière réponse."""
+        if not self.entry.get_placeholder_text():
+            self.toggle()  # jamais ouverte : rien à retrouver
+            return
         self.present()
         self.entry.grab_focus()
 
@@ -183,6 +190,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._leave()
         elif intent == "settings":
             self._show_settings()
+        elif intent == "usage":
+            self._show_settings("usage")
         elif intent == "processes":
             self.set_visible(False)
             self._open_processes()
