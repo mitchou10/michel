@@ -110,3 +110,14 @@ def test_origin_never_raises_a_score():
     found = [(65, "signe")]
     assert score("commande", "x", found, 90, source=Origin("package")).trust == 25
     assert score("commande", "x", [], 90, source=Origin("system")).trust == 75
+
+
+def test_compiled_program_counts_on_its_package(installed, monkeypatch):
+    installed.write_bytes(b"\x7fELF" + b"\0" * 20)
+    assert analyse_file(installed).level == "dangereux"  # modifié depuis
+    known = Origin("package", "outil")
+    monkeypatch.setattr(origin, "find", lambda paths: dict.fromkeys(paths, known))
+    assert analyse_file(installed).trust == 90
+    unknown = Origin("unknown", "x")
+    monkeypatch.setattr(origin, "find", lambda paths: dict.fromkeys(paths, unknown))
+    assert analyse_file(installed).trust == 45
