@@ -115,7 +115,7 @@ Montre le menu « ⋯ » d'une réponse, avec des nombres fictifs. Voir [le tuto
 
 ## 19-commandes
 
-Montre la liste des commandes « / ». Voir [le tutoriel](../barre/README.md#les-commandes--).
+Montre la liste des commandes « / ». Voir [le tutoriel](../barre/README.md#les-commandes---).
 
 ![Les commandes de la barre](19-commandes.png)
 

@@ -1,82 +1,99 @@
 # Michel
 
-Assistant local pour Linux qui juge la légitimité des commandes, téléchargements et
-contenus du presse-papier, avec un score de confiance.
+[![CI](https://github.com/mitchou10/michel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mitchou10/michel/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)](pyproject.toml)
+[![Linux, GNOME](https://img.shields.io/badge/platform-Linux%20%7C%20GNOME-lightgrey.svg)](#requirements)
 
-**[Tutoriel avec captures d'écran](docs/README.md)**
+A desktop assistant for Linux that tells you whether a command, a download, a copied text or a
+running process looks legitimate, with a confidence score. It can also act for you, but only
+after you say yes.
 
-![La barre d'assistance](docs/images/02-barre-danger.png)
+![Michel advises against a command that runs a script from the internet](docs/images/02-barre-danger.png)
 
-## Ce qui marche
+**[Tutorial with screenshots](docs/README.md)** (in French). The app itself is available in French
+and English.
 
-- Vérifier à la demande une commande, un fichier ou le presse-papier, par des règles
-  locales et en cherchant [d'où vient le programme](docs/verdict/README.md). Rien n'est envoyé sur le réseau tant que l'IA n'est pas activée.
-- Regarder dans les [archives et les paquets](docs/fichiers/README.md), et alerter si un
-  téléchargement est suspect.
-- Analyser les processus en cours, avec leur origine et leurs connexions, être
-  [alerté](docs/processus/README.md#être-alerté) si l'un est suspect, et en arrêter un.
-- Agir : exécuter la commande, mettre un fichier en quarantaine ou le restaurer,
-  vider le presse-papier.
+## What it does
 
-Un score élevé veut dire « aucun signe suspect connu », pas « sûr ».
+- **Checks** a command, a file, the clipboard or a running process with local rules, and looks for
+  [where the program comes from](docs/verdict/README.md).
+- **Looks inside** [archives and packages](docs/fichiers/README.md) without running anything.
+- **Warns you**, if you turn it on, about a suspicious [copy](docs/presse-papier/README.md),
+  [process](docs/processus/README.md#être-alerté) or [download](docs/fichiers/README.md).
+- **Acts with your consent**: runs a command, quarantines or restores a file, stops a process,
+  clears the clipboard.
+- **Asks an AI**, if you connect one: a [second opinion](docs/ia/README.md), a
+  [step-by-step investigation](docs/analyse/README.md), or a
+  [conversation](docs/questions/README.md) about a result.
 
-## Barre d'assistance
+> [!IMPORTANT]
+> A high score means "no known suspicious sign", not "safe". Michel is not an antivirus: a new or
+> well-hidden attack can get a good score.
 
-`make bar` ouvre une petite barre : colle une commande, un chemin de fichier, ou écris
-« presse-papier », « historique » ou « aide ». Elle reste ouverte jusqu'à Échap ou la croix, et
-Michel reste en arrière-plan (environ 35 Mo, aucune activité au repos).
+## Quick start
 
-`make bar-install` ajoute les raccourcis Super+J (la barre) et Super+Maj+J ([analyser ta dernière
-copie](docs/presse-papier/README.md)), et le lancement avec la session ;
-`make bar-remove` les retire. La barre comprend des phrases simples par des règles
-locales ; si l'IA est activée, elle répond aussi aux autres questions et la discussion
-continue dans la barre. Aucune action ne part sans ton accord. Tes
-[conversations](docs/conversations/README.md) sont gardées sur ta machine.
+### Requirements
 
-## Réglages et IA
-
-« Réglages » dans le menu de la barre, ou l'engrenage de la fenêtre : adresse du service (OpenAI ou toute
-API compatible), modèle, clé et prompts. L'IA est désactivée par défaut.
-
-- La clé est gardée dans le trousseau GNOME, le reste dans `~/.config/michel/config.json`.
-- L'IA reçoit seulement les éléments douteux, ceux pour lesquels tu cliques sur « Demander à
-  l'IA… », et les questions posées dans la barre. Les
-  secrets reconnus sont masqués, mais ce filtre peut en manquer.
-- Pour un fichier, elle reçoit son nom et, si c'est un script, son début.
-- Pour répondre, elle peut proposer une commande ou demander à lire un fichier : Michel te
-  demande ton accord, puis lui envoie le résultat. Voir [le tutoriel](docs/questions/README.md).
-- « Analyse approfondie… » lui fait mener [une enquête](docs/analyse/README.md), étape par étape.
-- Elle ne peut rien exécuter elle-même, ne relève un score que de 20 points au plus (90 maximum), et son avis
-  ne dispense jamais de cocher « J'ai compris le risque ».
-
-## Langue
-
-Français ou anglais, à choisir dans les réglages. Pour en ajouter une, il suffit d'[un
-fichier à traduire](michel/locales/README.md).
-
-## Autorisation
-
-Aucune action ne part sans accord explicite. Un accord vaut pour une action et une
-cible précises, une seule fois. Fermer la fenêtre de confirmation vaut refus. Un élément
-douteux ou dangereux demande en plus de cocher « J'ai compris le risque ».
-Seuls la quarantaine et le vidage du presse-papier peuvent être autorisés pour toute la
-session. Une commande est toujours redemandée.
-
-## Pas encore fait
-
-Surveillance en arrière-plan. Les commandes
-`uv run michel history|show|notify` affichent encore des exemples fictifs.
-
-## Utilisation
-
-La fenêtre utilise le Python et le GTK du système :
-`sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1`.
+Michel is developed and tested on Ubuntu 26.04 with GNOME. The interface uses the system's Python
+and GTK:
 
 ```bash
-make app        # ouvre la fenêtre
-make shortcut   # ajoute Michel au menu des applications
-make tests
+sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
 ```
 
-Les commandes autorisées tournent sans terminal, depuis le dossier personnel : celles
-qui demandent une saisie (dont le mot de passe `sudo`) échouent. Limite : 5 minutes.
+### Run it
+
+```bash
+git clone https://github.com/mitchou10/michel.git
+cd michel
+make bar
+```
+
+Type `ls -la` in the bar, then press Enter: that is your first check. Type `help` to see what else
+it understands.
+
+| Command | Effect |
+|---|---|
+| `make bar` | opens or closes the assistant bar |
+| `make app` | opens the main window |
+| `make bar-install` | adds Super+J (bar) and Super+Shift+J (check the last copy), and starts Michel with your session |
+| `make bar-remove` | undoes `make bar-install` |
+| `make shortcut` | adds Michel to the list of applications |
+
+## Your data
+
+- **Local by default.** Nothing goes over the network until you turn on the AI.
+- **Your choice of service.** Any OpenAI-compatible API works, including one on your machine.
+- **What the AI receives** is limited: doubtful items, your questions, and what you agree to send
+  after seeing it. [Full list](docs/ia/README.md). Known secrets are hidden first, but this filter
+  can miss some.
+- **API key**: kept in the GNOME keyring. Settings are in `~/.config/michel`, and conversations in
+  `~/.local/share/michel`.
+
+## Safeguards
+
+- No action runs without your explicit consent, for one action on one target. Closing the dialog
+  means no.
+- Only quarantine and clearing the clipboard can be allowed for a whole session. A command is
+  always asked again.
+- Doubtful, unknown and dangerous items need an extra confirmation.
+- The AI runs nothing itself. It can raise a score by 20 points at most, and never above what the
+  program's origin allows.
+
+## Limits
+
+- Linux with GNOME only. [Windows and macOS](https://github.com/mitchou10/michel/issues/30) are
+  planned.
+- Allowed commands run without a terminal, so those that ask for input, such as a `sudo` password,
+  fail. They stop after 5 minutes.
+- The `uv run michel history`, `show` and `notify` commands still show made-up examples.
+
+## Contributing
+
+Bug reports, detection rules and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
