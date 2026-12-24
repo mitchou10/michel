@@ -1,0 +1,53 @@
+# Workflows partagés : https://github.com/mitchou10/github-workflow
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    uses: mitchou10/github-workflow/.github/workflows/python-lint.yml@v0
+    with:
+      PYTHON_VERSION: "3.13"
+
+  typecheck:
+    uses: mitchou10/github-workflow/.github/workflows/python-typecheck.yml@v0
+    with:
+      PYTHON_VERSION: "3.13"
+
+  deadcode:
+    uses: mitchou10/github-workflow/.github/workflows/python-deadcode.yml@v0
+    with:
+      PYTHON_VERSION: "3.13"
+
+  # Les fichiers GTK (fenêtre, barre, réglages, trousseau) ne sont pas mesurés :
+  # leurs bibliothèques viennent du système et aucun test ne les charge.
+  coverage:
+    uses: mitchou10/github-workflow/.github/workflows/python-coverage.yml@v0
+    with:
+      PYTHON_VERSION: "3.13"
+
+  secrets:
+    uses: mitchou10/github-workflow/.github/workflows/scan-gitleaks.yml@v0
+
+  commits:
+    uses: mitchou10/github-workflow/.github/workflows/lint-commits.yml@v0
+    with:
+      CONFIG_FILE: .github/commitlint.config.mjs
+
+  # Seul contrôle à rendre obligatoire sur la branche main.
+  gate:
+    if: ${{ always() }}
+    needs: [lint, typecheck, deadcode, coverage, secrets, commits]
+    uses: mitchou10/github-workflow/.github/workflows/status-gate.yml@v0
+    with:
+      NEEDS: ${{ toJSON(needs) }}

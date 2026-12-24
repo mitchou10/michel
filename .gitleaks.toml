@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Faux identifiants des tests de masquage"
+paths = ['''^tests/test_llm\.py$''']
+regexTarget = "match"
+regexes = ['''moi:motdepasse''']
+condition = "AND"
