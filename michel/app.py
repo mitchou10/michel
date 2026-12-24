@@ -11,7 +11,11 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-import gi
+if os.environ.get("GSK_RENDERER") == "cairo":
+    # Sans accélération graphique, inutile d'en garder les bibliothèques en mémoire.
+    os.environ.setdefault("GDK_DISABLE", "gl,vulkan")
+
+import gi  # noqa: E402
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -37,6 +41,7 @@ from michel.process_view import ProcessView, details, facts  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
+from michel.watch import Alerts, ClipboardWatch  # noqa: E402
 
 APP_ID = "io.github.mitchou10.Michel"
 _STYLE = {
@@ -633,6 +638,8 @@ class Michel(Adw.Application):
         self._bar: Bar | None = None
         self._resident = False
         self._resume: Chat | None = None  # à rouvrir après un changement de langue
+        self._alerts = Alerts(self._open_alert)
+        self._watch = ClipboardWatch(self._alerts.send)
         self._return = False  # fermer les réglages ramène à la barre
 
     def do_startup(self) -> None:
@@ -646,6 +653,7 @@ class Michel(Adw.Application):
         )
         for name, callback in (
             ("bar", self.toggle_bar),
+            ("clipboard", self.check_clipboard),
             ("back", self.back_to_bar),
             ("settings", self.open_settings),
             ("quit", self.quit),
@@ -653,16 +661,35 @@ class Michel(Adw.Application):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda *_, run=callback: run())
             self.add_action(action)
+        self._apply_watch()
 
     def do_command_line(self, command_line) -> int:
         arguments = command_line.get_arguments()[1:]
         if "--background" in arguments:
             self.stay()
+        elif "--clipboard" in arguments:
+            self.check_clipboard()
         elif "--bar" in arguments:
             self.toggle_bar()
         else:
             self.open_window()
         return 0
+
+    def _apply_watch(self) -> bool:
+        """Suit le réglage. False si le bureau ne permet pas de surveiller."""
+        mode = settings.load().clipboard
+        self._watch.offer = mode == "offer"
+        if mode != "off":
+            return self._watch.start()
+        self._watch.stop()
+        return True
+
+    def _open_alert(self, event: Event, token: str) -> None:
+        bar = self._get_bar()
+        if token:
+            bar.set_startup_id(token)
+        bar.back()
+        bar.alert(event)
 
     def stay(self) -> None:
         """Reste en arrière-plan, sans fenêtre."""
@@ -672,6 +699,13 @@ class Michel(Adw.Application):
 
     def toggle_bar(self) -> None:
         self._get_bar().toggle()
+
+    def check_clipboard(self) -> None:
+        bar = self._get_bar()
+        if not bar.is_active():
+            bar.set_visible(False)  # rouverte, elle passe devant
+        bar.back()
+        bar.check_clipboard()
 
     def back_to_bar(self) -> None:
         bar = self._get_bar()
@@ -764,6 +798,8 @@ class Michel(Adw.Application):
             return
         if self._window:
             self._window.settings_changed()
+        if not self._apply_watch() and self._window:
+            self._window.toast(t("Ce bureau ne permet pas de surveiller les copies."))
         if self._return:
             self._return = False
             self.back_to_bar()
