@@ -6,7 +6,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
-from michel import processes  # noqa: E402
+from michel import activity, processes  # noqa: E402
 from michel.i18n import number, t  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
@@ -27,6 +27,7 @@ def details(process: Process) -> list[tuple[str, str]]:
         (t("Lancé par"), process.parent),
         (t("Mémoire"), size(process.memory)),
         (t("Processeur, en moyenne"), t("{n} %", n=number(process.cpu, 1))),
+        *activity.details(process.activity),
     ]
 
 

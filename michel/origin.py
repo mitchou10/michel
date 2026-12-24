@@ -182,15 +182,19 @@ _CLOSING = {"for", "case", "select", "function", "fi", "done", "esac", "}"}
 _WRAPPERS = {"sudo", "env", "nohup", "nice", "time", "exec", "command", "xargs"}
 
 
+def interprets(program: str) -> bool:
+    """Ce programme exécute-t-il le code d'un autre fichier ?"""
+    return bool(_INTERPRETER.match(os.path.basename(program).lstrip("-")))
+
+
 def script(argv: list[str]) -> str | None:
     """Script lu par un interpréteur : son chemin, "" si le code est dans la commande.
 
     None si ce n'est pas un interpréteur, ou s'il n'a reçu aucun script.
     """
-    name = os.path.basename(argv[0]).lstrip("-") if argv else ""
-    if not _INTERPRETER.match(name):
+    if not argv or not interprets(argv[0]):
         return None
-    shell = name.endswith("sh")
+    shell = argv[0].endswith("sh")
     for argument in argv[1:]:
         if re.fullmatch(r"-[a-zA-Z]*c" if shell else r"-\w*[cmep]|--eval", argument):
             return ""
@@ -252,7 +256,7 @@ def _programs(command: str, depth: int = 0) -> list[Origin | str]:
                 found.append(Origin("inline"))
             elif code:
                 found.append(os.path.expanduser(code))
-            elif piped and _INTERPRETER.match(os.path.basename(name)):
+            elif piped and interprets(name):
                 found.append(Origin("unknown", t("code reçu d'une autre commande")))
             break
     return found
