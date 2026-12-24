@@ -1,4 +1,5 @@
 import hashlib
+from pathlib import Path
 
 import pytest
 
@@ -98,6 +99,11 @@ def test_interpreters_are_judged_on_their_script(installed):
 )
 def test_script(argv, expected):
     assert script(argv) == expected
+
+
+def test_shown_path_is_short():
+    path = f"{Path.home()}/./x.sh"
+    assert str(Origin("unknown", path)) == "inconnue : ~/x.sh"
 
 
 def test_origin_never_raises_a_score():

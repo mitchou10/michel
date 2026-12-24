@@ -196,7 +196,7 @@
   "L'IA réfléchit…": "The AI is thinking…",
   "Voici exactement ce qui sera envoyé à {service}, avec ton prompt d'analyse. Les secrets reconnus sont masqués, mais ce filtre peut en manquer.": "This is exactly what will be sent to {service}, along with your analysis prompt. Known secrets are hidden, but this filter can miss some.",
   "D'accord, je n'envoie rien.": "All right, I won't send anything.",
-  "{n} processus : {watch} à regarder, {unknown} inconnus": "{n} processes: {watch} to look at, {unknown} unknown",
+  "{n} processus : {watch} à regarder, {unknown} d'origine inconnue": "{n} processes: {watch} to look at, {unknown} of unknown origin",
   "tourne uniquement en mémoire, sans fichier sur le disque": "runs only in memory, with no file on disk",
   "exécute un programme depuis un dossier temporaire": "runs a program from a temporary folder",
   "son fichier a été supprimé ou mis à jour depuis": "its file has been deleted or updated since",
