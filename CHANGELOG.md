@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-rc.1](https://github.com/mitchou10/michel/compare/v0.2.0-rc...v0.2.0-rc.1) (2026-12-24)
+
+
+### Features
+
+* show the version in the menu and settings ([7ee4ca8](https://github.com/mitchou10/michel/commit/7ee4ca8b440316605b469860e4b10034e6ce22f8))
+
 ## [0.2.0-rc](https://github.com/mitchou10/michel/compare/v0.1.0...v0.2.0-rc) (2026-12-24)
 
 
