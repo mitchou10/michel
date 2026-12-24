@@ -40,6 +40,9 @@ window.michel-bar { border-radius: 22px; }
 .orb.thinking { animation: breathe 900ms ease-in-out infinite alternate; }
 .michel-bar .mine { padding: 6px 12px; border-radius: 14px; }
 .michel-bar .entry { font-weight: normal; }
+.exchange:not(:first-child) {
+  border-top: 1px solid alpha(currentColor, 0.12); padding-top: 14px;
+}
 .michel-bar .command { padding: 8px 12px; }
 @keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
 """
@@ -96,6 +99,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._running = False  # une commande autorisée est en cours
         self._closed = time.monotonic()
         self._last: Gtk.Widget | None = None
+        self._exchange: Gtk.Box | None = None  # une question et ses réponses
         self.chat: Chat | None = None  # conversation affichée
         self._listing = False  # la liste des conversations est affichée
         self._inviting = False  # la réponse affichée propose de régler l'IA
@@ -221,8 +225,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def back(self) -> None:
         """Rouvre la barre, avec la conversation en cours si elle est récente."""
         if self._inviting and self._last and self._brain.configured:
-            self.thread.remove(self._last)
-            self._last = None
+            self._remove_last()
             self._inviting = False
         old = time.monotonic() - self._closed > FORGET
         if not self._running and (old or not self.thread.get_first_child()):
@@ -239,6 +242,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._request += 1
         self._show_thread()
         self._reply = self._pending = self._last = self.chat = None
+        self._exchange = None
         self._inviting = self._passing = self._live = False
         while child := self.thread.get_first_child():
             self.thread.remove(child)
@@ -509,7 +513,16 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         trust = t("Confiance {n}/100", n=event.trust)
         self.say(f"{t(sentence)} {trust}", reasons, state, buttons)
 
-    def _append(self, child: Gtk.Widget) -> None:
+    def _remove_last(self) -> None:
+        exchange = self._exchange
+        exchange.remove(self._last)
+        self._last = None
+        if not exchange.get_first_child():
+            self.thread.remove(exchange)
+            self._exchange = None
+
+    def _append(self, child: Gtk.Widget, new: bool = False) -> None:
+        """Ajoute un message à l'échange en cours, ou à un nouveau, placé en haut."""
         self._show_thread()
         # Un ancien bouton ne doit plus pouvoir agir sur une demande dépassée.
         if self._last and self._pending:
@@ -517,13 +530,20 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             for old in self._details:
                 old.set_visible(False)
         if self._last and self._passing:
-            self.thread.remove(self._last)
+            self._remove_last()
         self._live = self._passing = False
         self._aim = None
         self._pending = None
         self._inviting = False
         self._last = child
-        self.thread.append(child)
+        if new or not self._exchange:
+            self._exchange = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL,
+                spacing=12,
+                css_classes=["exchange"],
+            )
+            self.thread.prepend(self._exchange)
+        self._exchange.prepend(child)  # le plus récent se lit en premier
         self.clear_button.set_visible(True)
         self.revealer.set_reveal_child(True)
 
@@ -532,16 +552,12 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         GLib.idle_add(self._scroll_to_last, priority=GLib.PRIORITY_LOW)
 
     def _scroll_to_last(self) -> None:
-        """Montre le début du dernier message, même s'il est long."""
+        """Remonte au dernier message, sauf si tu as fait défiler toi-même."""
         adjustment = self.scroll.get_vadjustment()
-        if self._aim is not None and abs(adjustment.get_value() - self._aim) > 1:
-            return  # tu as fait défiler toi-même
-        if self._last and not self._listing:
-            found, bounds = self._last.compute_bounds(self.thread)
-            if found:
-                bottom = adjustment.get_upper() - adjustment.get_page_size()
-                adjustment.set_value(min(bottom, bounds.get_y()))
-                self._aim = adjustment.get_value()
+        moved = self._aim is not None and abs(adjustment.get_value() - self._aim) > 1
+        if not self._listing and not moved:
+            adjustment.set_value(0)
+            self._aim = 0.0
 
     # Historique des conversations
 
@@ -661,7 +677,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         label = self._label("mine", clean(text[:500]))
         label.add_css_class("card")
         label.set_halign(Gtk.Align.END)
-        self._append(label)
+        self._append(label, new=True)
         self.entry.set_placeholder_text(t("Continue la conversation"))
         if keep:
             self._log(ME, "", text)

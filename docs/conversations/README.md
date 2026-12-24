@@ -3,7 +3,11 @@
 La discussion continue dans la barre, et l'IA se souvient de ce qui a été dit dans la même
 conversation. Tu peux fermer la barre et la rouvrir : tout est encore là.
 
-Le menu de la barre, à « Conversations », ou le mot `historique` affiche tes conversations, la plus récente en premier :
+Le plus récent est en haut, juste sous le champ : la réponse, puis ta question, puis les
+échanges plus anciens.
+
+« Conversations » dans le menu de la barre, ou le mot `historique`, affiche tes
+conversations, la plus récente en premier :
 
 ![La liste des conversations dans la barre](../images/16-conversations.png)
 
