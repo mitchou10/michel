@@ -91,9 +91,14 @@ class ProcessView(Gtk.Box):
             )
             if same:
                 self.listbox.select_row(row)
-        watch = sum(p.event.trust < 70 for p in found)
+        levels = [p.event.level for p in found]
         self.summary.set_label(
-            t("{n} processus, {watch} à regarder", n=len(found), watch=watch)
+            t(
+                "{n} processus : {watch} à regarder, {unknown} inconnus",
+                n=len(found),
+                watch=levels.count("douteux") + levels.count("dangereux"),
+                unknown=levels.count("inconnu"),
+            )
         )
 
     def _matches(self, row: Gtk.ListBoxRow) -> bool:

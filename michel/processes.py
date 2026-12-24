@@ -8,9 +8,11 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
+from michel import origin
 from michel.analysis import score
 from michel.i18n import N, day, t
 from michel.models import Event
+from michel.origin import Origin
 from michel.rules import HIGH, LOW, MEDIUM, Finding, check_text
 
 PROC = Path("/proc")
@@ -55,18 +57,97 @@ def check_process(command: str, program: str) -> list[Finding]:
     return found
 
 
-def _read(folder: Path, uptime: float) -> Process | None:
+def _arguments(folder: Path) -> list[str]:
     raw = (folder / "cmdline").read_bytes()[:MAX_COMMAND]
-    command = " ".join(a.decode(errors="replace") for a in raw.split(b"\0") if a)
+    return [a.decode(errors="replace") for a in raw.split(b"\0") if a]
+
+
+def _program(folder: Path) -> str:
+    try:
+        return os.readlink(folder / "exe")
+    except OSError:
+        return ""
+
+
+def _hidden(folder: Path, argv: list[str]) -> Origin:
+    """Programme d'un autre utilisateur : Linux ne dit pas quel fichier tourne."""
+    groups = (folder / "cgroup").read_text(errors="replace")
+    if service := re.search(r"/system\.slice/(?:.*/)?([^/\n]+)\.service", groups):
+        return Origin("service", service[1])
+    # Il écrit lui-même sa ligne de commande : ce n'est qu'une déclaration.
+    if argv[0].startswith("/"):
+        claimed = origin.find([argv[0]])[argv[0]]
+        if not claimed.unknown:
+            return Origin("declared", str(claimed))
+    return Origin("unknown", argv[0])
+
+
+def _visible(folder: Path, program: str) -> Origin:
+    path = program.removesuffix(" (deleted)")
+    if path != program:
+        # Remplacé par une mise à jour : on ne peut plus comparer l'ancien fichier.
+        known = origin.find([path])[path]
+        return Origin("unknown" if known.unknown else "unchecked", known.name or path)
+    try:
+        running, listed = (folder / "exe").stat(), os.stat(path)
+        same = (running.st_dev, running.st_ino) == (listed.st_dev, listed.st_ino)
+    except OSError:
+        same = False
+    if same:
+        return origin.find([path])[path]
+    # Dans un bac à sable ou un conteneur, ce chemin désigne un autre fichier.
+    try:
+        info = (folder / "root/.flatpak-info").read_text(errors="replace")
+        if name := re.search(r"^name=(.+)$", info, re.MULTILINE):
+            return Origin("flatpak", name[1])
+    except OSError:
+        pass
+    return Origin("unknown", path)
+
+
+def _script(folder: Path, argv: list[str], program: str) -> str | None:
+    code = origin.script([program or argv[0], *argv[1:]])
+    if not code:
+        return code
+    try:
+        return os.path.join(os.readlink(folder / "cwd"), code)
+    except OSError:
+        return code
+
+
+def _origin(folder: Path, argv: list[str], program: str) -> Origin:
+    main = _visible(folder, program) if program else _hidden(folder, argv)
+    code = _script(folder, argv, program)
+    if code is None or main.kind in {"service", "flatpak"}:
+        return main
+    if code == "":
+        return origin.worst([main, Origin("inline")])
+    return origin.worst([main, origin.find([code])[code]])
+
+
+def _prepare(folders: list[Path]) -> None:
+    """Cherche tous les paquets en une fois : un par un, ce serait bien plus long."""
+    paths = []
+    for folder in folders:
+        try:
+            argv, program = _arguments(folder), _program(folder)
+            if argv:
+                paths += [program.removesuffix(" (deleted)") or argv[0]]
+                paths += [_script(folder, argv, program) or ""]
+        except OSError:
+            continue
+    origin.find([path for path in paths if path.startswith("/")])
+
+
+def _read(folder: Path, uptime: float) -> Process | None:
+    argv = _arguments(folder)
+    command = " ".join(argv)
     if not command:
         return None  # processus du noyau, ou déjà terminé
     fields = stat_fields(folder)
     name = (folder / "comm").read_text(errors="replace").strip()
     uid = folder.stat().st_uid
-    try:
-        program = os.readlink(folder / "exe")
-    except OSError:
-        program = ""
+    program = _program(folder)
     try:
         user = pwd.getpwuid(uid).pw_name
     except KeyError:
@@ -78,7 +159,9 @@ def _read(folder: Path, uptime: float) -> Process | None:
         parent = t("inconnu")
     age = max(uptime - int(fields[19]) / _TICKS, 1)
     pid = int(folder.name)
-    event = score(N("processus"), command, check_process(command, program), 90)
+    found = check_process(command, program)
+    source = _origin(folder, argv, program)
+    event = score(N("processus"), command, found, 90, source=source)
     started = datetime.fromtimestamp(time.time() - age)
     event = replace(
         event,
@@ -103,12 +186,13 @@ def scan(proc: Path = PROC) -> list[Process]:
     """Tous les processus, les plus suspects d'abord, puis les plus gourmands."""
     uptime = float((proc / "uptime").read_text().split()[0])
     found = []
-    for folder in proc.iterdir():
-        if folder.name.isdigit():
-            try:
-                process = _read(folder, uptime)
-            except (OSError, ValueError, IndexError):
-                continue  # terminé pendant la lecture
-            if process:
-                found.append(process)
+    folders = [folder for folder in proc.iterdir() if folder.name.isdigit()]
+    _prepare(folders)
+    for folder in folders:
+        try:
+            process = _read(folder, uptime)
+        except (OSError, ValueError, IndexError):
+            continue  # terminé pendant la lecture
+        if process:
+            found.append(process)
     return sorted(found, key=lambda p: (p.event.trust, -p.cpu, -p.memory))
