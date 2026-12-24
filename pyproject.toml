@@ -19,3 +19,12 @@ test = ["pytest>=8.4.1", "pytest-cov>=6.2.1"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
+
+# GTK vient du système (python3-gi) : il est absent de l'environnement uv.
+[tool.ty.analysis]
+allowed-unresolved-imports = ["gi.**"]
+
+[tool.vulture]
+min_confidence = 80
+exclude = ["*/.venv/*"]
+ignore_names = ["req", "fp", "msg", "newurl"]  # signature imposée par urllib
