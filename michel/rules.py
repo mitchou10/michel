@@ -3,7 +3,6 @@
 import hashlib
 import re
 import stat
-import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -103,14 +102,14 @@ _COMPILED = [(p, re.compile(rx, re.M), reason) for p, rx, reason in _RULES]
 _URL = re.compile(r"\b(?:https?|ftp)://[^\s\"'<>|)]+", re.I)
 _LOCAL = re.compile(r"localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.")
 
-_PROGRAMS = set(
+PROGRAMS = set(
     ".exe .scr .bat .cmd .msi .ps1 .vbs .js .jar .sh .run .appimage .desktop .deb "
     ".rpm .lnk .hta".split()
 )
 _DOCUMENTS = set(
     ".pdf .doc .docx .xls .xlsx .odt .txt .jpg .jpeg .png .gif .mp3 .mp4 .csv".split()
 )
-_SCRIPTS = {".sh", ".bash", ".py", ".pl", ".rb", ".ps1", ".bat", ".run", ".desktop"}
+SCRIPTS = {".sh", ".bash", ".py", ".pl", ".rb", ".ps1", ".bat", ".run", ".desktop"}
 
 Finding = tuple[int, str]
 COMPILED = N("programme exécutable, contenu non vérifiable ici")
@@ -165,7 +164,7 @@ def check_file(path: Path) -> list[Finding]:
     if clean(path.name) != path.name:
         found.append((HIGH, N("nom de fichier avec des caractères trompeurs")))
     before = Path(path.stem).suffix.lower()
-    if before in _DOCUMENTS and ext in _PROGRAMS:
+    if before in _DOCUMENTS and ext in PROGRAMS:
         found.append((HIGH, N("double extension : programme déguisé en document")))
     if program and ext in _DOCUMENTS - {".txt"}:
         found.append((CRITICAL, N("programme déguisé en document ou image")))
@@ -175,30 +174,9 @@ def check_file(path: Path) -> list[Finding]:
         found.append(
             (MEDIUM, N("paquet qui s'installe avec les droits administrateur"))
         )
-    if content.startswith(b"#!") or ext in _SCRIPTS:
+    if content.startswith(b"#!") or ext in SCRIPTS:
         found.append((LOW, N("script exécutable")))
         found += check_text(content.decode(errors="replace").replace("Exec=", "\n"))
     if content.startswith(b"%PDF") and re.search(rb"/(?:JavaScript|Launch)\b", content):
         found.append((MEDIUM, N("PDF contenant du code")))
-    if content.startswith(b"PK\x03\x04"):
-        found += _zip(path)
-    return found
-
-
-def _zip(path: Path) -> list[Finding]:
-    try:
-        with zipfile.ZipFile(path) as archive:
-            entries = archive.infolist()[:5000]
-    except (zipfile.BadZipFile, OSError, NotImplementedError):
-        return [(LOW, N("archive illisible"))]
-    names = [e.filename for e in entries]
-    found = []
-    if any(n.startswith("/") or ".." in n.split("/") for n in names):
-        found.append((HIGH, N("l'archive écrirait en dehors de son dossier")))
-    if any(n.endswith("vbaProject.bin") for n in names):
-        found.append((MEDIUM, N("document contenant des macros")))
-    if any(Path(n).suffix.lower() in _PROGRAMS for n in names):
-        found.append((MEDIUM, N("archive contenant un programme")))
-    if any(e.flag_bits & 1 for e in entries):
-        found.append((MEDIUM, N("archive chiffrée : contenu non vérifiable")))
     return found
