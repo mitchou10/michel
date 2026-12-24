@@ -52,3 +52,9 @@ Montre les réglages. Voir [le tutoriel](../ia/README.md).
 Montre l'avis de l'IA. Voir [le tutoriel](../ia/README.md).
 
 ![L'avis de l'IA](08-avis-ia.png)
+
+## 09-processus
+
+Montre la liste des processus, fictifs eux aussi. Voir [le tutoriel](../processus/README.md).
+
+![La liste des processus](09-processus.png)

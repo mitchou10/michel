@@ -5,8 +5,10 @@
 | [app.py](app.py) | fenêtre principale, demande d'accord, processus en arrière-plan |
 | [bar.py](bar.py) | barre d'assistance |
 | [preferences.py](preferences.py) | fenêtre des réglages |
+| [process_view.py](process_view.py) | onglet des processus |
 | [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
 | [rules.py](rules.py) | règles qui repèrent les signes suspects |
+| [processes.py](processes.py) | lit et note les processus en cours |
 | [analysis.py](analysis.py) | transforme ces signes en score |
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
 | [redact.py](redact.py) | masque les secrets avant un envoi |

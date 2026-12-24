@@ -25,6 +25,7 @@ reconnus sont masqués, mais évite d'y coller des données sensibles.
 | autre fichier douteux | son nom et les indices relevés |
 | question libre dans la barre | oui, secrets reconnus masqués |
 | élément jugé légitime ou dangereux | non |
+| processus en cours | non |
 
 ## Ce que l'IA ne peut pas faire
 
@@ -42,4 +43,4 @@ jamais de cocher « J'ai compris le risque ». Changer les prompts n'y change ri
 
 ---
 
-[← Mettre un fichier en quarantaine](../quarantaine/README.md) · [Sommaire](../README.md)
+[← Analyser les processus](../processus/README.md) · [Sommaire](../README.md)
