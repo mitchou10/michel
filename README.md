@@ -11,6 +11,7 @@ contenus du presse-papier, avec un score de confiance.
 
 - Vérifier à la demande une commande, un fichier ou le presse-papier, par des règles
   locales. Rien n'est envoyé sur le réseau tant que l'IA n'est pas activée.
+- Analyser les processus en cours, et en arrêter un.
 - Agir : exécuter la commande, mettre un fichier en quarantaine ou le restaurer,
   vider le presse-papier.
 
@@ -49,7 +50,7 @@ session. Une commande est toujours redemandée.
 
 ## Pas encore fait
 
-Surveillance en arrière-plan, arrêt d'un processus. Les commandes
+Surveillance en arrière-plan. Les commandes
 `uv run michel history|show|notify` affichent encore des exemples fictifs.
 
 ## Utilisation

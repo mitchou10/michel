@@ -20,4 +20,4 @@ nouveau.
 
 ---
 
-[← Autoriser une action](../autorisation/README.md) · [Sommaire](../README.md) · [Réglages et IA →](../ia/README.md)
+[← Autoriser une action](../autorisation/README.md) · [Sommaire](../README.md) · [Analyser les processus →](../processus/README.md)

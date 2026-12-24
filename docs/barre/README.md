@@ -5,6 +5,7 @@
 | une commande, ou `est-ce que ls -la est sûr ?` | l'analyse, sans la lancer |
 | le chemin d'un fichier | l'analyse, sans l'ouvrir |
 | `presse-papier` | analyse ce que tu viens de copier |
+| `processus` | montre ce qui tourne |
 | `historique` | ouvre la fenêtre |
 | `réglages` | ouvre les réglages |
 | `aide` | rappelle ce qu'il sait faire |
