@@ -154,3 +154,9 @@ Montre l'analyse à envoyer avec une question. Voir [le tutoriel](../questions/R
 Montre la réponse de l'IA sur une commande analysée. Voir [le tutoriel](../questions/README.md#discuter-dune-analyse).
 
 ![L'IA répond à propos de la commande](25-discussion.png)
+
+## 26-icone
+
+Montre la barre avec une autre icône. Voir [le tutoriel](../icone/README.md).
+
+![La barre avec le robot](26-icone.png)

@@ -29,8 +29,7 @@ bar-remove: ## Retire le lancement automatique et le raccourci
 	/usr/bin/python3 -m michel.setup --remove
 
 shortcut: ## Ajoute Michel au menu des applications
-	@mkdir -p $(HOME)/.local/share/applications
-	@printf '[Desktop Entry]\nType=Application\nName=Michel\nComment=Assistant de confiance\nExec=/usr/bin/python3 -m michel.app\nPath=%s\nIcon=security-medium\nCategories=Utility;\n' "$(CURDIR)" > $(HOME)/.local/share/applications/io.github.mitchou10.Michel.desktop
+	/usr/bin/python3 -m michel.launcher
 
 screenshots: ## Refait les captures de docs/images
 	/usr/bin/python3 tools/screenshots.py

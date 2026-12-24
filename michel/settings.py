@@ -47,6 +47,7 @@ class Settings:
     clipboard: str = "off"  # à chaque copie : une des valeurs de CLIPBOARD
     watch_processes: bool = False  # alerter si un processus est suspect
     watch_downloads: bool = False  # alerter si un téléchargement est suspect
+    icon: str = ""  # vide : la pastille ; sinon une clé de `icon.ICONS`
     ai_declined: bool = False  # ne plus proposer l'IA à l'ouverture
 
     @property
