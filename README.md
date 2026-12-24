@@ -23,7 +23,8 @@ Un score élevé veut dire « aucun signe suspect connu », pas « sûr ».
 « presse-papier », « historique » ou « aide ». Elle reste ouverte jusqu'à Échap ou la croix, et
 Michel reste en arrière-plan (environ 35 Mo, aucune activité au repos).
 
-`make bar-install` ajoute le raccourci Super+J et le lancement avec la session ;
+`make bar-install` ajoute les raccourcis Super+J (la barre) et Super+Maj+J ([analyser ta dernière
+copie](docs/presse-papier/README.md)), et le lancement avec la session ;
 `make bar-remove` les retire. La barre comprend des phrases simples par des règles
 locales ; si l'IA est activée, elle répond aussi aux autres questions et la discussion
 continue dans la barre. Aucune action ne part sans ton accord. Tes
