@@ -20,4 +20,4 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 13. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
 14. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
 
-Pour modifier Michel : [le code](../michel/README.md) et [les captures](images/README.md).
+Pour modifier Michel : [le code](../michel/README.md), [publier une version](releases/README.md) et [les captures](images/README.md).
