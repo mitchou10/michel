@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from michel import analysis, settings
 from michel.catalog import Model, read_models
+from michel.i18n import meta, t
 from michel.models import Event
 from michel.redact import looks_like_password, redact
 from michel.settings import Settings
@@ -59,11 +60,11 @@ def _call(config: Settings, key: str, path: str, body: dict | None = None) -> di
         url = urlsplit(config.base_url)
         local = url.hostname in {"localhost", "127.0.0.1", "::1"}
     except ValueError as error:
-        raise LLMError("adresse du service invalide") from error
+        raise LLMError(t("adresse du service invalide")) from error
     if not url.hostname or not (
         url.scheme == "https" or (url.scheme == "http" and local)
     ):
-        raise LLMError("l'adresse du service doit commencer par https://")
+        raise LLMError(t("l'adresse du service doit commencer par https://"))
     headers = {"Content-Type": "application/json", "User-Agent": "michel"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
@@ -78,10 +79,12 @@ def _call(config: Settings, key: str, path: str, body: dict | None = None) -> di
     except urllib.error.HTTPError as error:
         raise LLMError(_http_reason(error)) from error
     except (OSError, ValueError) as error:
-        reason = getattr(error, "reason", None) or "réponse inattendue"
-        raise LLMError(f"service injoignable ou incompatible ({reason})") from error
+        reason = getattr(error, "reason", None) or t("réponse inattendue")
+        raise LLMError(
+            t("service injoignable ou incompatible ({reason})", reason=reason)
+        ) from error
     if not isinstance(data, dict):
-        raise LLMError("service incompatible (réponse inattendue)")
+        raise LLMError(t("service incompatible (réponse inattendue)"))
     return data
 
 
@@ -93,7 +96,7 @@ def complete(
     record: Recorder = _ignore,
 ) -> str:
     if not config.model:
-        raise LLMError("aucun modèle choisi dans les réglages")
+        raise LLMError(t("aucun modèle choisi dans les réglages"))
     body = {
         "model": config.model,
         "messages": [
@@ -109,25 +112,31 @@ def complete(
     try:
         return str(data["choices"][0]["message"]["content"] or "")
     except (LookupError, TypeError) as error:
-        raise LLMError("service incompatible (réponse inattendue)") from error
+        raise LLMError(t("service incompatible (réponse inattendue)")) from error
 
 
 def list_models(config: Settings, key: str) -> list[Model]:
     models = read_models(_call(config, key, "models"))
     if not models:
-        raise LLMError("ce service n'annonce aucun modèle, écris son nom")
+        raise LLMError(t("ce service n'annonce aucun modèle, écris son nom"))
     return models
 
 
 def _http_reason(error: urllib.error.HTTPError) -> str:
-    known = {401: "clé API refusée", 404: "adresse ou modèle introuvable"}
+    known = {401: t("clé API refusée"), 404: t("adresse ou modèle introuvable")}
     if error.code in known:
         return known[error.code]
     try:
         detail = json.loads(error.read(10_000))["error"]["message"]
     except (OSError, ValueError, LookupError, TypeError):
         detail = ""
-    return f"erreur {error.code} du service. {redact(str(detail))[:200]}".strip()
+    reason = t("erreur {code} du service.", code=error.code)
+    return f"{reason} {redact(str(detail))[:200]}".strip()
+
+
+def _in_language(prompt: str) -> str:
+    """Un prompt par défaut est traduit ; celui de l'utilisateur reste tel quel."""
+    return f"{meta('_prompt')}\n\n{t(prompt)}"
 
 
 class Brain:
@@ -166,9 +175,9 @@ class Brain:
 
     def chat(self, text: str) -> str:
         if looks_like_password(text):
-            raise LLMError("ça ressemble à un mot de passe, je ne l'envoie pas")
+            raise LLMError(t("ça ressemble à un mot de passe, je ne l'envoie pas"))
         config = self._load()
-        prompt = config.chat_prompt + _CHAT_GUARD
+        prompt = _in_language(config.chat_prompt) + _CHAT_GUARD
         return self._ask(config, prompt, redact(text)[:MAX_PROMPT])
 
     def models(self) -> list[Model]:
@@ -189,7 +198,7 @@ class Brain:
         try:
             trust, opinion = self._judge(config, event, content)
         except Exception as error:  # l'IA est un plus : le verdict local reste valable
-            return replace(event, opinion=f"Avis indisponible : {error}")
+            return replace(event, opinion=t("Avis indisponible : {error}", error=error))
         return replace(
             event,
             trust=min(trust, event.trust + MAX_RAISE),
@@ -203,10 +212,10 @@ class Brain:
             f"Type : {event.kind}\nIndices déjà relevés : {' ; '.join(event.reasons)}\n"
             f"{marker}\n{redact(content)[:MAX_PROMPT]}\n{marker}"
         )
-        system = config.analysis_prompt + _GUARD.format(marker=marker)
+        system = _in_language(config.analysis_prompt) + _GUARD.format(marker=marker)
         answer = self._ask(config, system, user)
         try:
             data = json.loads(answer[answer.index("{") : answer.rindex("}") + 1])
             return min(100, max(0, int(data["trust"]))), str(data["explanation"])[:800]
         except (ValueError, LookupError, TypeError, OverflowError) as error:
-            raise LLMError("réponse de l'IA inexploitable") from error
+            raise LLMError(t("réponse de l'IA inexploitable")) from error

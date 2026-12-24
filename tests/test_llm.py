@@ -96,7 +96,8 @@ def test_custom_prompt_keeps_the_guard_and_secrets_are_masked(brain, config, ser
     config.analysis_prompt = "MON PROMPT"
     brain.command(f"{DOUBTFUL} --password hunter2")
     system, user = (m["content"] for m in server.seen[0][2]["messages"])
-    assert system.startswith("MON PROMPT") and "non fiable" in system
+    assert system.startswith("Réponds en français.\n\nMON PROMPT\n")
+    assert "non fiable" in system
     assert "hunter2" not in user and MASK in user
 
 

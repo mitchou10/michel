@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install install-uv hooks lint tests app bar bar-install bar-remove shortcut screenshots demo clean
+.PHONY: help install install-uv hooks lint tests app bar bar-install bar-remove shortcut screenshots langue demo clean
 
 help: ## Affiche l'aide
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -34,6 +34,9 @@ shortcut: ## Ajoute Michel au menu des applications
 
 screenshots: ## Refait les captures de docs/images
 	/usr/bin/python3 tools/screenshots.py
+
+langue: ## Crée ou complète une langue : make langue CODE=es
+	python3 tools/translate.py $(CODE)
 
 demo: ## Montre le rendu terminal
 	uv run michel history

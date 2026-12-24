@@ -5,15 +5,24 @@ import os
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
+from michel.i18n import N
+
 OPENAI_URL = "https://api.openai.com/v1"
-ANALYSIS_PROMPT = (
+ANALYSIS_PROMPT = N(
     "Tu es un analyste en sécurité sous Linux. Juge si l'élément fourni est légitime. "
-    "Explique ton avis en deux phrases simples, en français."
+    "Explique ton avis en deux phrases simples."
 )
-CHAT_PROMPT = (
+CHAT_PROMPT = N(
     "Tu es Michel, un assistant de bureau sous Linux, attentif à la sécurité. "
-    "Réponds en français, simplement, en trois phrases au plus."
+    "Réponds simplement, en trois phrases au plus."
 )
+# Anciens prompts par défaut, d'avant le choix de la langue.
+_OLD_PROMPTS = {
+    "Tu es un analyste en sécurité sous Linux. Juge si l'élément fourni est légitime. "
+    "Explique ton avis en deux phrases simples, en français.": ANALYSIS_PROMPT,
+    "Tu es Michel, un assistant de bureau sous Linux, attentif à la sécurité. "
+    "Réponds en français, simplement, en trois phrases au plus.": CHAT_PROMPT,
+}
 
 
 @dataclass
@@ -26,6 +35,7 @@ class Settings:
     # Dollars par million de tokens. 0 : prix inconnu.
     price_sent: float = 0.0
     price_received: float = 0.0
+    language: str = ""  # vide : celle du système
 
     @property
     def price(self) -> tuple[float, float] | None:
@@ -51,6 +61,9 @@ def load(path: Path | None = None) -> Settings:
         for f in fields(Settings)
         if type(data.get(f.name)) is f.type
     }
+    for name in ("analysis_prompt", "chat_prompt"):
+        if name in valid:
+            valid[name] = _OLD_PROMPTS.get(valid[name], valid[name])
     return Settings(**valid)
 
 

@@ -5,8 +5,10 @@ qui sont là, sans rien déduire quand ils manquent.
 """
 
 import re
-import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from michel.i18n import day, number, t
 
 # Faute de mieux, les modèles qui ne conversent pas se reconnaissent à leur nom.
 _NOT_CHAT = re.compile(
@@ -32,10 +34,10 @@ def _dict(value) -> dict:
 def _number(value) -> float:
     """Nombre positif, ou 0 si la valeur est absente ou inutilisable."""
     try:
-        number = float(value)
+        found = float(value)
     except (TypeError, ValueError):
         return 0
-    return number if 0 < number < 1e12 else 0
+    return found if 0 < found < 1e12 else 0
 
 
 def _talks(entry: dict) -> bool:
@@ -60,18 +62,25 @@ def _price(entry: dict) -> tuple[float, float] | None:
 def _model(entry: dict) -> Model:
     facts = []
     created = int(_number(entry.get("created")))
-    if created:
-        facts.append(time.strftime("créé le %d/%m/%Y", time.gmtime(created)))
+    if 0 < created < 4e9:  # au-delà, ce ne sont pas des secondes
+        when = datetime.fromtimestamp(created, UTC)
+        facts.append(t("créé le {date}", date=day(when, year=True)))
     owner = entry.get("owned_by")
     if isinstance(owner, str) and owner:
-        facts.append(f"par {owner[:60]}")
+        facts.append(t("par {owner}", owner=owner[:60]))
     context = next((n for k in _CONTEXT if (n := _number(entry.get(k)))), 0)
     if context:
-        facts.append(f"contexte de {int(context):,} tokens".replace(",", " "))
+        facts.append(t("contexte de {n} tokens", n=number(int(context))))
     price = _price(entry)
     if price:
-        sent, received = (f"{value:.2f}".replace(".", ",") for value in price)
-        facts.append(f"{sent} $ envoyé, {received} $ reçu par million de tokens")
+        sent, received = (number(value, 2) for value in price)
+        facts.append(
+            t(
+                "{sent} $ envoyé, {received} $ reçu par million de tokens",
+                sent=sent,
+                received=received,
+            )
+        )
     text = entry.get("description")
     text = " ".join(text.split()) if isinstance(text, str) else ""
     if len(text) > 200:

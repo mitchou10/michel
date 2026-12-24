@@ -24,6 +24,12 @@ select = ["E", "F", "W", "I"]
 [tool.ty.analysis]
 allowed-unresolved-imports = ["gi.**"]
 
+[tool.ty.environment]
+extra-paths = ["tools"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tools"]
+
 [tool.vulture]
 min_confidence = 80
 exclude = ["*/.venv/*"]

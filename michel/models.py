@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from michel.i18n import N
+
 
 @dataclass(frozen=True)
 class Event:
@@ -20,7 +22,7 @@ class Event:
     @property
     def level(self) -> str:
         if self.trust >= 70:
-            return "probablement légitime"
+            return N("probablement légitime")
         if self.trust >= 35:
-            return "douteux"
-        return "dangereux"
+            return N("douteux")
+        return N("dangereux")

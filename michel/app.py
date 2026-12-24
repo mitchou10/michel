@@ -17,6 +17,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from michel import keyring as system_keyring  # noqa: E402
+from michel import settings  # noqa: E402
 from michel.actions import (  # noqa: E402
     REMEMBERABLE,
     Action,
@@ -26,6 +27,7 @@ from michel.actions import (  # noqa: E402
 )
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.bar import Bar  # noqa: E402
+from michel.i18n import set_language, t  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
@@ -92,8 +94,8 @@ def _detail(event: Event, result: str, on_action, info=()) -> Gtk.Widget:
     header = Gtk.Box(spacing=16)
     header.append(_icon(event, 48))
     titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-    titles.append(_label(event.level.capitalize(), "title-1", style))
-    titles.append(_label(f"{event.kind} · {event.time}", "dim-label"))
+    titles.append(_label(t(event.level).capitalize(), "title-1", style))
+    titles.append(_label(f"{t(event.kind)} · {event.time}", "dim-label"))
     header.append(titles)
     page.append(header)
 
@@ -105,18 +107,18 @@ def _detail(event: Event, result: str, on_action, info=()) -> Gtk.Widget:
     score = Gtk.Box(spacing=12)
     score.append(gauge)
     score.append(_label(f"{event.trust}/100", "numeric"))
-    page.append(_group("Niveau de confiance", score))
+    page.append(_group(t("Niveau de confiance"), score))
 
     subject = _label(event.subject, "monospace", "card", "subject", selectable=True)
-    page.append(_group("Commande lancée" if info else "Contenu analysé", subject))
+    page.append(_group(t("Commande lancée") if info else t("Contenu analysé"), subject))
 
     if event.reasons:
         reasons = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         reasons.add_css_class("boxed-list")
         for reason in event.reasons:
-            row = _row(reason, title_lines=0)
+            row = _row(t(reason), title_lines=0)
             reasons.append(row)
-        page.append(_group("Pourquoi", reasons))
+        page.append(_group(t("Pourquoi"), reasons))
 
     if info:
         facts = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -126,13 +128,13 @@ def _detail(event: Event, result: str, on_action, info=()) -> Gtk.Widget:
             row.set_subtitle(clean(value))
             row.add_css_class("property")
             facts.append(row)
-        page.append(_group("Informations", facts))
+        page.append(_group(t("Informations"), facts))
 
     if event.opinion:
-        page.append(_group("Avis de l'IA", _label(event.opinion)))
+        page.append(_group(t("Avis de l'IA"), _label(event.opinion)))
 
     if event.advice:
-        page.append(_group("Conseil", _label(event.advice)))
+        page.append(_group(t("Conseil"), _label(t(event.advice))))
 
     buttons = Gtk.Box(spacing=12)
     for action in actions_for(event):
@@ -144,7 +146,7 @@ def _detail(event: Event, result: str, on_action, info=()) -> Gtk.Widget:
 
     if result:
         output = _label(result, "monospace", "card", "subject", selectable=True)
-        page.append(_group("Résultat", output))
+        page.append(_group(t("Résultat"), output))
 
     clamp = Adw.Clamp(child=page, maximum_size=640)
     return Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -172,30 +174,14 @@ class Window(Adw.ApplicationWindow):
         self.gate = Gate(data_dir or _data_dir(), self._clear_clipboard)
         self.events: list[Event] = []
         self.results: dict[int, str] = {}
+        self.stopped: set[int] = set()
         self._current: tuple[Event, Process | None] | None = None
 
-        self.toasts = Adw.ToastOverlay()
-        self.content = Adw.ToolbarView()
-        header = Adw.HeaderBar()
-        header.set_title_widget(Adw.WindowTitle(title="Détail"))
-        self.content.add_top_bar(header)
-        self.content.set_content(
-            Adw.StatusPage(
-                icon_name="security-high-symbolic",
-                title="Que veux-tu vérifier ?",
-                description="Colle une commande, ouvre un fichier ou dépose-le ici.",
-            )
-        )
-        self.split = Adw.NavigationSplitView(
-            sidebar=Adw.NavigationPage(title="Michel", child=self._sidebar()),
-            content=Adw.NavigationPage(title="Détail", child=self.content),
-            min_sidebar_width=300,
-        )
-        self.toasts.set_child(self.split)
-        self.set_content(self.toasts)
-
+        self._build()
+        # Des signaux plutôt qu'un « setter » : le contenu change avec la langue.
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
-        narrow.add_setter(self.split, "collapsed", True)
+        narrow.connect("apply", lambda _: self.split.set_collapsed(True))
+        narrow.connect("unapply", lambda _: self.split.set_collapsed(False))
         self.add_breakpoint(narrow)
         self.set_size_request(360, 400)
 
@@ -207,9 +193,44 @@ class Window(Adw.ApplicationWindow):
             # Identifiants négatifs : pas de collision avec ceux de la session.
             self._insert(replace(event, id=-index))
 
+    def _build(self) -> None:
+        self.toasts = Adw.ToastOverlay()
+        self.content = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        header.set_title_widget(Adw.WindowTitle(title=t("Détail")))
+        self.content.add_top_bar(header)
+        self.content.set_content(
+            Adw.StatusPage(
+                icon_name="security-high-symbolic",
+                title=t("Que veux-tu vérifier ?"),
+                description=t("Colle une commande, ouvre un fichier ou dépose-le ici."),
+            )
+        )
+        self.split = Adw.NavigationSplitView(
+            sidebar=Adw.NavigationPage(title="Michel", child=self._sidebar()),
+            content=Adw.NavigationPage(title=t("Détail"), child=self.content),
+            min_sidebar_width=300,
+        )
+        self.toasts.set_child(self.split)
+        self.set_content(self.toasts)
+
+    def rebuild(self) -> None:
+        """Réécrit tout dans la langue choisie, sans perdre la session."""
+        tab = self.tabs.get_visible_child_name()
+        current, events = self._current, self.events
+        collapsed = self.split.get_collapsed()
+        self.events = []
+        self._build()
+        self.split.set_collapsed(collapsed)
+        for event in reversed(events):
+            self._insert(event)
+        self.tabs.set_visible_child_name(tab)
+        if current:
+            self._show(*current)
+
     def _sidebar(self) -> Gtk.Widget:
         self.entry = Gtk.Entry(
-            placeholder_text="Commande à vérifier",
+            placeholder_text=t("Commande à vérifier"),
             secondary_icon_name="system-search-symbolic",
             margin_start=12,
             margin_end=12,
@@ -230,13 +251,13 @@ class Window(Adw.ApplicationWindow):
         header.pack_start(
             Gtk.Button(
                 icon_name="go-previous-symbolic",
-                tooltip_text="Revenir à la barre",
+                tooltip_text=t("Revenir à la barre"),
                 action_name="app.back",
             )
         )
         for icon, tip, callback in (
-            ("document-open-symbolic", "Vérifier un fichier", self._on_open),
-            ("edit-paste-symbolic", "Vérifier le presse-papier", self._on_clipboard),
+            ("document-open-symbolic", t("Vérifier un fichier"), self._on_open),
+            ("edit-paste-symbolic", t("Vérifier le presse-papier"), self._on_clipboard),
         ):
             button = Gtk.Button(icon_name=icon, tooltip_text=tip)
             button.connect("clicked", callback)
@@ -244,7 +265,7 @@ class Window(Adw.ApplicationWindow):
         header.pack_end(
             Gtk.Button(
                 icon_name="emblem-system-symbolic",
-                tooltip_text="Réglages",
+                tooltip_text=t("Réglages"),
                 action_name="app.settings",
             )
         )
@@ -259,10 +280,10 @@ class Window(Adw.ApplicationWindow):
         )
         self.tabs = Adw.ViewStack()
         self.tabs.add_titled_with_icon(
-            checks, "checks", "Vérifier", "security-high-symbolic"
+            checks, "checks", t("Vérifier"), "security-high-symbolic"
         )
         self.tabs.add_titled_with_icon(
-            self.processes, "processes", "Processus", "system-run-symbolic"
+            self.processes, "processes", t("Processus"), "system-run-symbolic"
         )
         self.tabs.connect("notify::visible-child-name", self._on_tab)
         switcher = Adw.ViewSwitcher(
@@ -301,7 +322,7 @@ class Window(Adw.ApplicationWindow):
             except GLib.Error:
                 pass  # sélection annulée
 
-        Gtk.FileDialog(title="Fichier à vérifier").open(self, None, done)
+        Gtk.FileDialog(title=t("Fichier à vérifier")).open(self, None, done)
 
     def _on_drop(self, _target, files, _x, _y) -> bool:
         for file in files.get_files():
@@ -310,7 +331,7 @@ class Window(Adw.ApplicationWindow):
 
     def _scan(self, file: Gio.File) -> None:
         if not file.get_path():
-            self.toast("Seuls les fichiers locaux peuvent être vérifiés.")
+            self.toast(t("Seuls les fichiers locaux peuvent être vérifiés."))
             return
         self._background(lambda: self._brain.file(Path(file.get_path())), self.add)
 
@@ -323,7 +344,7 @@ class Window(Adw.ApplicationWindow):
             if text:
                 self._background(lambda: self._brain.clipboard(text), self.add)
             else:
-                self.toast("Le presse-papier ne contient pas de texte.")
+                self.toast(t("Le presse-papier ne contient pas de texte."))
 
         self.get_clipboard().read_text_async(None, done)
 
@@ -332,7 +353,7 @@ class Window(Adw.ApplicationWindow):
             try:
                 value = work()
             except (OSError, ValueError, ActionError) as error:
-                GLib.idle_add(self.toast, f"Échec : {error}")
+                GLib.idle_add(self.toast, t("Échec : {error}", error=error))
             else:
                 GLib.idle_add(done, value)
 
@@ -346,8 +367,8 @@ class Window(Adw.ApplicationWindow):
             self._execute(action)
             return
         dialog = Adw.AlertDialog(
-            heading=f"{action.label} ?",
-            body="Michel attend ton accord. Voici exactement ce qui est concerné :",
+            heading=t("{action} ?", action=action.label),
+            body=t("Michel attend ton accord. Voici exactement ce qui est concerné :"),
         )
         target = _label(action.event.subject, "monospace", "card", "subject")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -358,16 +379,16 @@ class Window(Adw.ApplicationWindow):
         )
         check = None
         if action.risky:
-            box.append(_label(f"Attention : {action.warning}.", "error"))
-            check = Gtk.CheckButton(label="J'ai compris le risque")
+            box.append(_label(t("Attention : {risk}.", risk=action.warning), "error"))
+            check = Gtk.CheckButton(label=t("J'ai compris le risque"))
         elif action.name in REMEMBERABLE:
-            check = Gtk.CheckButton(label="Ne plus demander pendant cette session")
+            check = Gtk.CheckButton(label=t("Ne plus demander pendant cette session"))
         if check:
             box.append(check)
         dialog.set_extra_child(box)
 
-        dialog.add_response("refuse", "Refuser")
-        dialog.add_response("allow", "Autoriser")
+        dialog.add_response("refuse", t("Refuser"))
+        dialog.add_response("allow", t("Autoriser"))
         dialog.set_default_response("refuse")
         dialog.set_close_response("refuse")
         if action.risky and check:
@@ -396,6 +417,8 @@ class Window(Adw.ApplicationWindow):
             if self._current and self._current[0].id == event.id:
                 self._show(event, self._current[1])
             if action.name == "kill":
+                if message == t("Processus arrêté."):
+                    self.stopped.add(event.id)
                 self.processes.refresh_soon()
             self.toast(message.splitlines()[0])
 
@@ -407,17 +430,19 @@ class Window(Adw.ApplicationWindow):
                 except GLib.Error:
                     current = None
                 if current != action.event.subject:
-                    self.toast("Le presse-papier a changé depuis : rien n'est effacé.")
+                    self.toast(
+                        t("Le presse-papier a changé depuis : rien n'est effacé.")
+                    )
                     return
                 try:
                     done(self.gate.execute(action))
                 except ActionError as error:
-                    self.toast(f"Échec : {error}")
+                    self.toast(t("Échec : {error}", error=error))
 
             self.get_clipboard().read_text_async(None, compare)
             return
         if action.name == "run":
-            self.toast("Commande en cours…")
+            self.toast(t("Commande en cours…"))
         self._background(lambda: self.gate.execute(action), done)
 
     def _clear_clipboard(self, _text: str) -> None:
@@ -435,7 +460,7 @@ class Window(Adw.ApplicationWindow):
         self.events.insert(0, event)
         row = _row(
             " ".join(event.subject[:300].split()),
-            subtitle=f"{event.kind} · {event.time} · {event.trust}/100",
+            subtitle=f"{t(event.kind)} · {event.time} · {event.trust}/100",
             title_lines=1,
         )
         row.add_prefix(_icon(event, 16))
@@ -457,7 +482,7 @@ class Window(Adw.ApplicationWindow):
     def _show(self, event: Event, process: Process | None = None) -> None:
         self._current = (event, process)
         result = self.results.get(event.id, "")
-        if process and result.startswith("Processus arrêté"):
+        if process and event.id in self.stopped:
             event = replace(event, pid=0)  # plus rien à arrêter
         info = details(process) if process else ()
         self.content.set_content(_detail(event, result, self.request, info))
@@ -476,6 +501,7 @@ class Michel(Adw.Application):
             application_id=application_id,
             flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
+        set_language(settings.load().language)
         self._data_dir = data_dir or _data_dir()
         self._keyring = keyring
         self._usage = Usage(self._data_dir / "usage.json")
@@ -483,6 +509,7 @@ class Michel(Adw.Application):
         self._window: Window | None = None
         self._bar: Bar | None = None
         self._resident = False
+        self._return = False  # fermer les réglages ramène à la barre
 
     def do_startup(self) -> None:
         Adw.Application.do_startup(self)
@@ -558,14 +585,38 @@ class Michel(Adw.Application):
         """Ouverts depuis la barre, les réglages y ramènent quand on les ferme."""
         alone = not (self._window and self._window.get_visible())
         self.open_window()
+        self._return = from_bar and alone
+        self._show_settings(page)
+
+    def _show_settings(self, page: str = "") -> None:
         self.preferences = Preferences(
-            self._brain, self._keyring, self._usage, self._data_dir
+            self._brain,
+            self._keyring,
+            self._usage,
+            self._data_dir,
+            self.change_language,
         )
         if page:
             self.preferences.set_visible_page_name(page)
-        if from_bar and alone:
-            self.preferences.connect("closed", lambda *_: self.back_to_bar())
+        self.preferences.connect("closed", self._on_settings_closed)
         self.preferences.present(self._window)
+
+    def _on_settings_closed(self, dialog: Preferences) -> None:
+        if self._return and not dialog.replaced:
+            self._return = False
+            self.back_to_bar()
+
+    def change_language(self) -> None:
+        """Applique aussitôt la langue enregistrée dans les réglages."""
+        set_language(settings.load().language)
+        if self._bar:
+            self._bar.destroy()  # refaite à la prochaine ouverture
+            self._bar = None
+        if self._window:
+            self._window.rebuild()
+            self.preferences.replaced = True
+            self.preferences.force_close()
+            self._show_settings()
 
     def _on_window_closed(self, window) -> bool:
         if self._resident:  # garde l'historique de la session

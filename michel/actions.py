@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from michel.i18n import N, t
 from michel.models import Event
 from michel.processes import PROC, stat_fields
 from michel.render import clean
@@ -22,11 +23,11 @@ from michel.rules import digest
 
 TIMEOUT = 300
 _LABELS = {
-    "run": "Exécuter",
-    "quarantine": "Mettre en quarantaine",
-    "restore": "Restaurer",
-    "clear-clipboard": "Vider le presse-papier",
-    "kill": "Arrêter",
+    "run": N("Exécuter"),
+    "quarantine": N("Mettre en quarantaine"),
+    "restore": N("Restaurer"),
+    "clear-clipboard": N("Vider le presse-papier"),
+    "kill": N("Arrêter"),
 }
 _SESSION = re.compile(
     r"\S*(?:gnome-shell|gnome-session\S*|systemd|dbus-daemon|dbus-broker\S*|Xwayland"
@@ -47,7 +48,7 @@ class Action:
 
     @property
     def label(self) -> str:
-        return _LABELS[self.name]
+        return t(_LABELS[self.name])
 
     @property
     def risky(self) -> bool:
@@ -60,10 +61,10 @@ class Action:
     @property
     def warning(self) -> str:
         if self.name != "kill":
-            return self.event.reasons[0]
+            return t(self.event.reasons[0])
         if _SESSION.match(self.event.subject):
-            return "ta session en dépend, elle peut se fermer aussitôt"
-        return "le travail non enregistré dans ce programme sera perdu"
+            return t("ta session en dépend, elle peut se fermer aussitôt")
+        return t("le travail non enregistré dans ce programme sera perdu")
 
 
 def actions_for(event: Event) -> list[Action]:
@@ -98,7 +99,7 @@ class Gate:
     def execute(self, action: Action) -> tuple[str, Event]:
         """Renvoie le compte rendu et l'événement à jour."""
         if not self.allowed(action):
-            raise ActionError("action non autorisée")
+            raise ActionError(t("action non autorisée"))
         if action in self._granted:
             self._granted.remove(action)
         event = action.event
@@ -111,7 +112,7 @@ class Gate:
         if action.name == "kill":
             return _kill(event), event
         self._clear_clipboard(event.subject)
-        return "Presse-papier vidé.", event
+        return t("Presse-papier vidé."), event
 
     def quarantined(self) -> list[Event]:
         """Fichiers mis en quarantaine lors de sessions précédentes."""
@@ -129,31 +130,35 @@ class Gate:
         source = Path(event.subject)
         try:
             if source.is_symlink() or digest(source) != event.digest:
-                raise ActionError("le fichier a changé depuis l'analyse, relance-la")
+                raise ActionError(t("le fichier a changé depuis l'analyse, relance-la"))
             self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
             target = self.folder / event.digest
             if target.exists():
-                raise ActionError("un fichier identique est déjà en quarantaine")
+                raise ActionError(t("un fichier identique est déjà en quarantaine"))
             moved = replace(event, quarantined=str(target))
             # La note d'abord : le fichier reste restaurable même après un arrêt.
             target.with_suffix(".json").write_text(json.dumps(vars(moved)))
             shutil.move(source, target)
             target.chmod(0o400)
         except OSError as error:
-            raise ActionError(f"quarantaine impossible : {error}") from error
-        return "Fichier mis en quarantaine.", moved
+            raise ActionError(
+                t("quarantaine impossible : {error}", error=error)
+            ) from error
+        return t("Fichier mis en quarantaine."), moved
 
     def _restore(self, event: Event) -> tuple[str, Event]:
         source, destination = Path(event.quarantined), Path(event.subject)
         if destination.exists() or destination.is_symlink():
-            raise ActionError(f"{destination} existe déjà")
+            raise ActionError(t("{path} existe déjà", path=destination))
         try:
             shutil.move(source, destination)
             destination.chmod(0o600)  # jamais exécutable après restauration
             source.with_suffix(".json").unlink(missing_ok=True)
         except OSError as error:
-            raise ActionError(f"restauration impossible : {error}") from error
-        return "Fichier restauré, sans droit d'exécution.", replace(
+            raise ActionError(
+                t("restauration impossible : {error}", error=error)
+            ) from error
+        return t("Fichier restauré, sans droit d'exécution."), replace(
             event, quarantined=""
         )
 
@@ -170,21 +175,23 @@ def _running(event: Event) -> bool:
 def _kill(event: Event) -> str:
     """Demande au processus de se fermer, comme le ferait `kill`."""
     if event.pid <= 1 or not _running(event):
-        raise ActionError("ce processus est déjà terminé")
+        raise ActionError(t("ce processus est déjà terminé"))
     try:
         os.kill(event.pid, signal.SIGTERM)
     except OSError as error:
-        raise ActionError(f"arrêt impossible : {error.strerror}") from error
+        raise ActionError(
+            t("arrêt impossible : {error}", error=error.strerror)
+        ) from error
     for _ in range(60):
         if not _running(event):
-            return "Processus arrêté."
+            return t("Processus arrêté.")
         time.sleep(0.05)
-    return "Arrêt demandé, mais le processus tourne encore."
+    return t("Arrêt demandé, mais le processus tourne encore.")
 
 
 def _run(command: str) -> str:
     if clean(command) != command:
-        raise ActionError("la commande contient des caractères invisibles")
+        raise ActionError(t("la commande contient des caractères invisibles"))
     try:
         process = subprocess.Popen(
             ["bash", "-c", command],
@@ -201,6 +208,7 @@ def _run(command: str) -> str:
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
         process.communicate()
-        raise ActionError(f"commande arrêtée après {TIMEOUT} secondes") from None
+        raise ActionError(t("commande arrêtée après {n} secondes", n=TIMEOUT)) from None
     text = output.decode(errors="replace")[-20_000:].strip()
-    return f"Terminé (code {process.returncode}).\n{text}".strip()
+    done = t("Terminé (code {code}).", code=process.returncode)
+    return f"{done}\n{text}".strip()

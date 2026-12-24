@@ -9,6 +9,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Graphene, Gsk, Gtk, Pango  # noqa: E402
 
+from michel.i18n import day  # noqa: E402
 from michel.usage import ticks  # noqa: E402
 
 _HEIGHT = 150
@@ -154,7 +155,7 @@ class DayChart(Gtk.Widget):
         # Une date par semaine, en partant d'aujourd'hui, pour ne pas les serrer.
         every = 7 if len(self._days) > 10 else 1
         for index in range(len(self._days) - 1, -1, -every):
-            label = f"{self._days[index]:%d/%m}"
+            label = day(self._days[index])
             width = self._layout(label).get_pixel_size()[0]
             x = left + (index + 0.5) * slot - width / 2
             x = min(self.get_width() - width, max(left, x))
