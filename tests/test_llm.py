@@ -268,3 +268,27 @@ def test_password_and_long_output(brain, server):
     brain.follow(reply, "début " + "mot " * 10_000 + "fin")
     sent = server.seen[-1][2]["messages"][-1]["content"]
     assert "début" in sent and "mot fin" in sent and len(sent) < 9000
+
+
+def test_conversation_goes_on(brain, server):
+    server.answer = DF
+    refused = brain.chat("reste-t-il de la place ?")
+    server.answer = "Alors je ne sais pas."
+    second = brain.chat("devine", refused)
+    brain.chat("et demain ?", second)
+    sent = [m["content"] for m in server.seen[-1][2]["messages"]][1:]
+    assert sent[:2] == ["reste-t-il de la place ?", DF]
+    assert sent[2].endswith("devine") and "pas lancé" in sent[2]
+    assert sent[3:] == ["Alors je ne sais pas.", "et demain ?"]
+
+
+def test_long_conversation_is_shortened(brain, server):
+    server.answer = "mot " * 1500
+    reply = None
+    for number in range(6):
+        reply = brain.chat(f"question {number}", reply)
+    messages = server.seen[-1][2]["messages"]
+    assert [m["role"] for m in messages[:2]] == ["system", "user"]
+    assert messages[1]["content"] != "question 0"
+    assert messages[-1]["content"] == "question 5"
+    assert sum(len(m["content"]) for m in messages[1:]) < 21_000

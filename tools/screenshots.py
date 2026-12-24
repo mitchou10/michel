@@ -38,6 +38,7 @@ ANSWER = (
     "Il reste 90 Go sur 500. Le disque est rempli à 82 % : c'est encore confortable, "
     "mais pense à faire du tri avant 90 %."
 )
+NEXT = "Il resterait 40 Go, soit un disque rempli à 92 %. Fais un peu de tri avant."
 OPINION = "Tout le monde pourrait modifier ce dossier. Un droit 755 suffit souvent."
 
 
@@ -107,7 +108,7 @@ class FakeService(BaseHTTPRequestHandler):
         messages = body["messages"]
         content = json.dumps({"trust": 50, "explanation": OPINION})
         if messages[1]["content"] == QUESTION:
-            content = json.dumps(PROPOSAL) if len(messages) == 2 else ANSWER
+            content = {2: json.dumps(PROPOSAL), 4: ANSWER}.get(len(messages), NEXT)
         self.send_response(200)
         self.end_headers()
         reply = {"choices": [{"message": {"content": content}}]}
@@ -140,6 +141,7 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     capture(michel._bar, "13-demande-ia.png")
     michel.toggle_bar()
     settings.save(settings.Settings(language="fr", ai_declined=True))
+    michel._bar.clear()
     michel.toggle_bar()
     yield 900
     capture(michel._bar, "01-barre.png")
@@ -199,16 +201,18 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     capture(window, "08-avis-ia.png")
 
     michel.back_to_bar()
+    michel._bar.clear()
     ask(QUESTION)
     yield 900
     capture(michel._bar, "14-question.png")
-    michel._bar.buttons.get_first_child().emit("clicked")
-    yield 1000
-    capture(window, "15-accord-commande.png")
-    window.dialog.emit("response", "allow")
-    window.dialog.force_close()
-    yield 1200
-    capture(window, "16-reponse.png")
+    ask("oui")
+    yield 1300
+    ask("Et si j'ajoute 50 Go de photos ?")
+    yield 900
+    capture(michel._bar, "15-conversation.png")
+    michel._bar.show_history()
+    yield 600
+    capture(michel._bar, "16-conversations.png")
 
     michel.open_processes()
     yield 900

@@ -54,7 +54,13 @@ class Preferences(Adw.PreferencesDialog):
             self.language.set_selected(self._codes.index(current.language))
         self.language.connect("notify::selected", self._language_chosen)
         general = Adw.PreferencesGroup()
+        self.keep = Adw.SwitchRow(
+            title=t("Garder les conversations"),
+            subtitle=t("Sur ta machine, secrets reconnus masqués"),
+            active=current.keep_chats,
+        )
         general.add(self.language)
+        general.add(self.keep)
         page.add(general)
 
         # Un prompt par défaut s'affiche traduit, mais s'enregistre sous sa forme
@@ -247,6 +253,7 @@ class Preferences(Adw.PreferencesDialog):
             chat_prompt=text(self.chat, settings.CHAT_PROMPT),
             price_sent=settings.read_price(self.sent.get_text()),
             price_received=settings.read_price(self.received.get_text()),
+            keep_chats=self.keep.get_active(),
             language=self._codes[self.language.get_selected()],
         )
 

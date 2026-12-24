@@ -1,9 +1,11 @@
-"""Barre d'assistance : elle répond, mais n'agit jamais elle-même.
+"""Barre d'assistance : une conversation avec Michel.
 
-Toute action passe par la fenêtre principale, donc par la demande d'accord.
+Une commande peut y être autorisée et lancée. Les autres actions passent par la fenêtre.
 """
 
 import threading
+import time
+from dataclasses import replace
 from datetime import datetime
 
 import gi
@@ -13,8 +15,10 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from michel import settings  # noqa: E402
-from michel.actions import actions_for  # noqa: E402
-from michel.i18n import N, t  # noqa: E402
+from michel.actions import Action, actions_for  # noqa: E402
+from michel.analysis import analyse_command  # noqa: E402
+from michel.chats import ME, MICHEL, Chat  # noqa: E402
+from michel.i18n import N, day, meta, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
 from michel.llm import Brain, Reply  # noqa: E402
 from michel.models import Event  # noqa: E402
@@ -34,6 +38,8 @@ window.michel-bar { border-radius: 22px; }
 .orb.warning { background-image: linear-gradient(135deg, #f9f06b, #e5a50a); }
 .orb.error { background-image: linear-gradient(135deg, #ff7b63, #c01c28); }
 .orb.thinking { animation: breathe 900ms ease-in-out infinite alternate; }
+.michel-bar .mine { padding: 6px 12px; border-radius: 14px; }
+.michel-bar .command { padding: 8px 12px; }
 @keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
 """
 _STATES = {
@@ -52,22 +58,15 @@ AI_NEEDS = N(
     "commandes et les fichiers, avec mes règles locales."
 )
 
+FORGET = 30 * 60  # secondes : ensuite, une nouvelle conversation commence
+
 
 def greeting(hour: int) -> str:
     return t("Bonsoir") if hour >= 18 or hour < 5 else t("Bonjour")
 
 
 class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
-    def __init__(
-        self,
-        application: Adw.Application,
-        open_window,
-        open_settings,
-        open_processes,
-        consult,
-        brain: Brain,
-    ):
-        """`open_window(event, action)` montre un événement, voire demande l'accord."""
+    def __init__(self, application: Adw.Application, brain: Brain):
         super().__init__(
             application=application,
             title="Michel",
@@ -78,12 +77,18 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.add_css_class("michel-bar")
         # Un titre invisible garde les coins arrondis et l'ombre, sans barre de titre.
         self.set_titlebar(Gtk.Box(visible=False))
-        self._open_window = open_window
-        self._open_settings = open_settings
-        self._open_processes = open_processes
-        self._consult = consult
+        self._app = application
         self._brain = brain
         self._request = 0
+        self._reply: Reply | None = None  # dernière réponse de l'IA
+        self._pending: Gtk.Button | None = None  # accord attendu
+        self._details: list[Gtk.Widget] = []
+        self._passing = False  # le dernier message annonce seulement une attente
+        self._running = False  # une commande autorisée est en cours
+        self._closed = time.monotonic()
+        self._last: Gtk.Widget | None = None
+        self.chat: Chat | None = None  # conversation affichée
+        self._listing = False  # la liste des conversations est affichée
         self._inviting = False  # la réponse affichée propose de régler l'IA
 
         self.orb = Gtk.Box(valign=Gtk.Align.CENTER, css_classes=["orb"])
@@ -106,24 +111,32 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             t("Fermer la barre (Échap). Michel reste en arrière-plan."),
             lambda: self.set_visible(False),
         )
+        self.clear_button = self._icon_button(
+            "edit-clear-all-symbolic", t("Nouvelle conversation"), self.clear
+        )
+        self.history_button = self._icon_button(
+            "document-open-recent-symbolic", t("Conversations"), self.show_history
+        )
+        line.append(self.clear_button)
+        line.append(self.history_button)
         line.append(self.checks_button)
         line.append(self.processes_button)
         line.append(self.settings_button)
         line.append(self.close_button)
 
-        self.title_label = self._label("heading")
-        self.text_label = self._label("dim-label")
-        self.buttons = Gtk.Box(spacing=8, margin_top=6)
-        answer = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=4,
-            margin_top=10,
-            margin_start=36,
+        self.thread = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_end=10
         )
-        for child in (self.title_label, self.text_label, self.buttons):
-            answer.append(child)
+        self.scroll = Gtk.ScrolledWindow(
+            child=self.thread,
+            hscrollbar_policy=Gtk.PolicyType.NEVER,
+            propagate_natural_height=True,
+            max_content_height=400,
+            margin_top=12,
+        )
+        self.scroll.get_vadjustment().connect("changed", self._show_last)
         self.revealer = Gtk.Revealer(
-            child=answer, transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN
+            child=self.scroll, transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN
         )
 
         box = Gtk.Box(
@@ -141,6 +154,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
         self.connect("notify::is-active", self._on_focus)
+        self.connect("hide", self._on_hide)
+        self.clear()
 
     @staticmethod
     def _icon_button(icon: str, tip: str, callback) -> Gtk.Button:
@@ -155,41 +170,68 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _show_processes(self) -> None:
         self.set_visible(False)
-        self._open_processes()
+        self._app.open_processes()
 
     def _show_settings(self, page: str = "") -> None:
         self.set_visible(False)
-        self._open_settings(page, True)
+        self._app.open_settings(page, True)
 
     @staticmethod
-    def _label(css: str) -> Gtk.Label:
-        label = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, css_classes=[css])
+    def _label(css: str, text: str = "") -> Gtk.Label:
+        label = Gtk.Label(
+            label=text, xalign=0, wrap=True, max_width_chars=60, css_classes=[css]
+        )
         label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         return label
 
     def toggle(self) -> None:
         if self.get_visible():
             self.set_visible(False)
+        else:
+            self.back()
+
+    def back(self) -> None:
+        """Rouvre la barre, avec la conversation en cours si elle est récente."""
+        if self._inviting and self._last and self._brain.configured:
+            self.thread.remove(self._last)
+            self._last = None
+            self._inviting = False
+        old = time.monotonic() - self._closed > FORGET
+        if not self._running and (old or not self.thread.get_first_child()):
+            self.clear()
+            if not self._brain.configured and not settings.load().ai_declined:
+                self._invite(t("Veux-tu me brancher une IA ?"), decline=True)
+        self.present()
+        self.entry.grab_focus()
+
+    def clear(self) -> None:
+        """Commence une nouvelle conversation."""
+        if self._running:
             return
         self._request += 1
-        self.entry.set_text("")
+        self._show_thread()
+        self._reply = self._pending = self._last = self.chat = None
+        self._inviting = self._passing = False
+        while child := self.thread.get_first_child():
+            self.thread.remove(child)
+        self._state("")
+        self.revealer.set_reveal_child(False)
+        self.clear_button.set_visible(False)
         hello = greeting(datetime.now().hour)
         self.entry.set_placeholder_text(
             t("{hello}, je vérifie quoi pour toi ?", hello=hello)
         )
-        self._state("")
-        self._inviting = False
-        self.revealer.set_reveal_child(False)
-        if not self._brain.configured and not settings.load().ai_declined:
-            self._invite(t("Veux-tu me brancher une IA ?"), decline=True)
-        self.back()
+        self.entry.grab_focus()
+
+    def _on_hide(self, *_args) -> None:
+        self._closed = time.monotonic()
 
     def _invite(self, title: str, decline: bool = False) -> None:
         buttons = [(t("Configurer l'IA"), lambda: self._show_settings("ai"))]
         if decline:
             buttons.append((t("Sans IA"), self._decline))
-        self.say(title, t(AI_NEEDS), buttons=buttons)
-        self._inviting = True
+        self.say(title, t(AI_NEEDS), buttons=buttons, keep=False)
+        self._inviting = self._passing = True
 
     def _decline(self) -> None:
         current = settings.load()
@@ -199,18 +241,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         except OSError as error:
             self._failed(str(error))
             return
-        self.say(t("D'accord, sans IA."), t(_HELP))
-
-    def back(self) -> None:
-        """Rouvre la barre telle qu'on l'a laissée, avec sa dernière réponse."""
-        if not self.entry.get_placeholder_text():
-            self.toggle()  # jamais ouverte : rien à retrouver
-            return
-        if self._inviting and self._brain.configured:
-            self._inviting = False
-            self.revealer.set_reveal_child(False)
-        self.present()
-        self.entry.grab_focus()
+        self.say(t("D'accord, sans IA."), t(_HELP), keep=False)
 
     def _on_key(self, _controller, key, _code, _state) -> bool:
         if key == Gdk.KEY_Escape:
@@ -228,13 +259,24 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     # Conversation
 
     def _on_activate(self, _entry) -> None:
-        text = self.entry.get_text()
-        if not text.strip():
+        text = self.entry.get_text().strip()
+        if not text or self._running:
+            return
+        if self._pending and self._decided(text):
             return
         self._request += 1
         intent, content = understand(text)
+        opens = intent in {"window", "chats", "settings", "usage", "processes"}
+        if intent == "unknown" and not self._brain.configured:
+            self._invite(t("Il me faut une IA pour répondre à ça."))
+            return  # la question reste dans le champ, prête à être posée
+        self.entry.set_text("")
+        if not opens:
+            self._mine(text)
         if intent == "window":
             self._leave()
+        elif intent == "chats":
+            self.show_history()
         elif intent == "settings":
             self._show_settings()
         elif intent == "usage":
@@ -252,9 +294,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         elif intent == "command":
             self._think(lambda: self._brain.command(content))
         elif self._brain.enabled:
-            self._think(lambda: self._brain.chat(text), self._chatted)
-        elif not self._brain.configured:
-            self._invite(t("Il me faut une IA pour répondre à ça."))
+            previous = self._reply
+            self._think(lambda: self._brain.chat(text, previous), self._chatted)
         else:
             self.say(t("Je n'ai pas compris."), t(_HELP))
 
@@ -290,54 +331,316 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         threading.Thread(target=target, daemon=True).start()
 
     def _failed(self, error: str) -> None:
+        self._running = False
         self.say(t("Je n'y arrive pas."), error)
 
     def _chatted(self, reply: Reply) -> None:
-        if not reply.command:
-            text = reply.text[:1200] or t("Le service n'a rien répondu.")
-            self.say(t("Voici ma réponse."), text)
+        self._running = False
+        self._reply = reply
+        self._keep(reply)
+        if reply.command:
+            action = actions_for(analyse_command(reply.command))[0]
+            self._ask(action, reply)
+        else:
+            text = reply.text[:8000] or t("Le service n'a rien répondu.")
+            self.say("", text)
+
+    # Commande : rien ne part sans un clic sur « Autoriser », ou un « oui » écrit
+
+    def _ask(self, action: Action, reply: Reply | None = None) -> None:
+        """Montre la commande exacte et attend l'accord."""
+        if self._running:
             return
-
-        def decide():
-            self.set_visible(False)
-            self.say(t("La suite est dans la fenêtre."))
-            self._consult(reply)
-
-        why = reply.text or t("Son résultat m'aidera à te répondre.")
-        self.say(
-            t("Veux-tu exécuter une commande ?"),
-            f"{why}\n{reply.command}",
-            buttons=[
-                (t("Voir et décider…"), decide),
-                (t("Non"), lambda: self.say(t("D'accord, je ne lance rien."))),
-            ],
+        event = action.event
+        text = reply.text if reply else ""
+        state = _STATES[event.level][0]
+        title = t("Veux-tu exécuter une commande ?")
+        self.say(title, text, state, keep=False)
+        self._log(MICHEL, title, f"{text}\n{event.subject}".strip())
+        command = self._label("monospace", clean(event.subject))
+        command.add_css_class("card")
+        command.add_css_class("command")
+        notes = [t("Confiance {n}/100", n=event.trust), t(event.reasons[0])]
+        extra = [command, self._label("dim-label", " · ".join(notes))]
+        if reply:
+            note = t(
+                "Le résultat sera envoyé à l'IA. Les secrets reconnus sont masqués, "
+                "mais ce filtre peut en manquer."
+            )
+            extra.append(self._label("dim-label", note))
+        check = None
+        if action.risky:
+            extra.append(
+                self._label("error", t("Attention : {risk}.", risk=action.warning))
+            )
+            check = Gtk.CheckButton(label=t("J'ai compris le risque"))
+            extra.append(check)
+        for child in extra:
+            self._last.insert_child_after(child, self.buttons.get_prev_sibling())
+        self._add_buttons(
+            [
+                (t("Autoriser"), lambda: self._allow(action, reply)),
+                (t("Refuser"), self._refuse),
+            ]
         )
+        allow = self.buttons.get_first_child()
+        self._pending = allow
+        self._details = [*extra[1:], self.buttons]  # la commande, elle, reste visible
+        if check:
+            allow.set_sensitive(False)
+            check.connect("toggled", lambda c: allow.set_sensitive(c.get_active()))
+
+    def _decided(self, text: str) -> bool:
+        """« oui » ou « non » écrit pendant une demande d'accord."""
+        word = text.casefold().strip(" .!")
+        if word in meta("_no"):
+            self.entry.set_text("")
+            self._refuse()
+            return True
+        if word in meta("_yes"):
+            # Bouton bloqué : la case du risque n'est pas cochée.
+            if self._pending.get_sensitive():
+                self.entry.set_text("")
+                self._pending.emit("clicked")
+            return True
+        return False
+
+    def _refuse(self) -> None:
+        self.say("", t("D'accord, je ne lance rien."))
+
+    def _allow(self, action: Action, reply: Reply | None) -> None:
+        event = action.event
+        self._app.grant(action, reply.question if reply else "")
+        self.say("", t("Commande en cours…"), keep=False)
+        self._passing = True
+        self._running = True
+        if reply:  # lancée : même sans analyse, elle n'attend plus d'accord
+            self._reply = replace(reply, command="")
+            self._keep(self._reply)
+
+        def executed(output: str) -> None:
+            self._app.record(event, output)
+            if reply:
+                self._replace(t("L'IA lit le résultat…"))
+                self._think(lambda: self._brain.follow(reply, output), followed)
+                return
+            self._running = False
+            title, _, text = output.partition("\n")
+            details = (t("Détails"), lambda: self._leave(event))
+            self.say(title, buttons=[details], keep=False)
+            self.text_label.set_label(clean(text[:4000]))  # tel quel
+            self.text_label.set_visible(bool(text))
+            self._log(MICHEL, title, text[:4000])
+
+        def followed(following: Reply) -> None:
+            more = t("Il me faut une autre commande pour répondre.")
+            self._app.record(
+                event, answer=more if following.command else following.text
+            )
+            self._chatted(following)
+
+        self._think(lambda: self._app.execute(action), executed)
 
     def answer(self, event: Event) -> None:
         state, sentence = _STATES[event.level]
         reasons = event.opinion or " · ".join(t(r) for r in event.reasons[:2])
         buttons = [(t("Détails"), lambda: self._leave(event))]
         for action in actions_for(event):
-            buttons.append((f"{action.label}…", lambda a=action: self._leave(event, a)))
+            here = action.name == "run"
+            act = self._ask if here else lambda a: self._leave(event, a)
+            buttons.append((f"{action.label}…", lambda a=action, act=act: act(a)))
         trust = t("Confiance {n}/100", n=event.trust)
         self.say(f"{t(sentence)} {trust}", reasons, state, buttons)
 
-    def say(self, title: str, text: str = "", state: str = "", buttons=()) -> None:
+    def _append(self, child: Gtk.Widget) -> None:
+        self._show_thread()
+        # Un ancien bouton ne doit plus pouvoir agir sur une demande dépassée.
+        if self._last and self._pending:
+            self._last.set_sensitive(False)
+            for old in self._details:
+                old.set_visible(False)
+        if self._last and self._passing:
+            self.thread.remove(self._last)
+        self._passing = False
+        self._pending = None
         self._inviting = False
+        self._last = child
+        self.thread.append(child)
+        self.clear_button.set_visible(True)
+        self.revealer.set_reveal_child(True)
+
+    def _show_last(self, *_args) -> None:
+        # Plus tard : les positions ne sont justes qu'une fois tout mis en place.
+        GLib.idle_add(self._scroll_to_last, priority=GLib.PRIORITY_LOW)
+
+    def _scroll_to_last(self) -> None:
+        """Montre le début du dernier message, même s'il est long."""
+        adjustment = self.scroll.get_vadjustment()
+        if self._last and not self._listing:
+            found, bounds = self._last.compute_bounds(self.thread)
+            if found:
+                bottom = adjustment.get_upper() - adjustment.get_page_size()
+                adjustment.set_value(min(bottom, bounds.get_y()))
+
+    # Historique des conversations
+
+    def _log(self, who: str, title: str, text: str) -> None:
+        self.chat = self.chat or Chat()
+        self.chat.add(who, title, text)
+        self._save()
+
+    def _keep(self, reply: Reply) -> None:
+        self.chat = self.chat or Chat()
+        self.chat.remember(reply)
+        self._save()
+
+    def _save(self) -> None:
+        if self.chat and settings.load().keep_chats:
+            try:
+                self._app.chats.save(self.chat)
+            except OSError:
+                pass  # disque plein : la conversation continue quand même
+
+    def open_chat(self, chat: Chat) -> None:
+        """Reprend une conversation. Ses anciens boutons ne reviennent pas."""
+        if self._running:
+            return
+        self.clear()
+        for who, title, text in chat.lines:
+            if who == ME:
+                self._mine(text, keep=False)
+            else:
+                self.say(title, text, keep=False)
+        self.chat, self._reply = chat, chat.reply
+        self.entry.grab_focus()
+
+    def _show_thread(self) -> None:
+        if self._listing:
+            self._listing = False
+            self.scroll.set_child(self.thread)
+            self.revealer.set_reveal_child(self.thread.get_first_child() is not None)
+
+    def show_history(self) -> None:
+        """Affiche la liste, ou revient à la conversation."""
+        if self._listing:
+            self._show_thread()
+            return
+        self._listing = True
+        self._list_chats()
+        self.revealer.set_reveal_child(True)
+
+    def _list_chats(self) -> None:
+        chats = self._app.chats.all()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.rows = []
+        for chat in chats[:100]:
+            title = Gtk.Label(
+                label=clean(chat.title),
+                xalign=0,
+                hexpand=True,
+                max_width_chars=40,
+                ellipsize=Pango.EllipsizeMode.END,
+            )
+            when = datetime.fromtimestamp(chat.updated)
+            date = self._label("dim-label", f"{day(when)} {when:%H:%M}")
+            content = Gtk.Box(spacing=12)
+            content.append(title)
+            content.append(date)
+            reopen = Gtk.Button(child=content, css_classes=["flat"], hexpand=True)
+            reopen.connect("clicked", lambda _, c=chat: self.open_chat(c))
+            row = Gtk.Box(spacing=6)
+            row.append(reopen)
+            row.append(
+                self._delete_button(t("Supprimer"), lambda c=chat: self._drop(c))
+            )
+            box.append(row)
+            self.rows.append(row)
+        if chats:
+            everything = self._delete_button(t("Tout supprimer"), self._drop)
+            everything.set_halign(Gtk.Align.END)
+            box.append(everything)
+        else:
+            box.append(self._label("dim-label", t("Aucune conversation gardée.")))
+        self.scroll.set_child(box)
+
+    @staticmethod
+    def _delete_button(label: str, callback) -> Gtk.Button:
+        """Demande confirmation : il faut cliquer deux fois."""
+        button = Gtk.Button(label=label, css_classes=["flat"])
+
+        def clicked(_button) -> None:
+            if button.has_css_class("destructive-action"):
+                callback()
+                return
+            button.set_css_classes(["destructive-action"])
+            button.set_label(t("Confirmer"))
+
+        button.connect("clicked", clicked)
+        return button
+
+    def _drop(self, chat: Chat | None = None) -> None:
+        """Supprime une conversation, ou toutes."""
+        if self._running:
+            return
+        try:
+            if chat:
+                self._app.chats.delete(chat)
+            else:
+                self._app.chats.clear()
+        except OSError as error:
+            self._failed(str(error))
+            return
+        if self.chat and (chat is None or chat.id == self.chat.id):
+            self.clear()  # sinon elle serait enregistrée à nouveau
+            self.show_history()
+        else:
+            self._list_chats()
+
+    def _mine(self, text: str, keep: bool = True) -> None:
+        label = self._label("mine", clean(text[:500]))
+        label.add_css_class("card")
+        label.set_halign(Gtk.Align.END)
+        self._append(label)
+        self.entry.set_placeholder_text(t("Continue la conversation"))
+        if keep:
+            self._log(ME, "", text)
+
+    def say(
+        self,
+        title: str,
+        text: str = "",
+        state: str = "",
+        buttons=(),
+        keep: bool = True,
+    ) -> None:
+        """Ajoute une réponse de Michel à la conversation."""
         self._state(state)
-        self.title_label.set_label(clean(title))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=36)
         text = clean(text)
-        self.text_label.set_label(text[:1].upper() + text[1:])
+        self.title_label = self._label("heading", clean(title))
+        self.title_label.set_visible(bool(title))
+        self.text_label = self._label("body", text[:1].upper() + text[1:])
         self.text_label.set_visible(bool(text))
-        while child := self.buttons.get_first_child():
-            self.buttons.remove(child)
+        self.text_label.set_selectable(True)
+        self.buttons = Gtk.Box(spacing=8, margin_top=2)
+        for child in (self.title_label, self.text_label, self.buttons):
+            box.append(child)
+        self._add_buttons(buttons)
+        self._append(box)
+        if keep:
+            self._log(MICHEL, title, text)
+
+    def _replace(self, text: str) -> None:
+        self.text_label.set_label(text)
+        self._state("thinking")
+
+    def _add_buttons(self, buttons) -> None:
         for label, callback in buttons:
             button = Gtk.Button(label=label, css_classes=["pill"])
             button.connect("clicked", lambda _button, run=callback: run())
             self.buttons.append(button)
         self.buttons.set_visible(bool(buttons))
-        self.revealer.set_reveal_child(True)
 
     def _leave(self, event: Event | None = None, action=None) -> None:
         self.set_visible(False)
-        self._open_window(event, action)
+        self._app.open_checks(event, action)

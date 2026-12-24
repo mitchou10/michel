@@ -26,8 +26,9 @@ Elles commencent par `_`. Laissées vides, elles prennent leur valeur anglaise.
 | `_prompt` | langue demandée à l'IA | `Responde en español.` |
 | `_words` | mots compris par la barre, en minuscules | `{"settings": ["ajustes"]}` |
 | `_before`, `_after` | mots autour d'une question, comme « check … » et « … safe? » | `["revisa"]` et `["seguro"]` |
+| `_yes`, `_no` | réponses à une demande d'accord dans la barre | `["sí"]` et `["no"]` |
 
-Les clés de `_words` sont `hello`, `help`, `window`, `settings`, `processes`, `usage` et
+Les clés de `_words` sont `hello`, `help`, `window`, `chats`, `settings`, `processes`, `usage` et
 `clipboard`. Mets-y au moins les mots que tu cites dans le texte d'aide de la barre.
 
 ## Contrôler
