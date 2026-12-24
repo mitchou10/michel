@@ -3,10 +3,12 @@
 Une commande peut y être autorisée et lancée. Les autres actions passent par la fenêtre.
 """
 
+import re
 import threading
 import time
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 import gi
 
@@ -14,16 +16,18 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from michel import settings  # noqa: E402
+from michel import settings, slash  # noqa: E402
 from michel.actions import Action, actions_for  # noqa: E402
 from michel.analysis import analyse_command  # noqa: E402
+from michel.catalog import Model  # noqa: E402
 from michel.chats import ME, MICHEL, Chat  # noqa: E402
 from michel.i18n import N, day, meta, number, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
-from michel.llm import Brain, Reply  # noqa: E402
+from michel.llm import Brain, LLMError, Reply  # noqa: E402
 from michel.models import Event, Spent  # noqa: E402
 from michel.render import clean  # noqa: E402
-from michel.usage_page import money  # noqa: E402
+from michel.usage import Total  # noqa: E402
+from michel.usage_page import describe, money  # noqa: E402
 
 CSS = """
 window.michel-bar { border-radius: 22px; }
@@ -56,7 +60,8 @@ _STATES = {
 _HELP = N(
     "Colle une commande ou le chemin d'un fichier, et je te dis ce que j'en pense. "
     "Tu peux aussi écrire « presse-papier », « processus », "
-    "« consommation », « historique » ou « réglages »."
+    "« consommation », « historique » ou « réglages ». "
+    "Tape / pour toutes les commandes."
 )
 
 AI_NEEDS = N(
@@ -185,10 +190,18 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             margin_start=18,
             margin_end=18,
         )
+        self.hints = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, margin_top=8, visible=False
+        )
+        self.entry.connect("changed", self._suggest)
         box.append(line)
+        box.append(self.hints)
         box.append(self.revealer)
         self.set_child(Gtk.WindowHandle(child=box))
 
+        tab = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        tab.connect("key-pressed", self._on_tab)
+        self.entry.add_controller(tab)
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
@@ -304,6 +317,12 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             return
         if self._pending and self._decided(text):
             return
+        command = slash.parse(text)
+        if command or self._mistyped(text):
+            self._request += 1
+            self.entry.set_text("")
+            self._slash(*command or ("unknown", text))
+            return
         self._request += 1
         intent, content = understand(text)
         opens = intent in {"window", "chats", "settings", "usage", "processes"}
@@ -339,6 +358,153 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._think(lambda: self._brain.chat(text, previous, write), self._chatted)
         else:
             self.say(t("Je n'ai pas compris."), t(_HELP))
+
+    # Commandes « / »
+
+    def _suggest(self, _entry) -> None:
+        found = slash.suggest(self.entry.get_text())
+        while child := self.hints.get_first_child():
+            self.hints.remove(child)
+        for key, name, role in found:
+            content = Gtk.Box(spacing=12)
+            content.append(Gtk.Label(label=name, xalign=0, width_chars=12))
+            content.append(self._label("dim-label", role))
+            button = Gtk.Button(child=content, css_classes=["flat", "entry"])
+            button.connect("clicked", lambda _, k=key: self._picked(k))
+            self.hints.append(button)
+        self.hints.set_visible(bool(found))
+        self.revealer.set_visible(not found)  # la place de la conversation
+
+    def _picked(self, key: str) -> None:
+        self.entry.set_text(f"/{key}")
+        self.entry.emit("activate")
+        self.entry.grab_focus()
+
+    def _on_tab(self, _controller, key, _code, _state) -> bool:
+        found = slash.suggest(self.entry.get_text())
+        if key != Gdk.KEY_Tab or not found:
+            return False
+        self.entry.set_text(f"{found[0][1]} ")
+        self.entry.set_position(-1)
+        return True
+
+    @staticmethod
+    def _mistyped(text: str) -> bool:
+        """« /usgae » : ni une commande, ni un chemin. À ne pas envoyer à l'IA."""
+        word = text.split()[0]
+        return bool(re.fullmatch(r"/\w*", word)) and not Path(word).exists()
+
+    def _slash(self, key: str, argument: str) -> None:
+        opens = {
+            "new": self.clear,
+            "history": self.show_history,
+            "check": self._leave,
+            "processes": self._show_processes,
+            "settings": self._show_settings,
+        }
+        if key in opens:
+            opens[key]()
+            return
+        name = next((t(n) for k, n, _ in slash.COMMANDS if k == key), "")
+        self._mine(f"{name} {argument}".strip(), keep=False)
+        if key == "usage":
+            self._show_usage()
+        elif key == "model":
+            self._think(
+                lambda: self._find_models(argument),
+                lambda found: self._show_models(argument, *found),
+            )
+        else:
+            unknown = t("Je ne connais pas cette commande.")
+            title = t("Voici ce que je sais faire.") if key == "help" else unknown
+            lines = [f"{t(name)} : {t(role)}" for _, name, role in slash.COMMANDS]
+            help_text = [t(_HELP)] if key == "help" else []
+            self.say(title, "\n".join([*help_text, *lines]), keep=False)
+
+    def _show_usage(self) -> None:
+        usage = self._app.usage
+        here = self.chat.total if self.chat else Total()
+        lines = [
+            (t("Cette conversation"), here),
+            (t("Aujourd'hui"), usage.total(1)),
+            (t("30 derniers jours"), usage.total(30)),
+            (t("Depuis le début"), usage.total()),
+        ]
+        text = "\n".join(f"{name} : {describe(total)}" for name, total in lines)
+        details = (t("Détails"), lambda: self._show_settings("usage"))
+        self.say(t("Consommation"), text, buttons=[details], keep=False)
+
+    def _find_models(self, wanted: str) -> tuple[list[Model], str]:
+        """Modèles qui contiennent `wanted`, et l'erreur si la liste manque."""
+        try:
+            models = self._brain.models()
+        except LLMError as error:
+            if not wanted:
+                raise
+            return [Model(wanted)], str(error)
+        exact = [m for m in models if m.name.casefold() == wanted.casefold()]
+        return exact or [
+            m for m in models if wanted.casefold() in m.name.casefold()
+        ], ""
+
+    def _show_models(self, wanted: str, models: list[Model], error: str) -> None:
+        if wanted and len(models) == 1:
+            self._use_model(models[0], error)
+            return
+        now = settings.load().model or t("aucun")
+        if not models:
+            text = t("Aucun modèle ne contient « {name} ».", name=wanted)
+            self.say(t("Modèle actuel : {name}", name=now), text, keep=False)
+            return
+        text = t("Choisis-en un, ou écris une partie de son nom après la commande.")
+        self.say(t("Modèle actuel : {name}", name=now), text, keep=False)
+        self._passing = True  # la liste s'efface une fois le choix fait
+        after = self.text_label
+        for model in models[:30]:
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            content.append(self._label("body", clean(model.name)))
+            if model.facts:
+                content.append(self._label("dim-label", clean(model.facts)))
+            button = Gtk.Button(child=content, css_classes=["flat", "entry"])
+            button.connect("clicked", lambda _, m=model: self._use_model(m))
+            self._last.insert_child_after(button, after)
+            after = button
+        if len(models) > 30:
+            more = t("{n} autres : précise le nom.", n=len(models) - 30)
+            self._last.insert_child_after(self._label("dim-label", more), after)
+
+    def _use_model(self, model: Model, error: str = "") -> None:
+        if self._running:
+            return
+        current = settings.load()
+        # L'ancien prix ne vaut plus rien, sauf si on garde le même modèle.
+        same = (current.price_sent, current.price_received)
+        kept = same if model.name == current.model else (0.0, 0.0)
+        sent, received = model.price or kept
+        try:
+            settings.save(
+                replace(
+                    current,
+                    model=model.name,
+                    price_sent=sent,
+                    price_received=received,
+                    enabled=current.enabled or not current.model,
+                )
+            )
+        except OSError as failure:
+            self._failed(str(failure))
+            return
+        notes = []
+        if error:
+            notes.append(t("Nom non vérifié : {error}", error=error))
+        if not settings.load().price:
+            notes.append(
+                t("Son prix est inconnu : tu peux le saisir dans les réglages.")
+            )
+        if not settings.load().enabled:
+            notes.append(t("L'IA est désactivée dans les réglages."))
+        title = t("Modèle utilisé : {name}", name=model.name)
+        self.say(title, "\n".join(notes), keep=False)
 
     def _read_clipboard(self) -> None:
         def done(clipboard, result):

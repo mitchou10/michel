@@ -7,6 +7,7 @@
 | [preferences.py](preferences.py) | fenêtre des réglages |
 | [process_view.py](process_view.py) | onglet des processus |
 | [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
+| [slash.py](slash.py) | commandes « / » de la barre |
 | [rules.py](rules.py) | règles qui repèrent les signes suspects |
 | [processes.py](processes.py) | lit et note les processus en cours |
 | [analysis.py](analysis.py) | transforme ces signes en score |

@@ -553,8 +553,8 @@ class Michel(Adw.Application):
         set_language(settings.load().language)
         self._data_dir = data_dir or _data_dir()
         self._keyring = keyring
-        self._usage = Usage(self._data_dir / "usage.json")
-        self._brain = Brain(keyring.get, record=self._usage.record)
+        self.usage = Usage(self._data_dir / "usage.json")
+        self._brain = Brain(keyring.get, record=self.usage.record)
         self.chats = Chats(self._data_dir / "chats")
         self._window: Window | None = None
         self._bar: Bar | None = None
@@ -667,7 +667,7 @@ class Michel(Adw.Application):
         self.preferences = Preferences(
             self._brain,
             self._keyring,
-            self._usage,
+            self.usage,
             self._data_dir,
             self.change_language,
         )

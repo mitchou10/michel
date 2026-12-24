@@ -10,6 +10,7 @@ from pathlib import Path
 from michel.llm import Reply
 from michel.models import Spent
 from michel.redact import MASK, looks_like_password, redact
+from michel.usage import Total
 
 ME, MICHEL = "moi", "michel"
 
@@ -39,6 +40,20 @@ class Chat:
         """La première chose demandée. Vide tant que rien ne l'a été."""
         mine = (line.text for line in self.lines if line.who == ME)
         return " ".join(next(mine, "").split())[:80]
+
+    @property
+    def total(self) -> Total:
+        """Ce que les messages de l'IA ont consommé dans cette conversation."""
+        calls = [line.spent for line in self.lines if line.spent]
+        costs = [call.cost for call in calls if call.cost is not None]
+        return Total(
+            requests=len(calls),
+            sent=sum(call.sent for call in calls),
+            received=sum(call.received for call in calls),
+            unknown=sum(not call.sent + call.received for call in calls),
+            priced=len(costs),
+            cost=sum(costs),
+        )
 
     def add(self, who: str, title: str, text: str, spent: Spent | None = None) -> None:
         hidden = who == ME and looks_like_password(text)

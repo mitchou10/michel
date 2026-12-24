@@ -112,3 +112,9 @@ Montre le menu de la barre. Voir [le tutoriel](../barre/README.md).
 Montre le menu « ⋯ » d'une réponse, avec des nombres fictifs. Voir [le tutoriel](../consommation/README.md).
 
 ![Le détail d'une réponse](18-details.png)
+
+## 19-commandes
+
+Montre la liste des commandes « / ». Voir [le tutoriel](../barre/README.md#les-commandes--).
+
+![Les commandes de la barre](19-commandes.png)
