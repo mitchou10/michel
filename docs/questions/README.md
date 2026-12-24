@@ -3,23 +3,21 @@
 Avec une [IA réglée](../ia/README.md), pose une question dans la barre. Si elle a besoin de
 regarder ta machine pour répondre, elle propose une commande et attend ta réponse :
 
-![La barre propose la commande df pour connaître la place libre](../images/14-question.png)
+![La barre montre la commande df et demande l'accord](../images/14-question.png)
 
-« Non » arrête là. « Voir et décider… » ouvre la fenêtre, qui montre la commande exacte, à
-quoi elle sert et ce qui partira vers l'IA. Rien n'est lancé avant « Autoriser » :
+Michel montre la commande exacte, sa note et ce qui partira vers l'IA. Clique sur
+« Autoriser », ou écris `oui`. Rien n'est lancé avant. L'IA lit ensuite le résultat, répond
+à ta question, et tu peux continuer :
 
-![La demande d'accord prévient que le résultat sera envoyé à l'IA](../images/15-accord-commande.png)
-
-Une fois la commande terminée, l'IA lit son résultat et répond à ta question :
-
-![La question, le résultat de la commande et la réponse de l'IA](../images/16-reponse.png)
+![L'IA répond, puis la conversation continue](../images/15-conversation.png)
 
 ## Les règles
 
 - L'IA propose, elle ne lance rien. Il lui faut une autre commande ? Michel te redemande.
 - Il y a au plus 5 commandes par question.
 - Michel note chaque commande avec ses propres règles. Si elle est dangereuse, il l'écarte
-  sans te la proposer ; si elle est douteuse, il faut cocher « J'ai compris le risque ».
+  sans te la proposer ; si elle est douteuse, il faut cocher « J'ai compris le risque »,
+  écrire `oui` ne suffit pas.
 - Si tu refuses, rien n'est lancé et rien n'est envoyé.
 
 ## Ce qui part vers l'IA
@@ -34,8 +32,8 @@ affiche des données sensibles.
   repèrent pas tout.
 - Certains modèles ne proposent jamais de commande, ou répondent mal. Essaie-en un autre.
 - Chaque étape est un appel de plus, compté dans ta [consommation](../consommation/README.md).
-- Une nouvelle question repart de zéro : l'IA ne se souvient pas de la précédente.
+- L'IA ne se souvient que de la [conversation](../conversations/README.md) en cours.
 
 ---
 
-[← Réglages et IA](../ia/README.md) · [Sommaire](../README.md) · [Autoriser une action](../autorisation/README.md)
+[← Réglages et IA](../ia/README.md) · [Sommaire](../README.md) · [Retrouver une conversation →](../conversations/README.md)
