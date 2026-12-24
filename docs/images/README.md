@@ -130,3 +130,15 @@ Montre un programme d'origine inconnue. Voir [le tutoriel](../verdict/README.md#
 Montre ce qui partirait vers l'IA, avant l'accord. Voir [le tutoriel](../ia/README.md#demander-un-avis).
 
 ![La demande d'accord avant un envoi à l'IA](21-demander-ia.png)
+
+## 22-analyse
+
+Montre l'IA qui demande à lire un fichier. Voir [le tutoriel](../analyse/README.md).
+
+![L'IA demande à lire un script](22-analyse.png)
+
+## 23-conclusion
+
+Montre la conclusion d'une analyse approfondie. Voir [le tutoriel](../analyse/README.md).
+
+![La conclusion de l'analyse](23-conclusion.png)

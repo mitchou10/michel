@@ -39,8 +39,9 @@ API compatible), modèle, clé et prompts. L'IA est désactivée par défaut.
   l'IA… », et les questions posées dans la barre. Les
   secrets reconnus sont masqués, mais ce filtre peut en manquer.
 - Pour un fichier, elle reçoit son nom et, si c'est un script, son début.
-- Pour répondre, elle peut proposer une commande : Michel te demande ton accord, puis lui
-  envoie le résultat. Voir [le tutoriel](docs/questions/README.md).
+- Pour répondre, elle peut proposer une commande ou demander à lire un fichier : Michel te
+  demande ton accord, puis lui envoie le résultat. Voir [le tutoriel](docs/questions/README.md).
+- « Analyse approfondie… » lui fait mener [une enquête](docs/analyse/README.md), étape par étape.
 - Elle ne peut rien exécuter elle-même, ne relève un score que de 20 points au plus (90 maximum), et son avis
   ne dispense jamais de cocher « J'ai compris le risque ».
 

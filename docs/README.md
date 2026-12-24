@@ -14,7 +14,8 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 7. [Réglages et IA](ia/README.md) : brancher OpenAI ou un service compatible, changer les prompts
 8. [Suivre ta consommation](consommation/README.md) : tokens utilisés, mémoire et processeur de Michel
 9. [Poser une question à l'IA](questions/README.md) : elle propose une commande, tu décides, elle analyse le résultat
-10. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
-11. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
+10. [Analyse approfondie](analyse/README.md) : l'IA lit les fichiers que tu acceptes de lui montrer, puis conclut
+11. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
+12. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
 
 Pour modifier Michel : [le code](../michel/README.md) et [les captures](images/README.md).
