@@ -17,6 +17,7 @@
 | [redact.py](redact.py) | masque les secrets avant un envoi |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py), [keyring.py](keyring.py) | réglages, et clé API dans le trousseau |
+| [i18n.py](i18n.py), [locales](locales/README.md) | choix de la langue, et une traduction par fichier |
 | [setup.py](setup.py) | raccourci Super+J et lancement avec la session |
 | [models.py](models.py) | l'événement analysé |
 | [render.py](render.py), [notify.py](notify.py), [cli.py](cli.py), [demo.py](demo.py) | rendu terminal et notifications, encore sur des exemples fictifs |
@@ -34,6 +35,7 @@
 - Toute action passe par `Gate.execute`, et `Gate.grant` ne suit qu'un accord explicite.
 - Un texte analysé passe par `clean` avant d'être affiché, jamais comme du balisage.
 - Rien ne part sur le réseau sans passer par `redact`.
+- Un texte affiché passe par `t(…)`, pour être traduit.
 
 ## Ajouter une règle
 
