@@ -8,9 +8,9 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from michel import __version__, settings  # noqa: E402
+from michel import __version__, icon, launcher, settings  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
 from michel.llm import Brain  # noqa: E402
@@ -60,6 +60,13 @@ class Preferences(Adw.PreferencesDialog):
             active=current.keep_chats,
         )
         general.add(self.language)
+        general.add(self._icon_row(current.icon, data_dir))
+        self.launcher = Adw.ActionRow(title=t("Michel dans la liste des applications"))
+        self.launch_button = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.launch_button.connect("clicked", self._toggle_launcher)
+        self.launcher.add_suffix(self.launch_button)
+        self._show_launcher()
+        general.add(self.launcher)
         general.add(self.keep)
         self.copies = Adw.ComboRow(
             title=t("Quand je copie une commande ou un lien"),
@@ -171,6 +178,116 @@ class Preferences(Adw.PreferencesDialog):
         about.add(self.version)
         page.add(about)
         self.connect("closed", lambda *_: self.replaced or self.save())
+
+    # Icône
+
+    def _icon_row(self, chosen: str, data_dir: Path) -> Adw.PreferencesRow:
+        self._data_dir = data_dir
+        self._icon = chosen if chosen in icon.ICONS else ""
+        self.icons: dict[str, Gtk.ToggleButton] = {}
+        choices = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        for name, title in icon.ICONS.items():
+            button = Gtk.ToggleButton(
+                child=Gtk.Box(
+                    halign=Gtk.Align.CENTER,
+                    valign=Gtk.Align.CENTER,
+                    css_classes=["orb"],
+                ),
+                tooltip_text=t(title),
+                valign=Gtk.Align.CENTER,
+                css_classes=["flat", "circular", "icon-choice"],
+            )
+            button.update_property([Gtk.AccessibleProperty.LABEL], [t(title)])
+            button.set_group(self.icons.get(""))
+            icon.fill(button.get_child(), name, data_dir)
+            self.icons[name] = button
+            choices.append(button)
+        browse = Gtk.Button(label=t("Choisir une image…"), valign=Gtk.Align.CENTER)
+        browse.connect("clicked", self._browse)
+        choices.append(browse)
+
+        missing = icon.picture(icon.OWN, data_dir) is None
+        self.icons[icon.OWN].set_visible(not missing)
+        self.icon_problem = Gtk.Label(
+            label=t("Ton image est introuvable ou abîmée : la pastille la remplace."),
+            visible=missing and self._icon == icon.OWN,
+            xalign=0,
+            wrap=True,
+            css_classes=["warning", "caption"],
+        )
+        if self.icon_problem.get_visible():
+            self._icon = ""
+        self.icons[self._icon].set_active(True)
+        for name, button in self.icons.items():
+            button.connect("toggled", self._icon_chosen, name)
+
+        content = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=8,
+            margin_top=12,
+            margin_bottom=12,
+            margin_start=12,
+            margin_end=12,
+        )
+        content.append(Gtk.Label(label=t("Icône de Michel"), xalign=0))
+        content.append(choices)
+        content.append(self.icon_problem)
+        return Adw.PreferencesRow(
+            title=t("Icône de Michel"), child=content, activatable=False
+        )
+
+    def _show_launcher(self) -> None:
+        present = launcher.installed()
+        self.launch_button.set_label(t("Retirer") if present else t("Ajouter"))
+        self.launcher.set_subtitle(
+            t("Le dock et Alt+Tab montrent aussi cette icône")
+            if present
+            else t("Ajoute un lanceur, avec cette icône, dans ton dossier personnel")
+        )
+
+    def _toggle_launcher(self, _button) -> None:
+        try:
+            if launcher.installed():
+                launcher.remove()
+            else:
+                launcher.add(icon.file(self._icon, self._data_dir))
+        except OSError as error:
+            self._toast(t("Échec : {error}", error=error))
+        self._show_launcher()
+
+    def _icon_chosen(self, button: Gtk.ToggleButton, name: str) -> None:
+        if button.get_active():
+            self._icon = name
+            self.icon_problem.set_visible(False)
+
+    def _browse(self, _button) -> None:
+        def done(dialog, result):
+            try:
+                file = dialog.open_finish(result)
+            except GLib.Error:  # fermé sans choisir
+                return
+            self.use_image(file.get_path())
+
+        images = Gtk.FileFilter(name=t("Images PNG, JPEG ou SVG"))
+        for kind in ("image/png", "image/jpeg", "image/svg+xml"):
+            images.add_mime_type(kind)
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(images)
+        dialog = Gtk.FileDialog(title=t("Icône de Michel"), filters=filters)
+        dialog.open(self.get_root(), None, done)
+
+    def use_image(self, path: str | None) -> None:
+        try:
+            if not path:
+                raise icon.Refused(t("ce n'est pas un fichier"))
+            icon.adopt(Path(path), self._data_dir)
+        except icon.Refused as error:
+            self._toast(t("Image refusée : {reason}.", reason=error))
+            return
+        own = self.icons[icon.OWN]
+        icon.fill(own.get_child(), icon.OWN, self._data_dir)
+        own.set_visible(True)
+        own.set_active(True)
 
     def _language_chosen(self, *_args) -> None:
         self.save()
@@ -288,6 +405,7 @@ class Preferences(Adw.PreferencesDialog):
             watch_processes=self.watch.get_active(),
             watch_downloads=self.downloads.get_active(),
             language=self._codes[self.language.get_selected()],
+            icon=self._icon,
         )
 
     def save(self, then=None) -> None:

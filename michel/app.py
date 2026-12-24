@@ -21,8 +21,12 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from michel import (  # noqa: E402
+    icon,
+    launcher,
+    settings,
+)
 from michel import keyring as system_keyring  # noqa: E402
-from michel import settings  # noqa: E402
 from michel.actions import (  # noqa: E402
     REMEMBERABLE,
     Action,
@@ -65,6 +69,8 @@ levelbar.success block.filled { background-color: @success_color; }
 .neutral { color: @blue_3; }
 levelbar.neutral block.filled { background-color: @blue_3; }
 levelbar.warning block.filled { background-color: @warning_color; }
+.icon-choice { padding: 5px; }
+.icon-choice:checked { box-shadow: inset 0 0 0 2px @accent_color; }
 levelbar.error block.filled { background-color: @error_color; }
 """
 
@@ -308,11 +314,11 @@ class Window(Adw.ApplicationWindow):
                 action_name="app.back",
             )
         )
-        for icon, tip, callback in (
+        for symbol, tip, callback in (
             ("document-open-symbolic", t("Vérifier un fichier"), self._on_open),
             ("edit-paste-symbolic", t("Vérifier le presse-papier"), self._on_clipboard),
         ):
-            button = Gtk.Button(icon_name=icon, tooltip_text=tip)
+            button = Gtk.Button(icon_name=symbol, tooltip_text=tip)
             button.connect("clicked", callback)
             header.pack_start(button)
         header.pack_end(
@@ -649,11 +655,11 @@ class Michel(Adw.Application):
             flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
         set_language(settings.load().language)
-        self._data_dir = data_dir or _data_dir()
+        self.data_dir = data_dir or _data_dir()
         self._keyring = keyring
-        self.usage = Usage(self._data_dir / "usage.json")
+        self.usage = Usage(self.data_dir / "usage.json")
         self._brain = Brain(keyring.get, record=self.usage.record)
-        self.chats = Chats(self._data_dir / "chats")
+        self.chats = Chats(self.data_dir / "chats")
         self._window: Window | None = None
         self._bar: Bar | None = None
         self._resident = False
@@ -778,7 +784,7 @@ class Michel(Adw.Application):
 
     def _get_window(self) -> Window:
         if self._window is None:
-            self._window = Window(self, self._brain, self._data_dir)
+            self._window = Window(self, self._brain, self.data_dir)
             self._window.connect("close-request", self._on_window_closed)
         return self._window
 
@@ -841,7 +847,7 @@ class Michel(Adw.Application):
             self._brain,
             self._keyring,
             self.usage,
-            self._data_dir,
+            self.data_dir,
             self.change_language,
         )
         if page and page != "ai":
@@ -856,6 +862,13 @@ class Michel(Adw.Application):
             return
         if self._window:
             self._window.settings_changed()
+        if self._bar:
+            self._bar.show_icon()
+        try:
+            launcher.set_icon(icon.file(settings.load().icon, self.data_dir))
+        except (OSError, ValueError) as error:
+            if self._window:
+                self._window.toast(t("Échec : {error}", error=error))
         problem = self._apply_watch()
         if problem and self._window:
             self._window.toast(problem)

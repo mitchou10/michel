@@ -27,4 +27,4 @@ Une langue est un seul fichier, sans code à toucher :
 
 ---
 
-[← Retrouver une conversation](../conversations/README.md) · [Sommaire](../README.md)
+[← Retrouver une conversation](../conversations/README.md) · [Sommaire](../README.md) · [Changer l'icône →](../icone/README.md)

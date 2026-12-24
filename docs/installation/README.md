@@ -24,6 +24,9 @@ annule).
 make shortcut
 ```
 
+Ou, dans les réglages : « Michel dans la liste des applications », puis « Ajouter ». Le lanceur
+suit l'[icône choisie](../icone/README.md).
+
 ## Arrêter Michel
 
 ```bash

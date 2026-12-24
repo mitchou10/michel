@@ -19,5 +19,6 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 12. [Analyse approfondie](analyse/README.md) : l'IA lit les fichiers que tu acceptes de lui montrer, puis conclut
 13. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
 14. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
+15. [Changer l'icône](icone/README.md) : un dessin fourni ou ton image
 
 Pour modifier Michel : [le code](../michel/README.md), [publier une version](releases/README.md) et [les captures](images/README.md).

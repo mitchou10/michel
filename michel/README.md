@@ -4,6 +4,8 @@
 |---|---|
 | [app.py](app.py) | fenêtre principale, demande d'accord, processus en arrière-plan |
 | [bar.py](bar.py) | barre d'assistance |
+| [icon.py](icon.py), [icons](icons) | icône de Michel : pastille, dessins fournis ou image choisie |
+| [launcher.py](launcher.py) | lanceur pour la liste des applications |
 | [watch.py](watch.py) | surveille le presse-papier, les processus et les téléchargements, et envoie les notifications |
 | [preferences.py](preferences.py) | fenêtre des réglages |
 | [process_view.py](process_view.py) | onglet des processus |
