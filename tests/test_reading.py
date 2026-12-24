@@ -41,7 +41,7 @@ def test_commands_naming_a_secret():
 
 
 def test_link_to_a_secret_is_refused(tmp_path):
-    (tmp_path / ".env").write_text("x")
+    (tmp_path / ".env").write_text("x", encoding="utf-8")
     link = tmp_path / "notes.txt"
     link.symlink_to(tmp_path / ".env")
     with pytest.raises(Refused, match="secrets"):
@@ -50,7 +50,7 @@ def test_link_to_a_secret_is_refused(tmp_path):
 
 def test_reads_text_folder_and_program(tmp_path):
     path = tmp_path / "x.sh"
-    path.write_text("echo bonjour\n")
+    path.write_text("echo bonjour\n", encoding="utf-8")
     title, content = read(str(path)).split("\n", 1)
     assert "13 octets" in title and "inconnue" in title
     assert content == "echo bonjour\n"
@@ -71,9 +71,9 @@ def test_only_real_files(tmp_path):
 def test_excerpt_is_masked_before_being_cut(tmp_path):
     key = "-----BEGIN PRIVATE KEY-----\n" + "A" * 20_000 + "\n-----END PRIVATE KEY-----"
     path = tmp_path / "x.txt"
-    path.write_text(f"début\n{key}\nfin")
+    path.write_text(f"début\n{key}\nfin", encoding="utf-8")
     text = Brain.excerpt(str(path))
     assert "AAAA" not in text and "début" in text and "fin" in text
-    path.write_text("Azerty123!")
+    path.write_text("Azerty123!", encoding="utf-8")
     assert "Azerty" not in Brain.excerpt(str(path))
     assert "pas lu" in Brain.excerpt("/etc/shadow")

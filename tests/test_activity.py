@@ -36,10 +36,13 @@ def test_decodes_addresses(tmp_path):
     (tmp_path / "net/tcp").write_text(
         f"titre\n0: 00000000:1F40 00000000:0000 0A {end} 11 1\n"
         f"1: 0100007F:0050 057100CB:01BB 01 {end} 12 1\n"
-        f"2: 0100007F:0050 057100CB:01BB 06 {end} 13 1\n"
+        f"2: 0100007F:0050 057100CB:01BB 06 {end} 13 1\n",
+        encoding="utf-8",
     )
     (tmp_path / "net/tcp6").write_text(
-        f"titre\n0: {'0' * 32}:0050 0000000000000000FFFF0000057100CB:01BB 01 {end} 14\n"
+        f"titre\n0: {'0' * 32}:0050 "
+        f"0000000000000000FFFF0000057100CB:01BB 01 {end} 14\n",
+        encoding="utf-8",
     )
     found = known_sockets(tmp_path)
     assert found["11"] == Socket(True, "0.0.0.0", 8000)
@@ -72,7 +75,7 @@ def test_autostart(tmp_path):
     folder.mkdir()
 
     def start(group):
-        (folder / "cgroup").write_text(f"0::{group}\n")
+        (folder / "cgroup").write_text(f"0::{group}\n", encoding="utf-8")
         return read(folder, {}, enabled).autostart
 
     user = "/user.slice/user-1000.slice/user@1000.service/app.slice"

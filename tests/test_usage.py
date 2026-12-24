@@ -39,7 +39,7 @@ def test_missing_count_is_reported(usage, field):
 @pytest.mark.parametrize("text", ["cassé", "[]", '{"2026-03-10": 3}'])
 def test_unreadable_file(usage, text):
     usage.path.parent.mkdir()
-    usage.path.write_text(text)
+    usage.path.write_text(text, encoding="utf-8")
     assert usage.total() == Total()
 
 
@@ -75,7 +75,7 @@ def test_strange_cost_is_ignored(usage, cost):
 def test_older_file_without_cost(usage):
     usage.path.parent.mkdir()
     old = '{"2026-03-10": {"a": {"requests": 1, "sent": 5, "received": 1}}}'
-    usage.path.write_text(old)
+    usage.path.write_text(old, encoding="utf-8")
     assert usage.total() == Total(1, 5, 1)
 
 

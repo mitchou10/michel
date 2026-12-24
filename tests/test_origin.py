@@ -14,12 +14,14 @@ packages = pytest.importorskip("michel.platforms.linux.packages")
 def installed(tmp_path, monkeypatch):
     """Un faux programme installé par le paquet « outil »."""
     program = tmp_path / "outil"
-    program.write_text("contenu")
+    program.write_text("contenu", encoding="utf-8")
     program.chmod(0o755)
     info = tmp_path / "info"
     info.mkdir()
     total = hashlib.md5(b"contenu", usedforsecurity=False).hexdigest()
-    (info / "outil.md5sums").write_text(f"{total}  {str(program)[1:]}\n")
+    (info / "outil.md5sums").write_text(
+        f"{total}  {str(program)[1:]}\n", encoding="utf-8"
+    )
     monkeypatch.setattr(packages, "_INFO", info)
     monkeypatch.setattr(packages, "_protected", lambda path: True)
     monkeypatch.setattr(
@@ -34,26 +36,26 @@ def test_package_then_modified_file(installed):
     assert str(of_command("outil --aide")) == "paquet outil, non modifié"
     event = analyse_command("outil --aide")
     assert (event.trust, event.level) == (90, "probablement légitime")
-    installed.write_text("piégé")
+    installed.write_text("piégé", encoding="utf-8")
     event = analyse_command("outil --aide")
     assert event.level == "dangereux" and "paquet" in event.reasons[0]
 
 
 def test_file_the_user_could_have_replaced_is_unknown(tmp_path):
     path = tmp_path / "outil"
-    path.write_text("contenu")
+    path.write_text("contenu", encoding="utf-8")
     assert find([str(path)])[str(path)].unknown  # appartient à l'utilisateur
     assert find(["/absent"])["/absent"].unknown
 
 
 def test_unknown_is_neither_safe_nor_doubtful(tmp_path):
     path = tmp_path / "notes.txt"
-    path.write_text("bonjour")
+    path.write_text("bonjour", encoding="utf-8")
     event = analyse_file(path)
     assert (event.trust, event.level) == (60, "inconnu")
     assert "origine inconnue" in event.reasons[0]
     path = tmp_path / "x.sh"
-    path.write_text("#!/bin/sh\nchmod 777 y\n")
+    path.write_text("#!/bin/sh\nchmod 777 y\n", encoding="utf-8")
     event = analyse_file(path)
     assert event.level == "douteux" and "origine inconnue" in event.reasons[-1]
 
@@ -81,7 +83,10 @@ def test_interpreters_are_judged_on_their_script(installed):
     installed.rename(installed.with_name("bash"))
     total = "outil.md5sums"
     sums = packages._INFO / total
-    sums.write_text(sums.read_text().replace("/outil\n", "/bash\n"))
+    sums.write_text(
+        sums.read_text(encoding="utf-8").replace("/outil\n", "/bash\n"),
+        encoding="utf-8",
+    )
     assert of_command("bash").kind == "package"
     assert of_command("bash -c 'echo'").kind == "inline"
     assert of_command("bash /absent.sh").unknown

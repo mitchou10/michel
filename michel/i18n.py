@@ -48,7 +48,7 @@ def t(text: str, **values: object) -> str:
 
 def _read(code: str) -> dict:
     try:
-        data = json.loads((LOCALES / f"{code}.json").read_text())
+        data = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return {k: v for k, v in data.items() if v} if isinstance(data, dict) else {}

@@ -38,7 +38,7 @@ def texts() -> list[str]:
     for path in sorted((ROOT / "michel").rglob("*.py")):
         calls = [
             node
-            for node in ast.walk(ast.parse(path.read_text()))
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
             and node.func.id in {"t", "N"}
@@ -88,12 +88,12 @@ def main(arguments: list[str]) -> int:
             return 2
         path = LOCALES / f"{code}.json"
         update(path)
-        left = len(problems(json.loads(path.read_text())))
+        left = len(problems(json.loads(path.read_text(encoding="utf-8"))))
         print(f"{path.relative_to(ROOT)} : {left} textes à traduire ou à corriger")
         return 0
     failed = False
     for path in sorted(LOCALES.glob("*.json")):
-        found = problems(json.loads(path.read_text()))
+        found = problems(json.loads(path.read_text(encoding="utf-8")))
         failed = failed or bool(found)
         print(f"{path.name} : {len(found)} problème(s)", *found, sep="\n  ")
     return failed

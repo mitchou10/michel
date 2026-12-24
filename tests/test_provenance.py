@@ -10,7 +10,7 @@ from michel.analysis import analyse_file, file_alert
 def noted(tmp_path, monkeypatch):
     """Un fichier dont le navigateur a noté l'adresse."""
     path = tmp_path / "x.txt"
-    path.write_text("bonjour")
+    path.write_text("bonjour", encoding="utf-8")
 
     def note(url):
         values = {(path, "user.xdg.origin.url"): url.encode()}
@@ -34,7 +34,7 @@ def test_suspicious_address_counts(noted):
 
 def test_nothing_noted(tmp_path):
     path = tmp_path / "x.txt"
-    path.write_text("bonjour")
+    path.write_text("bonjour", encoding="utf-8")
     assert provenance.address(path) == "" and analyse_file(path).site == ""
 
 

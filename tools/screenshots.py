@@ -233,7 +233,7 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     capture(window, "05-resultat.png")
 
     trap = folder / "facture.pdf.sh"
-    trap.write_text("#!/bin/sh\necho test\n")
+    trap.write_text("#!/bin/sh\necho test\n", encoding="utf-8")
     window.add(window._brain.file(trap))
     window.request(actions_for(window.events[0])[0])
     yield 500
@@ -298,7 +298,7 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     capture(michel._bar, "16-conversations.png")
 
     backup = folder / "sauvegarde.sh"
-    backup.write_text(SCRIPT)
+    backup.write_text(SCRIPT, encoding="utf-8")
     FakeService.script = str(backup)
     michel._bar.show_history()
     michel._bar.clear()

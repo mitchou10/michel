@@ -98,7 +98,7 @@ def test_only_doubtful_items_are_sent(brain, server, tmp_path):
     brain.command("rm -rf ~")
     brain.clipboard("Azerty123!")
     path = tmp_path / "x.sh"
-    path.write_text("#!/bin/sh\nls\n")
+    path.write_text("#!/bin/sh\nls\n", encoding="utf-8")
     brain.file(path)
     assert server.seen == []
 
@@ -174,9 +174,9 @@ def test_settings_roundtrip(tmp_path):
     assert settings.load(path) == wanted
     if system().posix_shell:
         assert path.stat().st_mode & 0o777 == 0o600
-    path.write_text('{"enabled": "oui", "model": "m", "inconnu": 1}')
+    path.write_text('{"enabled": "oui", "model": "m", "inconnu": 1}', encoding="utf-8")
     assert settings.load(path) == Settings(model="m")
-    path.write_text("cassé")
+    path.write_text("cassé", encoding="utf-8")
     assert settings.load(path) == Settings()
 
 
@@ -385,7 +385,7 @@ def test_reply_tells_what_it_used(brain, config, server):
 @pytest.mark.posix
 def test_opinion_tells_what_it_used_even_after_quarantine(brain, tmp_path):
     path = tmp_path / "x.sh"
-    path.write_text("#!/bin/sh\nchmod 777 notes\n")
+    path.write_text("#!/bin/sh\nchmod 777 notes\n", encoding="utf-8")
     event = brain.file(path)
     assert event.spent.sent == 9
     gate = Gate(tmp_path / "data", lambda text: None)
@@ -426,9 +426,9 @@ def test_asked_opinion_refuses_a_password(brain, server):
 
 def test_asked_opinion_on_a_file(brain, server, tmp_path):
     path = tmp_path / "x.sh"
-    path.write_text("#!/bin/sh\nls\n")
+    path.write_text("#!/bin/sh\nls\n", encoding="utf-8")
     assert "\nls" in brain.inquiry(brain.file(path)).text
-    path.write_text("journal intime")
+    path.write_text("journal intime", encoding="utf-8")
     event = brain.file(path)
     assert "intime" not in brain.inquiry(event).text
     path.unlink()  # en quarantaine, par exemple
@@ -443,7 +443,7 @@ def test_no_question_without_an_ai(brain, config):
 @pytest.mark.linux
 def test_deep_analysis(brain, server, tmp_path):
     script = tmp_path / "x.sh"
-    script.write_text("#!/bin/sh\npassword=hunter2\necho bonjour\n")
+    script.write_text("#!/bin/sh\npassword=hunter2\necho bonjour\n", encoding="utf-8")
     event = brain.file(script)
     server.answer = json.dumps({"read": str(script), "reason": "Voir le script."})
     reply = brain.investigate(event, brain.inquiry(event))
