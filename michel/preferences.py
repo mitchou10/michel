@@ -146,7 +146,7 @@ class Preferences(Adw.PreferencesDialog):
 
         note = Adw.ActionRow(
             title=t("Stockage de la clé"),
-            subtitle=t("Gardée dans le trousseau GNOME, jamais dans un fichier"),
+            subtitle=t(system().key_place),
         )
         delete = Gtk.Button(label=t("Supprimer"), valign=Gtk.Align.CENTER)
         delete.connect("clicked", self._on_delete)

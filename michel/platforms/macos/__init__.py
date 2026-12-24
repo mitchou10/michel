@@ -3,15 +3,22 @@
 import errno
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
 from michel import rules
-from michel.i18n import t
+from michel.i18n import N, t
 from michel.origin import Origin
 from michel.platforms.base import Running
-from michel.platforms.macos import downloads, keychain, proc, signatures, startup
+from michel.platforms.macos import (
+    downloads,
+    keychain,
+    proc,
+    shortcuts,
+    signatures,
+    startup,
+)
 from michel.platforms.posix import Posix
 from michel.rules import Finding
 
@@ -20,6 +27,7 @@ class MacOS(Posix):
     name = "macOS"
     rule_sets = Posix.rule_sets | {rules.MACOS}
     reads_files = True
+    key_place = N("Gardée dans le Trousseau de macOS, jamais dans un fichier")
     startup = startup
     session_programs = re.compile(
         r"\S*/(?:launchd|WindowServer|loginwindow|Dock|Finder|SystemUIServer"
@@ -65,6 +73,9 @@ class MacOS(Posix):
 
     def own_use(self) -> tuple[int, float, float]:
         return proc.own_use()
+
+    def listen(self, actions: dict[str, Callable[[], object]]) -> None:
+        shortcuts.listen(actions)
 
     def keyring(self) -> Any:
         return keychain

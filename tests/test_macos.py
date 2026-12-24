@@ -296,6 +296,10 @@ def test_startup_can_be_added_and_removed(mac, monkeypatch, tmp_path):
     mac.startup.uninstall()
     mac.startup.uninstall()
     assert not path.exists()
+    monkeypatch.setattr(sys, "frozen", True, raising=False)  # dans l'application
+    mac.startup.install()
+    content = plistlib.loads(path.read_bytes())
+    assert content["ProgramArguments"] == [sys.executable, "--background"]
 
 
 # Sur un vrai Mac
@@ -364,6 +368,19 @@ def test_real_download_address(tmp_path):
     name = "com.apple.metadata:kMDItemWhereFroms"
     subprocess.run(["xattr", "-w", "-x", name, value, str(path)], check=True)
     assert analyse_file(path).site == "example.org"
+
+
+@pytest.mark.macos
+def test_real_shortcuts_are_accepted():
+    # Dans un autre processus : ils disparaissent avec lui.
+    code = (
+        "from michel.platforms.macos import shortcuts as s;"
+        "s.listen(dict.fromkeys(s.KEYS, print)); s.listen({}); print(len(s._kept))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8"
+    )
+    assert done.stdout.strip() == "1", done.stderr
 
 
 @pytest.mark.macos
