@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1-rc.1](https://github.com/mitchou10/michel/compare/v0.3.1-rc...v0.3.1-rc.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* read files as UTF-8 and accept Windows paths ([cef9206](https://github.com/mitchou10/michel/commit/cef9206259e6440d144dd5b76e49bd0992dde4b1))
+* recognise secret locations in a Windows home ([e30e0f0](https://github.com/mitchou10/michel/commit/e30e0f074df9a6fed83e6270d7f1a822ed2d917f))
+
 ## [0.3.1-rc](https://github.com/mitchou10/michel/compare/v0.3.0...v0.3.1-rc) (2026-12-24)
 
 
