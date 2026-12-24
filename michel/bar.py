@@ -90,6 +90,12 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         line = Gtk.Box(spacing=10)
         line.append(self.orb)
         line.append(self.entry)
+        self.checks_button = self._icon_button(
+            "security-high-symbolic", t("Vérifier"), self._leave
+        )
+        self.processes_button = self._icon_button(
+            "view-list-symbolic", t("Processus"), self._show_processes
+        )
         self.settings_button = self._icon_button(
             "emblem-system-symbolic", t("Réglages"), self._show_settings
         )
@@ -98,6 +104,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             t("Fermer la barre (Échap). Michel reste en arrière-plan."),
             lambda: self.set_visible(False),
         )
+        line.append(self.checks_button)
+        line.append(self.processes_button)
         line.append(self.settings_button)
         line.append(self.close_button)
 
@@ -142,6 +150,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         )
         button.connect("clicked", lambda _button: callback())
         return button
+
+    def _show_processes(self) -> None:
+        self.set_visible(False)
+        self._open_processes()
 
     def _show_settings(self, page: str = "") -> None:
         self.set_visible(False)
@@ -226,8 +238,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         elif intent == "usage":
             self._show_settings("usage")
         elif intent == "processes":
-            self.set_visible(False)
-            self._open_processes()
+            self._show_processes()
         elif intent == "hello":
             self.say(t("{hello} !", hello=greeting(datetime.now().hour)), t(_HELP))
         elif intent == "help":

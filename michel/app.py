@@ -299,7 +299,7 @@ class Window(Adw.ApplicationWindow):
             checks, "checks", t("Vérifier"), "security-high-symbolic"
         )
         self.tabs.add_titled_with_icon(
-            self.processes, "processes", t("Processus"), "system-run-symbolic"
+            self.processes, "processes", t("Processus"), "view-list-symbolic"
         )
         self.tabs.connect("notify::visible-child-name", self._on_tab)
         switcher = Adw.ViewSwitcher(
@@ -319,6 +319,9 @@ class Window(Adw.ApplicationWindow):
             self.processes.refresh()
         else:
             self._on_selected(None, self.listbox.get_selected_row())
+
+    def show_checks(self) -> None:
+        self.tabs.set_visible_child_name("checks")
 
     def show_processes(self) -> None:
         self.tabs.set_visible_child_name("processes")
@@ -576,7 +579,7 @@ class Michel(Adw.Application):
         if self._bar is None:
             self._bar = Bar(
                 self,
-                self.open_window,
+                self.open_checks,
                 self.open_settings,
                 self.open_processes,
                 self._brain,
@@ -592,6 +595,10 @@ class Michel(Adw.Application):
             self._window.add(event)
         if action:
             self._window.request(action)
+
+    def open_checks(self, event: Event | None = None, action=None) -> None:
+        self.open_window(event, action)
+        self._window.show_checks()
 
     def open_processes(self) -> None:
         self.open_window()
