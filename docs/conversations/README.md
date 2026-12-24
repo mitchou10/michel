@@ -4,7 +4,8 @@ La discussion continue dans la barre, et l'IA se souvient de ce qui a été dit 
 conversation. Tu peux fermer la barre et la rouvrir : tout est encore là.
 
 Le plus récent est en haut, juste sous le champ : la réponse, puis ta question, puis les
-échanges plus anciens.
+échanges plus anciens. L'heure est sous chaque message, avec la date s'il n'est pas
+d'aujourd'hui.
 
 « Conversations » dans le menu de la barre, ou le mot `historique`, affiche tes
 conversations, la plus récente en premier :

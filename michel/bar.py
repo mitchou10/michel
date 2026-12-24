@@ -69,6 +69,15 @@ def greeting(hour: int) -> str:
     return t("Bonsoir") if hour >= 18 or hour < 5 else t("Bonjour")
 
 
+def _moment(when: float) -> str:
+    """« 18:06 », avec la date si ce n'est pas aujourd'hui."""
+    moment = datetime.fromtimestamp(when)
+    today = datetime.now().date()
+    if moment.date() == today:
+        return f"{moment:%H:%M}"
+    return f"{day(moment, year=moment.year != today.year)} {moment:%H:%M}"
+
+
 def _sentence(text: str) -> str:
     text = clean(text)
     return text[:1].upper() + text[1:]
@@ -399,6 +408,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             text = reply.text[:8000] or t("Le service n'a rien répondu.")
             if self._live:  # déjà à l'écran : la complète sans la déplacer
                 self.text_label.set_label(_sentence(text))
+                self.time_label.set_label(_moment(time.time()))  # heure de la fin
                 self._live = self._passing = False
                 self._state("")
                 self._log(MICHEL, "", text)
@@ -583,11 +593,11 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         if self._running:
             return
         self.clear()
-        for who, title, text in chat.lines:
-            if who == ME:
-                self._mine(text, keep=False)
+        for line in chat.lines:
+            if line.who == ME:
+                self._mine(line.text, keep=False, when=line.when)
             else:
-                self.say(title, text, keep=False)
+                self.say(line.title, line.text, keep=False, when=line.when)
         self.chat, self._reply = chat, chat.reply
         self.entry.grab_focus()
 
@@ -618,8 +628,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                 max_width_chars=40,
                 ellipsize=Pango.EllipsizeMode.END,
             )
-            when = datetime.fromtimestamp(chat.updated)
-            date = self._label("dim-label", f"{day(when)} {when:%H:%M}")
+            date = self._label("dim-label", _moment(chat.updated))
             content = Gtk.Box(spacing=12)
             content.append(title)
             content.append(date)
@@ -673,11 +682,24 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         else:
             self._list_chats()
 
-    def _mine(self, text: str, keep: bool = True) -> None:
+    def _stamp(self, when: float | None) -> Gtk.Label:
+        """Heure d'un message : maintenant par défaut, 0 si elle est inconnue."""
+        when = time.time() if when is None else when
+        label = self._label("caption", _moment(when))
+        label.add_css_class("dim-label")
+        label.set_visible(bool(when))
+        return label
+
+    def _mine(self, text: str, keep: bool = True, when: float | None = None) -> None:
         label = self._label("mine", clean(text[:500]))
         label.add_css_class("card")
         label.set_halign(Gtk.Align.END)
-        self._append(label, new=True)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        box.append(label)
+        stamp = self._stamp(when)
+        stamp.set_halign(Gtk.Align.END)
+        box.append(stamp)
+        self._append(box, new=True)
         self.entry.set_placeholder_text(t("Continue la conversation"))
         if keep:
             self._log(ME, "", text)
@@ -689,6 +711,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         state: str = "",
         buttons=(),
         keep: bool = True,
+        when: float | None = None,
     ) -> None:
         """Ajoute une réponse de Michel à la conversation."""
         self._state(state)
@@ -700,7 +723,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.text_label.set_visible(bool(text))
         self.text_label.set_selectable(True)
         self.buttons = Gtk.Box(spacing=8, margin_top=2)
-        for child in (self.title_label, self.text_label, self.buttons):
+        self.time_label = self._stamp(when)
+        parts = (self.title_label, self.text_label, self.buttons, self.time_label)
+        for child in parts:
             box.append(child)
         self._add_buttons(buttons)
         self._append(box)

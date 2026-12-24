@@ -1,4 +1,5 @@
 import json
+import time
 
 from michel.chats import ME, MICHEL, Chat, Chats
 from michel.llm import Reply
@@ -55,6 +56,23 @@ def test_newest_first_then_delete(tmp_path):
     assert chats.all() == [new]
     chats.clear()
     assert list(tmp_path.iterdir()) == []
+
+
+def test_messages_are_timestamped_and_old_files_still_open(tmp_path):
+    chats = Chats(tmp_path)
+    start = time.time()
+    chat = talk("question")
+    assert start <= chat.lines[0].when <= chat.lines[1].when <= time.time()
+    chats.save(chat)
+    path = tmp_path / f"{chat.id}.json"
+    data = json.loads(path.read_text())
+    path.write_text(json.dumps({**data, "lines": [["moi", "", "ancienne"]]}))
+    [old] = chats.all()
+    assert (old.title, old.lines[0].when) == ("ancienne", 0)
+    for when in (1e30, float("nan"), "hier"):
+        line = {**data["lines"][0], "when": when}
+        path.write_text(json.dumps({**data, "lines": [line]}))
+        assert chats.all() == []
 
 
 def test_empty_or_damaged_files(tmp_path):
