@@ -25,6 +25,13 @@ _OLD_PROMPTS = {
 }
 
 
+CLIPBOARD = {
+    "off": N("Ne rien faire"),
+    "alert": N("Alerter si c'est suspect"),
+    "offer": N("Toujours proposer de l'analyser"),
+}
+
+
 @dataclass
 class Settings:
     enabled: bool = False
@@ -37,6 +44,7 @@ class Settings:
     price_received: float = 0.0
     language: str = ""  # vide : celle du système
     keep_chats: bool = True  # garder les conversations sur le disque
+    clipboard: str = "off"  # à chaque copie : une des valeurs de CLIPBOARD
     ai_declined: bool = False  # ne plus proposer l'IA à l'ouverture
 
     @property

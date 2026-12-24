@@ -524,6 +524,44 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         title = t("Modèle utilisé : {name}", name=model.name)
         self.say(title, "\n".join(notes), keep=False)
 
+    def alert(self, event: Event) -> None:
+        """Montre l'élément d'une notification."""
+        if self._running:
+            self._leave(event)
+            return
+        self._request += 1
+        self._mine(t("Presse-papier"))
+        self.answer(event)
+
+    def check_clipboard(self) -> None:
+        """Analyse la dernière copie, dès que la barre a le droit de la lire."""
+        if self._running:
+            return
+        self._request += 1
+        request = self._request
+        if self.is_active():
+            self._mine(t("Presse-papier"))
+            self._read_clipboard()
+            return
+
+        # Wayland ne montre la copie récente qu'à la fenêtre active.
+        def ready(*_args) -> None:
+            if request != self._request:  # autre chose a été demandé entre-temps
+                self.disconnect(handler)
+            elif self.is_active():
+                self.disconnect(handler)
+                self.check_clipboard()
+
+        def remind() -> None:
+            if request == self._request:
+                self.say(
+                    t("Clique sur la barre pour que je lise ta copie."), keep=False
+                )
+                self._passing = True
+
+        handler = self.connect("notify::is-active", ready)
+        GLib.timeout_add(800, remind)
+
     def _read_clipboard(self) -> None:
         def done(clipboard, result):
             try:

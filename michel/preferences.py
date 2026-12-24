@@ -61,6 +61,15 @@ class Preferences(Adw.PreferencesDialog):
         )
         general.add(self.language)
         general.add(self.keep)
+        self.copies = Adw.ComboRow(
+            title=t("Quand je copie une commande ou un lien"),
+            subtitle=t("Lu sur ta machine. Rien n'est gardé ni envoyé."),
+            model=Gtk.StringList.new([t(x) for x in settings.CLIPBOARD.values()]),
+        )
+        modes = list(settings.CLIPBOARD)
+        if current.clipboard in modes:
+            self.copies.set_selected(modes.index(current.clipboard))
+        general.add(self.copies)
         page.add(general)
 
         # Un prompt par défaut s'affiche traduit, mais s'enregistre sous sa forme
@@ -254,6 +263,7 @@ class Preferences(Adw.PreferencesDialog):
             price_sent=settings.read_price(self.sent.get_text()),
             price_received=settings.read_price(self.received.get_text()),
             keep_chats=self.keep.get_active(),
+            clipboard=list(settings.CLIPBOARD)[self.copies.get_selected()],
             language=self._codes[self.language.get_selected()],
         )
 

@@ -1,15 +1,18 @@
 """Transforme les constats des règles en événement noté."""
 
 import itertools
+import re
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
 from michel import origin, rules
 from michel.i18n import N
+from michel.intent import understand
 from michel.models import SAFE_TRUST, Event
 from michel.rules import Finding, check_file, check_text
 
+MAX_WATCHED = 100_000  # caractères
 _ids = itertools.count(1)
 _ADVICE = {
     "dangereux": N("À éviter, sauf si tu sais exactement ce que ça fait."),
@@ -75,6 +78,21 @@ def analyse_clipboard(text: str) -> Event:
     return score(
         N("presse-papier"), text, check_text(text), 90, source=origin.of_command(text)
     )
+
+
+def clipboard_alert(text: str, offer: bool = False) -> Event | None:
+    """Verdict, seulement s'il mérite de déranger l'utilisateur.
+
+    `offer` : aussi pour une commande ou un lien sans signe suspect.
+    """
+    offered = offer and (
+        understand(text)[0] == "command" or re.match(r"https?://\S+$", text.strip())
+    )
+    # Presque toutes les copies s'arrêtent ici, sans chercher l'origine.
+    if not offered and not check_text(text[:MAX_WATCHED]):
+        return None
+    event = analyse_clipboard(text)
+    return event if offered or event.level in {"douteux", "dangereux"} else None
 
 
 def analyse_file(path: Path) -> Event:
