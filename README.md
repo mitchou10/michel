@@ -1,64 +1,40 @@
-# Mattermost Bot
+# Michel
 
-## Présentation
+Assistant local pour Linux qui juge la légitimité des commandes, téléchargements et
+contenus du presse-papier, avec un score de confiance.
 
-Ce projet est un **bot Mattermost** écrit en Python, conçu pour enrichir vos canaux avec des fonctionnalités avancées :  
-- **Visualisation des statistiques Matomo** directement dans Mattermost
-- **Interaction avec des services d’IA** (fonctionnalités à venir)
+## Ce qui marche
 
-Le bot est pensé pour être extensible et s’intégrer facilement à d’autres services.
+- Vérifier à la demande une commande, un fichier ou le presse-papier, par des règles
+  locales : rien n'est envoyé sur le réseau.
+- Agir : exécuter la commande, mettre un fichier en quarantaine ou le restaurer,
+  vider le presse-papier.
 
----
+Un score élevé veut dire « aucun signe suspect connu », pas « sûr ».
 
-## Statistiques Matomo
+## Autorisation
 
-Le bot permet d’interroger un service Matomo et d’afficher les statistiques de vos sites web, sans quitter Mattermost.
+Aucune action ne part sans accord explicite. Un accord vaut pour une action et une
+cible précises, une seule fois. Fermer la fenêtre de confirmation vaut refus. Un élément
+douteux ou dangereux demande en plus de cocher « J'ai compris le risque ».
+Seuls la quarantaine et le vidage du presse-papier peuvent être autorisés pour toute la
+session. Une commande est toujours redemandée.
 
-### Fonctionnement
+## Pas encore fait
 
-1. **Lister les sites Matomo disponibles**  
-   Envoyez la commande `/matomo` dans un canal :  
-   → Le bot affiche la liste des sites suivis par Matomo (nom et URL).
+Surveillance en arrière-plan, avis d'un LLM, arrêt d'un processus. Les commandes
+`uv run michel history|show|notify` affichent encore des exemples fictifs.
 
-2. **Afficher les statistiques d’un site**  
-   Envoyez la commande `/matomo <id>` dans un canal :  
-   → Le bot affiche les statistiques du jour pour le site sélectionné.
+## Utilisation
 
----
-
-### Linter
-```bash
-uvx ruff check .
-```
-
-```bash
-uvx ruff check . --fix
-```
+La fenêtre utilise le Python et le GTK du système :
+`sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1`.
 
 ```bash
-uvx ruff format
+make app        # ouvre la fenêtre
+make shortcut   # ajoute Michel au menu des applications
+make tests
 ```
 
-```bash
-uvx ruff check . --fix && uvx ruff format
-```
----
-
-## Vue d'ensemble
-
-```bash
-├── .env.example
-├── .github
-├── .gitignore
-├── .python-version
-├── .vscode
-├── docker-compose.yml
-├── Dockerfiles
-├── GEMINI.md
-├── Makefile
-├── pyproject.toml
-├── README.md
-├── services
-├── tests
-└── uv.lock
-```
+Les commandes autorisées tournent sans terminal, depuis le dossier personnel : celles
+qui demandent une saisie (dont le mot de passe `sudo`) échouent. Limite : 5 minutes.
