@@ -6,11 +6,11 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from michel import archives, origin, rules
+from michel import archives, origin, provenance, rules
 from michel.i18n import N
 from michel.intent import understand
 from michel.models import SAFE_TRUST, Event
-from michel.rules import Finding, check_file, check_text
+from michel.rules import Finding, check_file, check_text, check_urls
 
 MAX_WATCHED = 100_000  # caractères
 _ids = itertools.count(1)
@@ -95,6 +95,16 @@ def clipboard_alert(text: str, offer: bool = False) -> Event | None:
     return event if offered or event.level in {"douteux", "dangereux"} else None
 
 
+def file_alert(path: Path) -> Event | None:
+    """Verdict d'un nouveau fichier, seulement s'il est suspect."""
+    # D'abord sans son empreinte, longue à calculer pour un gros fichier.
+    found = [*check_file(path), *archives.inspect(path)[0]]
+    if not found and not check_urls(provenance.address(path)):
+        return None
+    event = analyse_file(path)
+    return event if event.level in {"douteux", "dangereux"} else None
+
+
 def analyse_file(path: Path) -> Event:
     path = path.absolute()
     before = rules.digest(path) if path.is_file() and not path.is_symlink() else ""
@@ -102,9 +112,11 @@ def analyse_file(path: Path) -> Event:
     found, base = check_file(path), 80
     contents, inside = archives.inspect(path)
     found += contents
+    url = provenance.address(path)
+    found += check_urls(url)
     if source.verified:  # le paquet garantit ce que Michel ne sait pas lire
         found = [finding for finding in found if finding[1] != rules.COMPILED]
         base = 90
     # Un fichier venu d'ailleurs part avec moins de confiance.
     event = score(N("fichier"), str(path), found, base, before, source)
-    return replace(event, inside=inside)
+    return replace(event, inside=inside, site=provenance.site(url))

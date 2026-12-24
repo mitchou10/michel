@@ -230,6 +230,7 @@
   "archive lue en partie seulement": "archive only partly read",
   "archive que Michel ne sait pas ouvrir": "archive Michel cannot open",
   "Fichier en cause dans l'archive": "File at fault in the archive",
+  "Téléchargé depuis": "Downloaded from",
   "{n} processus : {watch} à regarder, {unknown} d'origine inconnue": "{n} processes: {watch} to look at, {unknown} of unknown origin",
   "tourne uniquement en mémoire, sans fichier sur le disque": "runs only in memory, with no file on disk",
   "exécute un programme depuis un dossier temporaire": "runs a program from a temporary folder",

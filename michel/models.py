@@ -36,6 +36,7 @@ class Event:
     unknown: bool = False  # pas douteux, mais aucune preuve d'origine
     cap: int = 100  # score maximal que permet cette origine
     inside: str = ""  # fichier en cause, dans une archive
+    site: str = ""  # d'où il a été téléchargé, si le navigateur l'a noté
     quarantined: str = ""  # emplacement en quarantaine, s'il y est
 
     @property
