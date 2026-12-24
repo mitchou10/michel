@@ -23,8 +23,12 @@ _CLIPBOARD = re.compile(
     re.I,
 )
 _WINDOW = re.compile(
-    r"^(?:ouvre(?:[- ]toi)?|(?:ouvre |montre )?(?:la fen[êe]tre|l'historique"
-    r"|historique))$",
+    r"^(?:ouvre(?:[- ]toi)?|(?:ouvre |montre )?la fen[êe]tre|fen[êe]tre)$",
+    re.I,
+)
+_CHATS = re.compile(
+    r"^(?:(?:montre|ouvre)\s+)?(?:l'|mes\s+|les\s+)?"
+    r"(?:historique|conversations?|sessions?|chats?)$",
     re.I,
 )
 _SETTINGS = re.compile(
@@ -100,6 +104,7 @@ def understand(text: str) -> tuple[str, str | Path]:
         ("hello", _HELLO),
         ("help", _HELP),
         ("window", _WINDOW),
+        ("chats", _CHATS),
         ("settings", _SETTINGS),
         ("processes", _PROCESSES),
         ("usage", _USAGE),

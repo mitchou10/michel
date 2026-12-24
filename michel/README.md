@@ -14,6 +14,7 @@
 | [catalog.py](catalog.py) | lit la liste des modèles du service |
 | [usage.py](usage.py), [usage_page.py](usage_page.py) | tokens utilisés, ressources de Michel, et leur page |
 | [chart.py](chart.py) | graphique en colonnes, une par jour |
+| [chats.py](chats.py) | conversations gardées sur le disque |
 | [redact.py](redact.py) | masque les secrets avant un envoi |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py), [keyring.py](keyring.py) | réglages, et clé API dans le trousseau |
@@ -28,7 +29,8 @@
 2. `rules.py` relève les signes suspects et `analysis.py` calcule le score.
 3. Si c'est douteux et que l'IA est activée, `llm.py` demande son avis.
 4. La barre ou la fenêtre affiche le verdict.
-5. Pour agir, la fenêtre demande l'accord, puis `Gate.execute` lance l'action.
+5. Pour agir, la fenêtre demande l'accord, puis `Gate.execute` lance l'action. Pour une
+   commande, la barre peut aussi le demander, par `Michel.grant`.
 
 ## À respecter
 

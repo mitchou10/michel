@@ -31,7 +31,7 @@ def test_words_suggested_by_the_help_are_understood(code):
     [text] = [x for x in translate.texts() if "« historique »" in x]
     words = re.findall(r"[«“]\s?(.+?)\s?[»”]", t(text))
     names = [understand(word)[0] for word in words]
-    assert names == ["clipboard", "processes", "usage", "window", "settings"]
+    assert names == ["clipboard", "processes", "usage", "chats", "settings"]
 
 
 def test_english():

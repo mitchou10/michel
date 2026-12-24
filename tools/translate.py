@@ -27,6 +27,8 @@ _META = {
     "_words": {},
     "_before": [],
     "_after": [],
+    "_yes": [],
+    "_no": [],
 }
 
 

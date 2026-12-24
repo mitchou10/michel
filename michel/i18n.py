@@ -24,6 +24,8 @@ _FRENCH: dict[str, Any] = {
     "_words": {},
     "_before": [],
     "_after": [],
+    "_yes": ["oui", "ok", "d'accord", "autoriser"],
+    "_no": ["non", "refuser"],
 }
 _table: dict[str, Any] = dict(_FRENCH)
 

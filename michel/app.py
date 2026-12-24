@@ -25,11 +25,11 @@ from michel.actions import (  # noqa: E402
     Gate,
     actions_for,
 )
-from michel.analysis import analyse_command  # noqa: E402
 from michel.bar import AI_NEEDS, Bar  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
+from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
-from michel.llm import Brain, Reply  # noqa: E402
+from michel.llm import Brain  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
 from michel.process_view import ProcessView, details  # noqa: E402
@@ -183,8 +183,9 @@ class Window(Adw.ApplicationWindow):
         self.events: list[Event] = []
         self.results: dict[int, str] = {}
         self.stopped: set[int] = set()
-        self.replies: dict[int, Reply] = {}  # commandes proposées par l'IA
-        self.answers: dict[int, str] = {}  # ce qu'elle conclut de leur résultat
+        # Commandes proposées par l'IA dans la barre : la question, et sa réponse.
+        self.questions: dict[int, str] = {}
+        self.answers: dict[int, str] = {}
         self._current: tuple[Event, Process | None] | None = None
 
         self._build()
@@ -388,39 +389,11 @@ class Window(Adw.ApplicationWindow):
 
         threading.Thread(target=target, daemon=True).start()
 
-    # Commandes proposées par l'IA
-
-    def consult(self, reply: Reply) -> None:
-        """Montre la commande et attend l'accord ; l'IA attend le résultat."""
-        event = analyse_command(reply.command)
-        self.replies[event.id] = reply
-        self.add(event)
-        if self.get_visible():
-            self.request(actions_for(event)[0])
-
-    def _follow(self, event: Event, output: str) -> None:
-        reply = self.replies[event.id]
-
-        def work() -> Reply:
-            try:
-                return self._brain.follow(reply, output)
-            except Exception as error:  # affiché à l'utilisateur
-                return Reply(reply.question, t("Échec : {error}", error=error))
-
-        def done(following: Reply) -> None:
-            if following.command:
-                text = t("Il me faut une autre commande pour répondre.")
-            else:
-                text = following.text or t("Le service n'a rien répondu.")
-            self._answer(event, text)
-            if following.command:
-                self.consult(following)
-
-        self._answer(event, t("L'IA lit le résultat…"))
-        self._background(work, done)
-
-    def _answer(self, event: Event, text: str) -> None:
-        self.answers[event.id] = text
+    def record(self, event: Event, result: str, answer: str) -> None:
+        if result:
+            self.results[event.id] = result
+        if answer:
+            self.answers[event.id] = answer
         if self._current and self._current[0].id == event.id:
             self._show(*self._current)
 
@@ -442,15 +415,6 @@ class Window(Adw.ApplicationWindow):
                 child=target, propagate_natural_height=True, max_content_height=200
             )
         )
-        reply = self.replies.get(action.event.id)
-        if reply:
-            if reply.text:
-                box.append(_label(t("L'IA dit : {reason}", reason=reply.text)))
-            note = t(
-                "Le résultat sera envoyé à l'IA. Les secrets reconnus sont masqués, "
-                "mais ce filtre peut en manquer."
-            )
-            box.append(_label(note, "dim-label"))
         check = None
         if action.risky:
             box.append(_label(t("Attention : {risk}.", risk=action.warning), "error"))
@@ -495,8 +459,6 @@ class Window(Adw.ApplicationWindow):
                     self.stopped.add(event.id)
                 self.processes.refresh_soon()
             self.toast(message.splitlines()[0])
-            if event.id in self.replies:
-                self._follow(event, message)
 
         if action.name == "clear-clipboard":  # GTK : fil principal uniquement
 
@@ -527,10 +489,17 @@ class Window(Adw.ApplicationWindow):
     # Affichage
 
     def add(self, event: Event) -> None:
-        self._insert(event)
+        self.keep(event)
         self.tabs.set_visible_child_name("checks")
-        self.listbox.select_row(self.listbox.get_row_at_index(0))
+        ids = [known.id for known in self.events]
+        row = self.listbox.get_row_at_index(ids.index(event.id))
+        self.listbox.select_row(row)
         self.split.set_show_content(True)
+
+    def keep(self, event: Event) -> None:
+        """Ajoute à l'historique, sans rien afficher."""
+        if all(known.id != event.id for known in self.events):
+            self._insert(event)
 
     def _insert(self, event: Event) -> None:
         self.events.insert(0, event)
@@ -561,8 +530,7 @@ class Window(Adw.ApplicationWindow):
         if process and event.id in self.stopped:
             event = replace(event, pid=0)  # plus rien à arrêter
         info = details(process) if process else ()
-        reply = self.replies.get(event.id)
-        question = reply.question if reply else ""
+        question = self.questions.get(event.id, "")
         answer = self.answers.get(event.id, "")
         self.content.set_content(
             _detail(event, result, self.request, info, question, answer)
@@ -587,9 +555,11 @@ class Michel(Adw.Application):
         self._keyring = keyring
         self._usage = Usage(self._data_dir / "usage.json")
         self._brain = Brain(keyring.get, record=self._usage.record)
+        self.chats = Chats(self._data_dir / "chats")
         self._window: Window | None = None
         self._bar: Bar | None = None
         self._resident = False
+        self._resume: Chat | None = None  # à rouvrir après un changement de langue
         self._return = False  # fermer les réglages ramène à la barre
 
     def do_startup(self) -> None:
@@ -639,29 +609,41 @@ class Michel(Adw.Application):
     def _get_bar(self) -> Bar:
         self.stay()
         if self._bar is None:
-            self._bar = Bar(
-                self,
-                self.open_checks,
-                self.open_settings,
-                self.open_processes,
-                self.consult,
-                self._brain,
-            )
+            self._bar = Bar(self, self._brain)
+            if self._resume:
+                self._bar.open_chat(self._resume)
+                self._resume = None
         return self._bar
 
-    def open_window(self, event: Event | None = None, action=None) -> None:
+    def _get_window(self) -> Window:
         if self._window is None:
             self._window = Window(self, self._brain, self._data_dir)
             self._window.connect("close-request", self._on_window_closed)
-        self._window.present()
+        return self._window
+
+    def open_window(self, event: Event | None = None, action=None) -> None:
+        self._get_window().present()
         if event:
             self._window.add(event)
         if action:
             self._window.request(action)
 
-    def consult(self, reply: Reply) -> None:
-        self.open_window()
-        self._window.consult(reply)
+    # Commandes autorisées dans la barre. L'autorisation reste celle de la fenêtre.
+
+    def grant(self, action: Action, question: str = "") -> None:
+        """À n'appeler qu'en réponse à un accord explicite de l'utilisateur."""
+        window = self._get_window()
+        window.keep(action.event)
+        if question:
+            window.questions[action.event.id] = question
+        window.gate.grant(action)
+
+    def execute(self, action: Action) -> str:
+        return self._get_window().gate.execute(action)[0]
+
+    def record(self, event: Event, result: str = "", answer: str = "") -> None:
+        """Garde dans l'historique de la fenêtre ce que la barre a montré."""
+        self._get_window().record(event, result, answer)
 
     def open_checks(self, event: Event | None = None, action=None) -> None:
         self.open_window(event, action)
@@ -709,6 +691,7 @@ class Michel(Adw.Application):
         """Applique aussitôt la langue enregistrée dans les réglages."""
         set_language(settings.load().language)
         if self._bar:
+            self._resume = self._bar.chat
             self._bar.destroy()  # refaite à la prochaine ouverture
             self._bar = None
         if self._window:
