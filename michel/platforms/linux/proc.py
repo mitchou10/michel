@@ -27,7 +27,12 @@ _MAX_ANCESTORS = 20
 
 def stat_fields(folder: Path) -> list[str]:
     """Champs de /proc/<pid>/stat après le nom, qui peut contenir des parenthèses."""
-    return (folder / "stat").read_text(errors="replace").rsplit(")", 1)[1].split()
+    return (
+        (folder / "stat")
+        .read_text(errors="replace", encoding="utf-8")
+        .rsplit(")", 1)[1]
+        .split()
+    )
 
 
 def signs(command: str, program: str) -> list[Finding]:
@@ -66,7 +71,7 @@ def sockets(proc: Path) -> dict[str, Socket]:
     found = {}
     for name in ("tcp", "tcp6"):
         try:
-            lines = (proc / "net" / name).read_text().splitlines()[1:]
+            lines = (proc / "net" / name).read_text(encoding="utf-8").splitlines()[1:]
         except OSError:
             continue
         for line in lines:
@@ -109,9 +114,11 @@ def _ancestors(folder: Path) -> tuple[str, ...]:
     names, current = [], folder
     while len(names) < _MAX_ANCESTORS:
         try:
-            stat = (current / "stat").read_text(errors="replace")
+            stat = (current / "stat").read_text(errors="replace", encoding="utf-8")
             current = folder.parent / stat.rsplit(")", 1)[1].split()[1]
-            names.append((current / "comm").read_text(errors="replace").strip())
+            names.append(
+                (current / "comm").read_text(errors="replace", encoding="utf-8").strip()
+            )
         except (OSError, IndexError):
             break
     return tuple(names)
@@ -121,7 +128,9 @@ def _autostart(folder: Path, units: set[str], ancestors: tuple[str, ...]) -> str
     if "cron" in ancestors:
         return t("tâche planifiée (cron)")
     try:
-        group = (folder / "cgroup").read_text(errors="replace").strip()
+        group = (
+            (folder / "cgroup").read_text(errors="replace", encoding="utf-8").strip()
+        )
     except OSError:
         return ""
     unit = group.rpartition("/")[2].replace(r"\x2d", "-")
@@ -157,7 +166,7 @@ def _program(folder: Path) -> str:
 
 def _hidden(folder: Path, argv: list[str]) -> Origin:
     """Programme d'un autre utilisateur : Linux ne dit pas quel fichier tourne."""
-    groups = (folder / "cgroup").read_text(errors="replace")
+    groups = (folder / "cgroup").read_text(errors="replace", encoding="utf-8")
     if service := re.search(r"/system\.slice/(?:.*/)?([^/\n]+)\.service", groups):
         return Origin("service", service[1])
     # Il écrit lui-même sa ligne de commande : ce n'est qu'une déclaration.
@@ -183,7 +192,9 @@ def _visible(folder: Path, program: str) -> Origin:
         return origin.find([path])[path]
     # Dans un bac à sable ou un conteneur, ce chemin désigne un autre fichier.
     try:
-        info = (folder / "root/.flatpak-info").read_text(errors="replace")
+        info = (folder / "root/.flatpak-info").read_text(
+            errors="replace", encoding="utf-8"
+        )
         if name := re.search(r"^name=(.+)$", info, re.MULTILINE):
             return Origin("flatpak", name[1])
     except OSError:
@@ -232,7 +243,7 @@ def _read(
     if not " ".join(argv):
         return None  # processus du noyau, ou déjà terminé
     fields = stat_fields(folder)
-    name = (folder / "comm").read_text(errors="replace").strip()
+    name = (folder / "comm").read_text(errors="replace", encoding="utf-8").strip()
     uid = folder.stat().st_uid
     program = _program(folder)
     try:
@@ -240,7 +251,9 @@ def _read(
     except KeyError:
         user = str(uid)
     try:
-        parent = (folder.parent / fields[1] / "comm").read_text(errors="replace")
+        parent = (folder.parent / fields[1] / "comm").read_text(
+            errors="replace", encoding="utf-8"
+        )
         parent = f"{parent.strip()} ({fields[1]})"
     except OSError:
         parent = t("inconnu")
@@ -252,7 +265,7 @@ def _read(
         parent=parent,
         argv=tuple(argv),
         program=program,
-        memory=int((folder / "statm").read_text().split()[1]) * _PAGE,
+        memory=int((folder / "statm").read_text(encoding="utf-8").split()[1]) * _PAGE,
         cpu=100 * (int(fields[11]) + int(fields[12])) / _TICKS / age,
         age=age,
         started=fields[19],
@@ -268,7 +281,7 @@ def pids(proc: Path = PROC) -> set[int]:
 
 
 def processes(only: Iterable[int] | None = None, proc: Path = PROC) -> list[Running]:
-    uptime = float((proc / "uptime").read_text().split()[0])
+    uptime = float((proc / "uptime").read_text(encoding="utf-8").split()[0])
     folders = [proc / str(pid) for pid in (pids(proc) if only is None else only)]
     _prepare(folders)
     known, units = sockets(proc), enabled_units()
@@ -294,10 +307,10 @@ def still_running(pid: int, started: str) -> bool:
 
 def own_use(proc: Path = PROC) -> tuple[int, float, float]:
     fields = stat_fields(proc / "self")
-    uptime = float((proc / "uptime").read_text().split()[0])
+    uptime = float((proc / "uptime").read_text(encoding="utf-8").split()[0])
     seconds = max(uptime - int(fields[19]) / _TICKS, 0.01)
     # Pss : la mémoire partagée avec d'autres programmes est comptée en proportion.
-    lines = (proc / "self" / "smaps_rollup").read_text().splitlines()
+    lines = (proc / "self" / "smaps_rollup").read_text(encoding="utf-8").splitlines()
     memory = next(int(line.split()[1]) for line in lines if line.startswith("Pss:"))
     cpu = (int(fields[11]) + int(fields[12])) / _TICKS
     return memory * 1024, cpu, seconds

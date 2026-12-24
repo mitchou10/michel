@@ -38,7 +38,7 @@ def test_session_consent_covers_only_that_action(gate, tmp_path):
 
 def test_quarantine_and_restore(gate, tmp_path):
     path = tmp_path / "x.sh"
-    path.write_text("#!/bin/sh\n")
+    path.write_text("#!/bin/sh\n", encoding="utf-8")
     path.chmod(0o755)
     [action] = actions_for(analyse_file(path))
     gate.grant(action)
@@ -52,16 +52,16 @@ def test_quarantine_and_restore(gate, tmp_path):
         gate.execute(restore)
     gate.grant(restore)
     gate.execute(restore)
-    assert path.read_text() == "#!/bin/sh\n"
+    assert path.read_text(encoding="utf-8") == "#!/bin/sh\n"
     assert path.stat().st_mode & 0o777 == 0o600
     assert gate.quarantined() == []
 
 
 def test_file_changed_since_analysis(gate, tmp_path):
     path = tmp_path / "x.sh"
-    path.write_text("a")
+    path.write_text("a", encoding="utf-8")
     [action] = actions_for(analyse_file(path))
-    path.write_text("b")
+    path.write_text("b", encoding="utf-8")
     gate.grant(action)
     with pytest.raises(ActionError):
         gate.execute(action)

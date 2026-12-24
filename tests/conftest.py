@@ -1,5 +1,7 @@
 """Les essais propres à un système n'ont pas de sens ailleurs."""
 
+import shutil
+
 import pytest
 
 from michel.platforms import system
@@ -32,3 +34,12 @@ def pytest_collection_modifyitems(items):
         for name in missing:
             if item.get_closest_marker(name):
                 item.add_marker(pytest.mark.skip(reason=f"propre à {name}"))
+
+
+@pytest.fixture
+def commands(monkeypatch):
+    """Les mêmes commandes installées sur toutes les machines de test."""
+    known = {"ls", "sudo"}
+    monkeypatch.setattr(
+        shutil, "which", lambda name: f"/usr/bin/{name}" if name in known else None
+    )

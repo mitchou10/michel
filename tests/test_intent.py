@@ -1,7 +1,8 @@
 import pytest
 
 from michel.intent import understand
-from michel.platforms.linux.startup import parse_list
+
+pytestmark = pytest.mark.usefixtures("commands")
 
 
 @pytest.mark.parametrize(
@@ -38,11 +39,6 @@ def test_suspicious_text_is_checked_even_if_not_installed():
 
 def test_file(tmp_path):
     path = tmp_path / "mon fichier.sh"
-    path.write_text("")
+    path.write_text("", encoding="utf-8")
     assert understand(f"vérifie {path}") == ("file", path)
     assert understand(path.as_uri()) == ("file", path)
-
-
-def test_gsettings_list():
-    assert parse_list("@as []") == []
-    assert parse_list("['/a/', '/b/']") == ["/a/", "/b/"]

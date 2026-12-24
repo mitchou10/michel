@@ -78,7 +78,7 @@ class Usage:
     def _load(self) -> dict[str, dict[str, dict]]:
         """{jour: {modèle: compteurs}}, en ignorant ce qui est illisible."""
         try:
-            data = json.loads(self.path.read_text())
+            data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
         days = {}
@@ -119,7 +119,7 @@ class Usage:
                 row[key] += value
             self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
             temporary = self.path.with_suffix(".tmp")
-            temporary.write_text(json.dumps(days))
+            temporary.write_text(json.dumps(days), encoding="utf-8")
             temporary.chmod(0o600)
             temporary.replace(self.path)
 

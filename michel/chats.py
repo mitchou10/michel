@@ -153,7 +153,9 @@ class Chats:
         path = self.folder / f"{chat.id}.json"
         temporary = path.with_suffix(".tmp")
         temporary.touch(mode=0o600)
-        temporary.write_text(json.dumps(asdict(chat), ensure_ascii=False))
+        temporary.write_text(
+            json.dumps(asdict(chat), ensure_ascii=False), encoding="utf-8"
+        )
         temporary.replace(path)
 
     def delete(self, chat: Chat) -> None:

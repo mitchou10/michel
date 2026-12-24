@@ -119,7 +119,7 @@ class Gate:
         events = []
         for note in sorted(self.folder.glob("*.json")):
             try:
-                data = json.loads(note.read_text())
+                data = json.loads(note.read_text(encoding="utf-8"))
                 data["reasons"] = tuple(data["reasons"])
                 events.append(Event(**data))
             except (OSError, ValueError, KeyError, TypeError):
@@ -139,7 +139,9 @@ class Gate:
                 raise ActionError(t("un fichier identique est déjà en quarantaine"))
             moved = replace(event, quarantined=str(target), spent=None)
             # La note d'abord : le fichier reste restaurable même après un arrêt.
-            target.with_suffix(".json").write_text(json.dumps(vars(moved)))
+            target.with_suffix(".json").write_text(
+                json.dumps(vars(moved)), encoding="utf-8"
+            )
             shutil.move(source, target)
             target.chmod(0o400)
         except OSError as error:

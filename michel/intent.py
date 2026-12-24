@@ -3,7 +3,8 @@
 import re
 import shutil
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from michel.i18n import meta
 from michel.rules import LOW, check_text
@@ -53,11 +54,15 @@ _BUILTINS = {"cd", "eval", "exec", "export", "history", "source", "unset", "alia
 def _as_file(text: str) -> Path | None:
     value = text.strip("\"'")
     if value.startswith("file://"):
-        value = unquote(urlsplit(value).path)
-    if not value.startswith(("/", "~/", "./")):
+        value = url2pathname(urlsplit(value).path)
+    path = Path(value)
+    if not (value.startswith(("/", "~/", "./")) or path.is_absolute()):
+        return None
+    # Sous Windows, un chemin réseau enverrait l'identité de l'utilisateur au serveur.
+    if path.drive.startswith("\\\\"):
         return None
     try:
-        path = Path(value).expanduser()
+        path = path.expanduser()
         return path if path.is_file() else None
     except (OSError, RuntimeError, ValueError):
         return None

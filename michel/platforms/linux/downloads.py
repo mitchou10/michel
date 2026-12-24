@@ -19,6 +19,7 @@ def address(path: Path) -> str:
             [_GIO, "info", "-a", _GIO_NAME, "--", str(path)],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             errors="replace",
             timeout=5,
         ).stdout
