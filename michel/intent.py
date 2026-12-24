@@ -1,0 +1,73 @@
+"""Comprend, par des règles simples et locales, ce qu'on tape dans la barre."""
+
+import re
+import shutil
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from michel.rules import LOW, check_text
+
+_POLITE = re.compile(
+    r"^(?:(?:est[- ]ce que|dis[- ]moi si|v[ée]rifie[rz]?|analyse[rz]?|regarde|"
+    r"check|scan(?:ne)?)\s+)+(?:si\s+|la commande\s+|le fichier\s+)*",
+    re.I,
+)
+_QUESTION = re.compile(
+    r"\s+(?:est|c'est|serait)\s+(?:s[ûu]re?|l[ée]gitime|dangereu(?:x|se)|fiable)"
+    r"\s*\??$",
+    re.I,
+)
+_CLIPBOARD = re.compile(
+    r"^(?:(?:le|mon|ce que j'ai)\s+)?(?:presse[- ]papiers?|clipboard|copi[ée])\s*\??$",
+    re.I,
+)
+_WINDOW = re.compile(
+    r"^(?:ouvre(?:[- ]toi)?|(?:ouvre |montre )?(?:la fen[êe]tre|l'historique"
+    r"|historique))$",
+    re.I,
+)
+_HELLO = re.compile(r"^(?:bonjour|bonsoir|salut|coucou|hello)(?:\s+michel)?\W*$", re.I)
+_HELP = re.compile(r"^(?:aide|help|\?|que sais[- ]tu faire\s*\??)$", re.I)
+_BUILTINS = {"cd", "eval", "exec", "export", "history", "source", "unset", "alias"}
+
+
+def _as_file(text: str) -> Path | None:
+    value = text.strip("\"'")
+    if value.startswith("file://"):
+        value = unquote(urlsplit(value).path)
+    if not value.startswith(("/", "~/", "./")):
+        return None
+    try:
+        path = Path(value).expanduser()
+        return path if path.is_file() else None
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _is_command(text: str) -> bool:
+    words = re.sub(r"^(?:\w+=\S*\s+)+", "", text).split()
+    if not words:
+        return False
+    if words[0] in _BUILTINS or shutil.which(words[0]):
+        return True
+    return any(penalty > LOW for penalty, _ in check_text(text))
+
+
+def understand(text: str) -> tuple[str, str | Path]:
+    """Renvoie (intention, contenu).
+
+    Une phrase incomprise donne « unknown » : la noter comme une commande lui
+    donnerait à tort un bon score.
+    """
+    text = text.strip()
+    for name, pattern in (("hello", _HELLO), ("help", _HELP), ("window", _WINDOW)):
+        if pattern.match(text):
+            return name, ""
+    asked = _QUESTION.sub("", _POLITE.sub("", text)).strip()
+    if _CLIPBOARD.match(asked):
+        return "clipboard", ""
+    if path := _as_file(asked):
+        return "file", path
+    if asked and _is_command(asked):
+        return "command", asked
+    return "unknown", ""
