@@ -4,6 +4,7 @@ import json
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from michel.llm import Reply
@@ -13,10 +14,18 @@ ME, MICHEL = "moi", "michel"
 
 
 @dataclass
+class Line:
+    who: str
+    title: str
+    text: str
+    when: float = 0.0  # secondes ; 0 pour les conversations d'avant l'horodatage
+
+
+@dataclass
 class Chat:
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
     updated: float = 0.0
-    lines: list[list[str]] = field(default_factory=list)  # qui, titre, texte
+    lines: list[Line] = field(default_factory=list)
     # Ce que l'IA doit retrouver pour poursuivre : dernière question, commande
     # proposée mais pas lancée, et messages échangés, sans le prompt.
     question: str = ""
@@ -26,12 +35,13 @@ class Chat:
     @property
     def title(self) -> str:
         """La première chose demandée. Vide tant que rien ne l'a été."""
-        mine = (text for who, _, text in self.lines if who == ME)
+        mine = (line.text for line in self.lines if line.who == ME)
         return " ".join(next(mine, "").split())[:80]
 
     def add(self, who: str, title: str, text: str) -> None:
         hidden = who == ME and looks_like_password(text)
-        self.lines.append([who, title, MASK if hidden else redact(text)])
+        shown = MASK if hidden else redact(text)
+        self.lines.append(Line(who, title, shown, time.time()))
 
     def remember(self, reply: Reply) -> None:
         self.question, self.command = reply.question, reply.command
@@ -46,13 +56,22 @@ class Chat:
         return Reply(self.question, "", self.command, messages)
 
 
+def _line(data) -> Line:
+    if isinstance(data, list):  # ancien format, sans l'heure
+        who, title, text = data
+        return Line(str(who), str(title), str(text))
+    when = float(data["when"])
+    datetime.fromtimestamp(when)  # refuse une date impossible à afficher
+    return Line(str(data["who"]), str(data["title"]), str(data["text"]), when)
+
+
 def _read(path: Path) -> Chat | None:
     try:
         data = json.loads(path.read_text())
         chat = Chat(
             path.stem,
             float(data["updated"]),
-            [[str(who), str(title), str(text)] for who, title, text in data["lines"]],
+            [_line(line) for line in data["lines"]],
             str(data["question"]),
             str(data["command"]),
             [
@@ -60,7 +79,7 @@ def _read(path: Path) -> Chat | None:
                 for m in data["memory"]
             ],
         )
-    except (OSError, ValueError, LookupError, TypeError):
+    except (OSError, ValueError, LookupError, TypeError, OverflowError):
         return None  # fichier abîmé : les autres restent lisibles
     return chat if chat.title else None
 
