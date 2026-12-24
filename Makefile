@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help install install-uv lint tests app shortcut demo clean
+.PHONY: help install install-uv lint tests app bar bar-install bar-remove shortcut demo clean
 
 help: ## Affiche l'aide
-	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
 
 install: install-uv ## Installe l'environnement de développement
 	uv sync --group test --group lint
@@ -15,6 +15,15 @@ tests: install ## Lance les tests
 
 app: ## Ouvre la fenêtre de bureau (GTK du système)
 	/usr/bin/python3 -m michel.app
+
+bar: ## Ouvre ou ferme la barre d'assistance
+	GSK_RENDERER=cairo /usr/bin/python3 -m michel.app --bar
+
+bar-install: ## Lance Michel avec la session et ajoute Super+J
+	/usr/bin/python3 -m michel.setup
+
+bar-remove: ## Retire le lancement automatique et le raccourci
+	/usr/bin/python3 -m michel.setup --remove
 
 shortcut: ## Ajoute Michel au menu des applications
 	@mkdir -p $(HOME)/.local/share/applications

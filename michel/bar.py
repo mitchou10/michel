@@ -1,0 +1,224 @@
+"""Barre d'assistance : elle répond, mais n'agit jamais elle-même.
+
+Toute action passe par la fenêtre principale, donc par la demande d'accord.
+"""
+
+import threading
+from datetime import datetime
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
+
+from michel.actions import actions_for  # noqa: E402
+from michel.analysis import (  # noqa: E402
+    analyse_clipboard,
+    analyse_command,
+    analyse_file,
+)
+from michel.intent import understand  # noqa: E402
+from michel.models import Event  # noqa: E402
+from michel.render import clean  # noqa: E402
+
+CSS = """
+window.michel-bar { border-radius: 22px; }
+.michel-bar entry {
+  font-size: 1.25em; background: none; box-shadow: none; outline: none; border: none;
+}
+.orb {
+  min-width: 26px; min-height: 26px; border-radius: 99px;
+  background-image: linear-gradient(135deg, #62a0ea, #9141ac);
+  transition: background-image 300ms;
+}
+.orb.success { background-image: linear-gradient(135deg, #57e389, #26a269); }
+.orb.warning { background-image: linear-gradient(135deg, #f9f06b, #e5a50a); }
+.orb.error { background-image: linear-gradient(135deg, #ff7b63, #c01c28); }
+.orb.thinking { animation: breathe 900ms ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
+"""
+_STATES = {
+    "probablement légitime": ("success", "Je ne vois rien de suspect."),
+    "douteux": ("warning", "J'ai un doute."),
+    "dangereux": ("error", "Attention, je te le déconseille."),
+}
+_HELP = (
+    "Colle une commande ou le chemin d'un fichier, et je te dis ce que j'en pense. "
+    "Tu peux aussi écrire « presse-papier » ou « historique »."
+)
+
+
+def greeting(hour: int) -> str:
+    return "Bonsoir" if hour >= 18 or hour < 5 else "Bonjour"
+
+
+class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
+    def __init__(self, application: Adw.Application, open_window):
+        """`open_window(event, action)` montre un événement, voire demande l'accord."""
+        super().__init__(
+            application=application,
+            title="Michel",
+            default_width=620,
+            resizable=False,
+            hide_on_close=True,
+        )
+        self.add_css_class("michel-bar")
+        # Un titre invisible garde les coins arrondis et l'ombre, sans barre de titre.
+        self.set_titlebar(Gtk.Box(visible=False))
+        self._open_window = open_window
+        self._request = 0
+
+        self.orb = Gtk.Box(valign=Gtk.Align.CENTER, css_classes=["orb"])
+        self.entry = Gtk.Entry(hexpand=True)
+        self.entry.connect("activate", self._on_activate)
+        line = Gtk.Box(spacing=10)
+        line.append(self.orb)
+        line.append(self.entry)
+
+        self.title_label = self._label("heading")
+        self.text_label = self._label("dim-label")
+        self.buttons = Gtk.Box(spacing=8, margin_top=6)
+        answer = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=4,
+            margin_top=10,
+            margin_start=36,
+        )
+        for child in (self.title_label, self.text_label, self.buttons):
+            answer.append(child)
+        self.revealer = Gtk.Revealer(
+            child=answer, transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN
+        )
+
+        box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            margin_top=16,
+            margin_bottom=16,
+            margin_start=18,
+            margin_end=18,
+        )
+        box.append(line)
+        box.append(self.revealer)
+        self.set_child(Gtk.WindowHandle(child=box))
+
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._on_key)
+        self.add_controller(keys)
+        self.connect("notify::is-active", self._on_focus)
+
+    @staticmethod
+    def _label(css: str) -> Gtk.Label:
+        label = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, css_classes=[css])
+        label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        return label
+
+    def toggle(self) -> None:
+        if self.get_visible():
+            self.set_visible(False)
+            return
+        self._request += 1
+        self.entry.set_text("")
+        hello = greeting(datetime.now().hour)
+        self.entry.set_placeholder_text(f"{hello}, je vérifie quoi pour toi ?")
+        self._state("")
+        self.revealer.set_reveal_child(False)
+        self.present()
+        self.entry.grab_focus()
+
+    def _on_key(self, _controller, key, _code, _state) -> bool:
+        if key == Gdk.KEY_Escape:
+            self.set_visible(False)
+            return True
+        return False
+
+    def _on_focus(self, *_args) -> None:
+        if not self.is_active() and self.get_visible():
+            self.set_visible(False)
+
+    def _state(self, name: str) -> None:
+        self.orb.set_css_classes(["orb", name] if name else ["orb"])
+
+    # Conversation
+
+    def _on_activate(self, _entry) -> None:
+        text = self.entry.get_text()
+        if not text.strip():
+            return
+        self._request += 1
+        intent, content = understand(text)
+        if intent == "window":
+            self._leave()
+        elif intent == "hello":
+            self.say(f"{greeting(datetime.now().hour)} !", _HELP)
+        elif intent == "help":
+            self.say("Voici ce que je sais faire.", _HELP)
+        elif intent == "clipboard":
+            self._read_clipboard()
+        elif intent == "file":
+            self._think(lambda: analyse_file(content))
+        elif intent == "command":
+            self._think(lambda: analyse_command(content))
+        else:
+            self.say("Je n'ai pas compris.", _HELP)
+
+    def _read_clipboard(self) -> None:
+        def done(clipboard, result):
+            try:
+                text = clipboard.read_text_finish(result)
+            except GLib.Error:
+                text = None
+            if text:
+                self._think(lambda: analyse_clipboard(text))
+            else:
+                self.say("Ton presse-papier ne contient pas de texte.")
+
+        self.get_clipboard().read_text_async(None, done)
+
+    def _think(self, work) -> None:
+        self._state("thinking")
+        request = self._request
+
+        def finish(callback, value):
+            if request == self._request:  # sinon, une autre question a suivi
+                callback(value)
+
+        def target():
+            try:
+                event = work()
+            except (OSError, ValueError) as error:
+                GLib.idle_add(finish, self._failed, str(error))
+            else:
+                GLib.idle_add(finish, self.answer, event)
+
+        threading.Thread(target=target, daemon=True).start()
+
+    def _failed(self, error: str) -> None:
+        self.say("Je n'ai pas réussi à le vérifier.", error)
+
+    def answer(self, event: Event) -> None:
+        state, sentence = _STATES[event.level]
+        reasons = " · ".join(event.reasons[:2])
+        buttons = [("Détails", lambda: self._leave(event))]
+        for action in actions_for(event):
+            buttons.append((f"{action.label}…", lambda a=action: self._leave(event, a)))
+        self.say(f"{sentence} Confiance {event.trust}/100", reasons, state, buttons)
+
+    def say(self, title: str, text: str = "", state: str = "", buttons=()) -> None:
+        self._state(state)
+        self.title_label.set_label(clean(title))
+        text = clean(text)
+        self.text_label.set_label(text[:1].upper() + text[1:])
+        self.text_label.set_visible(bool(text))
+        while child := self.buttons.get_first_child():
+            self.buttons.remove(child)
+        for label, callback in buttons:
+            button = Gtk.Button(label=label, css_classes=["pill"])
+            button.connect("clicked", lambda _button, run=callback: run())
+            self.buttons.append(button)
+        self.buttons.set_visible(bool(buttons))
+        self.revealer.set_reveal_child(True)
+
+    def _leave(self, event: Event | None = None, action=None) -> None:
+        self.set_visible(False)
+        self._open_window(event, action)

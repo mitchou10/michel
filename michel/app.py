@@ -27,9 +27,12 @@ from michel.analysis import (  # noqa: E402
     analyse_command,
     analyse_file,
 )
+from michel.bar import CSS as BAR_CSS  # noqa: E402
+from michel.bar import Bar  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.render import clean  # noqa: E402
 
+APP_ID = "io.github.mitchou10.Michel"
 _STYLE = {
     "probablement légitime": ("success", "emblem-ok-symbolic"),
     "douteux": ("warning", "dialog-warning-symbolic"),
@@ -144,13 +147,6 @@ class Window(Adw.ApplicationWindow):
             title="Michel",
             default_width=940,
             default_height=680,
-        )
-        provider = Gtk.CssProvider()
-        provider.load_from_string(_CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
         self.gate = Gate(data_dir or _data_dir(), self._clear_clipboard)
         self.events: list[Event] = []
@@ -390,12 +386,75 @@ class Window(Adw.ApplicationWindow):
             self.content.set_content(_detail(event, result, self.request))
 
 
+class Michel(Adw.Application):
+    """Un seul processus : relancer la commande parle à celui qui tourne déjà."""
+
+    def __init__(self, application_id: str = APP_ID, data_dir: Path | None = None):
+        super().__init__(
+            application_id=application_id,
+            flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
+        )
+        self._data_dir = data_dir
+        self._window: Window | None = None
+        self._bar: Bar | None = None
+        self._resident = False
+
+    def do_startup(self) -> None:
+        Adw.Application.do_startup(self)
+        provider = Gtk.CssProvider()
+        provider.load_from_string(_CSS + BAR_CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
+            provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+        for name, callback in (("bar", self.toggle_bar), ("quit", self.quit)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", lambda *_, run=callback: run())
+            self.add_action(action)
+
+    def do_command_line(self, command_line) -> int:
+        arguments = command_line.get_arguments()[1:]
+        if "--background" in arguments:
+            self.stay()
+        elif "--bar" in arguments:
+            self.toggle_bar()
+        else:
+            self.open_window()
+        return 0
+
+    def stay(self) -> None:
+        """Reste en arrière-plan, sans fenêtre."""
+        if not self._resident:
+            self._resident = True
+            self.hold()
+
+    def toggle_bar(self) -> None:
+        self.stay()
+        if self._bar is None:
+            self._bar = Bar(self, self.open_window)
+        self._bar.toggle()
+
+    def open_window(self, event: Event | None = None, action=None) -> None:
+        if self._window is None:
+            self._window = Window(self, self._data_dir)
+            self._window.connect("close-request", self._on_window_closed)
+        self._window.present()
+        if event:
+            self._window.add(event)
+        if action:
+            self._window.request(action)
+
+    def _on_window_closed(self, window) -> bool:
+        if self._resident:  # garde l'historique de la session
+            window.set_visible(False)
+            return True
+        self._window = None
+        return False
+
+
 def main() -> int:
-    application = Adw.Application(application_id="io.github.mitchou10.Michel")
-    application.connect(
-        "activate", lambda app: (app.get_active_window() or Window(app)).present()
-    )
-    return application.run(sys.argv[:1])
+    return Michel().run(sys.argv)
 
 
 if __name__ == "__main__":
