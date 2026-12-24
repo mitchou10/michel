@@ -1,52 +1,21 @@
 [project]
-name = "bot"
-version = "0.1.0"
-description = "Add your description here"
+name = "michel"
+version = "0.2.0"
+description = "Assistant local qui juge la légitimité de ce qui arrive sur la machine"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = [
-    "aiohttp>=3.12.13",
-    "duckduckgo-search>=8.0.4",
-    "fastapi>=0.115.14",
-    "langchain>=0.3.26",
-    "langchain-community>=0.3.26",
-    "langchain-openai>=0.3.27",
-    "langgraph>=0.5.0",
-    "matplotlib>=3.10.3",
-    "python-dotenv>=1.1.1",
-    "python-multipart>=0.0.20",
-    "pytz>=2025.2",
-    "uvicorn>=0.35.0",
-]
+dependencies = []
+
+[project.scripts]
+michel = "michel.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [dependency-groups]
-bot-mattermost = [
-    "arxiv>=2.2.0",
-    "langchain-qdrant>=0.2.0",
-    "markitdown[all]>=0.1.2",
-    "mmpy-bot>=2.2.1",
-    "openai>=1.93.0",
-    "qdrant-client>=1.14.3",
-    "wikipedia>=1.4.0",
-]
-lint = [
-    "ruff>=0.12.1",
-]
-test = [
-    "pytest>=8.4.1",
-    "pytest-cov>=6.2.1",
-]
+lint = ["ruff>=0.12.1"]
+test = ["pytest>=8.4.1", "pytest-cov>=6.2.1"]
 
-[tool.ruff]
-line-length = 88
-indent-width = 4              # reste sous [tool.ruff]
-
-[tool.ruff.lint]             # section dédiée aux options de linting
+[tool.ruff.lint]
 select = ["E", "F", "W", "I"]
-ignore = ["D100", "D101"]
-per-file-ignores = { "tests/*" = ["S101"] }
-
-[tool.ruff.format]           # section dédiée au formatter
-quote-style = "double"
-line-ending = "lf"
-

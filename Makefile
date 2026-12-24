@@ -1,49 +1,32 @@
-PYTHONPATH=$(PWD)
-
-
-
-.PHONY:  help
-
 .DEFAULT_GOAL := help
+.PHONY: help install install-uv lint tests app shortcut demo clean
 
-help:
-	@echo "Usage: make <command>"
-	@echo ""
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-25s\033[0m %s\n", $$1, $$2}'
+help: ## Affiche l'aide
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
-install: install-uv ## Installation de l'environnement pour du développement local (gestionnaire de dépendances)
-	@if [ ! -d ".venv" ]; then \
-		echo "Synchronisation des dépendances..."; \
-		uv sync --group test --group  bot-mattermost; \
-	else \
-		echo "Dépendances déjà synchronisées (suppose .venv existant)"; \
-	fi
+install: install-uv ## Installe l'environnement de développement
+	uv sync --group test --group lint
 
-install-uv: ## installation de uv (gestionnaire de dépendances)
-	@if ! command -v uv >/dev/null 2>&1; then \
-		echo "uv non trouvé, installation..."; \
-		curl -LsSf https://astral.sh/uv/install.sh | sh; \
-	else \
-		echo "uv déjà installé"; \
-	fi
-
-lint: install ## Lint le code du dépôt
+lint: install ## Vérifie le code
 	uv run ruff check .
 
+tests: install ## Lance les tests
+	uv run pytest --cov=michel --cov-report=term-missing tests
 
-clean: ## Nettoyage du dépôt
-	rm -rf __pycache__ .pytest_cache .ruff_cache .mypy_cache
+app: ## Ouvre la fenêtre de bureau (GTK du système)
+	/usr/bin/python3 -m michel.app
 
-tests: install ## Lancer les tests du dépôt
-	@echo "Lancement des tests..."
-	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./services tests/ -v -s
+shortcut: ## Ajoute Michel au menu des applications
+	@mkdir -p $(HOME)/.local/share/applications
+	@printf '[Desktop Entry]\nType=Application\nName=Michel\nComment=Assistant de confiance\nExec=/usr/bin/python3 -m michel.app\nPath=%s\nIcon=security-medium\nCategories=Utility;\n' "$(CURDIR)" > $(HOME)/.local/share/applications/io.github.mitchou10.Michel.desktop
 
-test-tools: install ## Lancer les tests du dépôt
-	@echo "Lancement des tests..."
-	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./tools tests/tools
+demo: ## Montre le rendu terminal
+	uv run michel history
+	uv run michel show 2
 
+clean: ## Nettoie les caches
+	rm -rf .pytest_cache .ruff_cache
+	find michel tests -name __pycache__ -exec rm -rf {} +
 
-test-commands: install ## Lancer les tests du dépôt
-	@echo "Lancement des tests..."
-	PYTHONPATH=$(PWD) uv run pytest --cov-report=term-missing --cov-report=term-missing --cov=./commands tests/commands
+install-uv: ## Installe uv si absent
+	@command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
