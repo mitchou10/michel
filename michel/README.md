@@ -11,6 +11,7 @@
 | [processes.py](processes.py) | lit et note les processus en cours |
 | [analysis.py](analysis.py) | transforme ces signes en score |
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
+| [catalog.py](catalog.py) | lit la liste des modèles du service |
 | [redact.py](redact.py) | masque les secrets avant un envoi |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py), [keyring.py](keyring.py) | réglages, et clé API dans le trousseau |

@@ -65,6 +65,23 @@ def fake_processes() -> list[processes.Process]:
 
 
 class FakeService(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        models = [
+            {
+                "id": "modele-precis",
+                "created": 1790000000,
+                "owned_by": "demo",
+                "context_length": 200000,
+                "pricing": {"prompt": "0.000002", "completion": "0.000008"},
+                "description": "Pour les analyses détaillées.",
+            },
+            {"id": "modele-rapide", "created": 1780000000, "owned_by": "demo"},
+            {"id": "modele-local"},
+        ]
+        self.wfile.write(json.dumps({"data": models}).encode())
+
     def do_POST(self):
         self.rfile.read(int(self.headers["Content-Length"]))
         content = json.dumps({"trust": 50, "explanation": OPINION})
@@ -133,6 +150,11 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel.open_settings()
     yield 1000
     capture(window, "07-reglages.png")
+    michel.preferences.url.set_text(service_url)
+    michel.preferences.choose.emit("clicked")
+    yield 1200
+    capture(window, "10-modeles.png")
+    michel.preferences.pop_subpage()
     michel.preferences.close()
     yield 600
 
