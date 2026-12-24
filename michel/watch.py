@@ -1,20 +1,22 @@
-"""Surveille le presse-papier et les processus, et alerte si c'est suspect.
+"""Surveille copies, processus et téléchargements, et alerte si c'est suspect.
 
 Tout reste sur la machine : seules les règles locales servent, et rien n'est gardé.
 """
 
 import html
 import os
+import stat
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 import gi
 
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib  # noqa: E402
 
-from michel.analysis import clipboard_alert  # noqa: E402
+from michel.analysis import clipboard_alert, file_alert  # noqa: E402
 from michel.i18n import t  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.processes import Process, Sentry  # noqa: E402
@@ -139,6 +141,95 @@ class ProcessWatch:
             self._on_alert(found)
 
 
+class DownloadWatch:
+    """Prévenu par le système à chaque nouveau fichier : aucun coût au repos."""
+
+    DELAY = 1500  # ms sans changement avant de lire le fichier
+    _UNFINISHED = {".part", ".crdownload", ".tmp", ".download", ".partial"}
+    _READY = {
+        Gio.FileMonitorEvent.CREATED,
+        Gio.FileMonitorEvent.CHANGED,
+        Gio.FileMonitorEvent.CHANGES_DONE_HINT,
+        Gio.FileMonitorEvent.MOVED_IN,
+        Gio.FileMonitorEvent.RENAMED,
+    }
+
+    def __init__(self, on_alert: Callable[[Event], None]):
+        self._on_alert = on_alert
+        self._monitor: Gio.FileMonitor | None = None
+        self._waiting: dict[Path, int] = {}
+        self._checked: dict[Path, tuple[int, int]] = {}
+
+    @property
+    def active(self) -> bool:
+        return self._monitor is not None
+
+    @staticmethod
+    def folder() -> str | None:
+        return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+
+    def start(self) -> bool:
+        """False si le dossier des téléchargements est introuvable."""
+        if self.active:
+            return True
+        folder = self.folder()
+        if not folder or not os.path.isdir(folder):
+            return False
+        try:
+            self._monitor = Gio.File.new_for_path(folder).monitor_directory(
+                Gio.FileMonitorFlags.WATCH_MOVES
+            )
+        except GLib.Error:
+            return False
+        self._monitor.connect("changed", self._changed)
+        return True
+
+    def stop(self) -> None:
+        if self._monitor:
+            self._monitor.cancel()
+        for timer in self._waiting.values():
+            GLib.source_remove(timer)
+        self._monitor = None
+        self._waiting, self._checked = {}, {}
+
+    def _changed(self, _monitor, file, other, kind) -> None:
+        # Un navigateur écrit « x.part », puis lui donne son vrai nom.
+        name = (other if kind == Gio.FileMonitorEvent.RENAMED else file).get_path()
+        if kind not in self._READY or not name or not self.active:
+            return
+        path = Path(name)
+        if path.suffix.lower() in self._UNFINISHED or path.name.startswith("."):
+            return
+        if timer := self._waiting.pop(path, 0):
+            GLib.source_remove(timer)
+        self._waiting[path] = GLib.timeout_add(self.DELAY, self._settled, path)
+
+    def _settled(self, path: Path) -> bool:
+        self._waiting.pop(path, None)
+        try:
+            info = path.lstat()
+        except OSError:
+            return GLib.SOURCE_REMOVE  # déjà reparti
+        mark = (info.st_mtime_ns, info.st_size)
+        # Vide : le navigateur réserve le nom pendant le téléchargement.
+        ready = stat.S_ISREG(info.st_mode) and info.st_size
+        if ready and self._checked.get(path) != mark:
+            self._checked[path] = mark
+            threading.Thread(target=self._work, args=(path,), daemon=True).start()
+        return GLib.SOURCE_REMOVE
+
+    def _work(self, path: Path) -> None:
+        try:
+            if event := file_alert(path):
+                GLib.idle_add(self._alert, event)
+        except (OSError, ValueError):
+            pass  # déplacé ou supprimé pendant la lecture
+
+    def _alert(self, event: Event) -> None:
+        if self.active:
+            self._on_alert(event)
+
+
 @dataclass(frozen=True)
 class Alert:
     title: str
@@ -157,6 +248,14 @@ def clipboard_message(event: Event) -> Alert:
         title = t("Analyser avec Michel ?")
         body = t("Tu viens de copier une commande ou un lien.")
     return Alert(title, body, t("Analyser"), dangerous)
+
+
+def file_message(event: Event) -> Alert:
+    name = clean(Path(event.subject).name)
+    title = t("Téléchargement {level} : {name}", level=t(event.level), name=name)
+    advice = t("Ne l'ouvre pas sans vérifier.")
+    body = f"{_reasons(event)}\n{advice}"
+    return Alert(title, body, t("Voir"), event.level == "dangereux")
 
 
 def process_message(found: list[Process]) -> Alert:
