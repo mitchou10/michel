@@ -11,8 +11,18 @@
 | `réglages` ou `options` | ouvre les réglages |
 | `aide` | rappelle ce qu'il sait faire |
 
-À droite du champ, l'engrenage ouvre les réglages et la croix ferme la barre. Michel reste
-alors en arrière-plan ; pour l'arrêter complètement, voir
+À droite du champ, quatre boutons :
+
+| Bouton | Ouvre |
+|---|---|
+| bouclier | « Vérifier » : tes analyses, et de quoi en lancer une |
+| liste | « Processus » : ce qui tourne |
+| engrenage | les réglages |
+| croix | rien : elle ferme la barre |
+
+![La barre et ses boutons](../images/01-barre.png)
+
+Une fois la barre fermée, Michel reste en arrière-plan ; pour l'arrêter complètement, voir
 [Installer et lancer](../installation/README.md#arrêter-michel).
 
 Dans la fenêtre, la flèche en haut à gauche ramène à la barre, avec sa dernière réponse. Les

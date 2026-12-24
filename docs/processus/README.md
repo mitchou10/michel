@@ -1,7 +1,7 @@
 # Analyser les processus
 
-Un processus est un programme en cours d'exécution. Pour voir les tiens, tape `processus`
-dans la barre, ou ouvre l'onglet « Processus » de la fenêtre.
+Un processus est un programme en cours d'exécution. Pour voir les tiens, clique sur la liste
+dans la barre, tape `processus`, ou ouvre l'onglet « Processus » de la fenêtre.
 
 ![La liste des processus, le plus suspect en premier](../images/09-processus.png)
 
