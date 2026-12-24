@@ -9,7 +9,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
+from michel import i18n  # noqa: E402
 from michel.chart import DayChart  # noqa: E402
+from michel.i18n import N, number, t  # noqa: E402
 from michel.process_view import size  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import (  # noqa: E402
@@ -21,53 +23,63 @@ from michel.usage import (  # noqa: E402
 )
 
 DAYS = 30
-_PERIODS = (("Aujourd'hui", 1), ("7 derniers jours", 7), ("30 derniers jours", 30))
-
-
-def number(value: int) -> str:
-    return f"{value:,}".replace(",", " ")
+_PERIODS = (
+    (N("Aujourd'hui"), 1),
+    (N("7 derniers jours"), 7),
+    (N("30 derniers jours"), 30),
+)
 
 
 def short(value: float) -> str:
     """Graduation : 800, 2 000, 10 k, 1,5 M."""
     for limit, unit in ((1_000_000, "M"), (10_000, "k")):
         if value >= limit:
-            size = 1_000_000 if unit == "M" else 1000
-            return f"{value / size:g} {unit}".replace(".", ",")
+            scale = 1_000_000 if unit == "M" else 1000
+            return f"{number(value / scale, 2, trim=True)} {unit}"
     return number(int(value))
 
 
 def money(value: float) -> str:
     if 0 < value < 0.0001:
-        return "moins de 0,0001 $"
+        return t("moins de 0,0001 $")
     digits = 4 if 0 < value < 0.01 else 2
-    return f"{value:,.{digits}f} $".replace(",", " ").replace(".", ",")
+    return t("{amount} $", amount=number(value, digits))
 
 
 def money_tick(value: float) -> str:
-    return f"{value:.10g} $".replace(".", ",")
+    return t("{amount} $", amount=number(value, 10, trim=True))
 
 
 def describe(total: Total) -> str:
     if not total.requests:
-        return "Aucun appel"
-    calls = "1 appel" if total.requests == 1 else f"{number(total.requests)} appels"
-    text = f"{calls} · {number(total.sent)} envoyés, {number(total.received)} reçus"
+        return t("Aucun appel")
+    one = total.requests == 1
+    parts = [
+        t("1 appel") if one else t("{n} appels", n=number(total.requests)),
+        t(
+            "{sent} envoyés, {received} reçus",
+            sent=number(total.sent),
+            received=number(total.received),
+        ),
+    ]
     if total.unknown:
-        text += f" · compte non fourni pour {number(total.unknown)}"
-    if total.priced:
-        text += f" · environ {money(total.cost)}"
-        if total.priced < total.requests:
-            text += f", sans compter {number(total.requests - total.priced)} appels"
+        parts.append(t("compte non fourni pour {n}", n=number(total.unknown)))
+    if not total.priced:
+        parts.append(t("coût inconnu"))
+    elif total.priced == total.requests:
+        parts.append(t("environ {cost}", cost=money(total.cost)))
     else:
-        text += " · coût inconnu"
-    return text
+        left = number(total.requests - total.priced)
+        parts.append(
+            t("environ {cost}, sans compter {n} appels", cost=money(total.cost), n=left)
+        )
+    return " · ".join(parts)
 
 
 class UsagePage(Adw.PreferencesPage):
     def __init__(self, usage: Usage, data_dir: Path):
         super().__init__(
-            title="Consommation",
+            title=t("Consommation"),
             name="usage",
             icon_name="utilities-system-monitor-symbolic",
         )
@@ -77,33 +89,33 @@ class UsagePage(Adw.PreferencesPage):
             self._add_charts(days)
 
         tokens = Adw.PreferencesGroup(
-            title="Tokens de l'IA",
-            description="Comptés par le service, gardés sur ta machine, sans texte.",
+            title=t("Tokens de l'IA"),
+            description=t("Comptés par le service, gardés sur ta machine, sans texte."),
         )
         self.add(tokens)
-        for title, days in (*_PERIODS, ("Depuis le début", None)):
-            tokens.add(self._tokens(title, usage.total(days)))
+        for title, days in (*_PERIODS, (N("Depuis le début"), None)):
+            tokens.add(self._tokens(t(title), usage.total(days)))
 
         models = usage.by_model(DAYS)
         if models:
-            group = Adw.PreferencesGroup(title="Par modèle, sur 30 jours")
+            group = Adw.PreferencesGroup(title=t("Par modèle, sur {n} jours", n=DAYS))
             self.add(group)
             for model, total in list(models.items())[:20]:
                 group.add(self._tokens(model, total))
 
         own = Adw.PreferencesGroup(
-            title="Michel sur ta machine", description="Mis à jour en direct."
+            title=t("Michel sur ta machine"), description=t("Mis à jour en direct.")
         )
         self.add(own)
-        self.rows = {}
+        self.rows = []
         for title in (
-            "Mémoire",
-            "Processeur en ce moment",
-            "En marche depuis",
-            "Place sur le disque",
+            t("Mémoire"),
+            t("Processeur en ce moment"),
+            t("En marche depuis"),
+            t("Place sur le disque"),
         ):
-            self.rows[title] = self._row(title)
-            own.add(self.rows[title])
+            self.rows.append(self._row(title))
+            own.add(self.rows[-1])
         self._timer = 0
         self._last: Footprint | None = None
         self.connect("map", self._start)
@@ -111,20 +123,20 @@ class UsagePage(Adw.PreferencesPage):
 
     def _add_charts(self, days: list[tuple[date, Total]]) -> None:
         dates = [day for day, _ in days]
-        group = Adw.PreferencesGroup(title=f"Par jour, sur {DAYS} jours")
+        group = Adw.PreferencesGroup(title=t("Par jour, sur {n} jours", n=DAYS))
         self.add(group)
         tokens = [float(total.tokens) for _, total in days]
-        group.add(self._chart("Tokens", days, dates, tokens, short, number))
+        group.add(self._chart(t("Tokens"), days, dates, tokens, short, number))
         costs = [total.cost for _, total in days]
         if any(costs):
             chart = self._chart(
-                "Coût estimé", days, dates, costs, money_tick, money, whole=False
+                t("Coût estimé"), days, dates, costs, money_tick, money, whole=False
             )
             group.add(chart)
-        table = Adw.ExpanderRow(title="Détail par jour")
+        table = Adw.ExpanderRow(title=t("Détail par jour"))
         for day, total in reversed(days):
             if total.requests:
-                table.add_row(self._tokens(f"{day:%d/%m/%Y}", total))
+                table.add_row(self._tokens(i18n.day(day, year=True), total))
         rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, margin_top=12)
         rows.add_css_class("boxed-list")
         rows.append(table)
@@ -134,11 +146,9 @@ class UsagePage(Adw.PreferencesPage):
     def _chart(title, days, dates, values, tick, write, whole=True) -> Gtk.Widget:
         def summary(index: int | None) -> str:
             if index is None:
-                return (
-                    f"{write(sum(values) if not whole else int(sum(values)))} en tout"
-                )
+                return t("{total} en tout", total=write(sum(values)))
             day, total = days[index]
-            return f"{day:%d/%m} : {describe(total)}"
+            return f"{i18n.day(day)} : {describe(total)}"
 
         box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
@@ -152,7 +162,10 @@ class UsagePage(Adw.PreferencesPage):
         readout.set_size_request(-1, 32)  # deux lignes : le graphique ne bouge pas
         box.append(Gtk.Label(label=title, xalign=0, css_classes=["heading"]))
         box.append(readout)
-        name = f"{title} par jour. Flèches gauche et droite pour lire chaque jour."
+        name = t(
+            "{title} par jour. Flèches gauche et droite pour lire chaque jour.",
+            title=title,
+        )
         box.append(
             DayChart(
                 dates,
@@ -195,18 +208,18 @@ class UsagePage(Adw.PreferencesPage):
             own = footprint(self._data_dir)
         except (OSError, ValueError, StopIteration):
             return True
-        cpu = "mesure en cours…"
+        cpu = t("mesure en cours…")
         if self._last and own.seconds > self._last.seconds:
             elapsed = own.seconds - self._last.seconds
             percent = 100 * (own.cpu - self._last.cpu) / elapsed
-            cpu = f"{percent:.1f} %".replace(".", ",")
+            cpu = t("{n} %", n=number(percent, 1))
         self._last = own
         values = (
             size(own.memory),
             cpu,
             duration(own.seconds),
-            size(own.disk) if own.disk >= 1024**2 else "moins de 1 Mo",
+            size(own.disk) if own.disk >= 1024**2 else t("moins de 1 Mo"),
         )
-        for row, value in zip(self.rows.values(), values, strict=True):
+        for row, value in zip(self.rows, values, strict=True):
             row.set_subtitle(value)
         return True

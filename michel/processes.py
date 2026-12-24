@@ -5,9 +5,11 @@ import pwd
 import re
 import time
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 
 from michel.analysis import score
+from michel.i18n import N, day, t
 from michel.models import Event
 from michel.rules import HIGH, LOW, MEDIUM, Finding, check_text
 
@@ -40,14 +42,16 @@ def check_process(command: str, program: str) -> list[Finding]:
     found = check_text(command)
     path = program.removesuffix(" (deleted)")
     if path.startswith("/memfd:"):
-        found.append((HIGH, "tourne uniquement en mémoire, sans fichier sur le disque"))
+        found.append(
+            (HIGH, N("tourne uniquement en mémoire, sans fichier sur le disque"))
+        )
     elif path.startswith(_TEMPORARY):
-        found.append((MEDIUM, "exécute un programme depuis un dossier temporaire"))
+        found.append((MEDIUM, N("exécute un programme depuis un dossier temporaire")))
     elif program != path:
-        found.append((LOW, "son fichier a été supprimé ou mis à jour depuis"))
+        found.append((LOW, N("son fichier a été supprimé ou mis à jour depuis")))
     # Un vrai processus du noyau n'a pas de ligne de commande.
     if _KERNEL_NAME.match(command):
-        found.append((HIGH, "se fait passer pour un processus du noyau"))
+        found.append((HIGH, N("se fait passer pour un processus du noyau")))
     return found
 
 
@@ -71,14 +75,14 @@ def _read(folder: Path, uptime: float) -> Process | None:
         parent = (folder.parent / fields[1] / "comm").read_text(errors="replace")
         parent = f"{parent.strip()} ({fields[1]})"
     except OSError:
-        parent = "inconnu"
+        parent = t("inconnu")
     age = max(uptime - int(fields[19]) / _TICKS, 1)
     pid = int(folder.name)
-    event = score("processus", command, check_process(command, program), 90)
-    started = time.localtime(time.time() - age)
+    event = score(N("processus"), command, check_process(command, program), 90)
+    started = datetime.fromtimestamp(time.time() - age)
     event = replace(
         event,
-        time=time.strftime("%d/%m %H:%M", started),
+        time=f"{day(started)} {started:%H:%M}",
         # Seuls tes propres processus peuvent être arrêtés, et pas Michel lui-même.
         pid=pid if uid == os.getuid() and pid != os.getpid() else 0,
         started=fields[19],

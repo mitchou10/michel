@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from michel.i18n import meta
 from michel.rules import LOW, check_text
 
 _POLITE = re.compile(
@@ -67,6 +68,27 @@ def _is_command(text: str) -> bool:
     return any(penalty > LOW for penalty, _ in check_text(text))
 
 
+def _any_of(words: list[str]) -> str:
+    return "|".join(re.escape(word) for word in words)
+
+
+def _translated(text: str) -> tuple[str, str]:
+    """Mots de la langue choisie : (intention, texte sans la tournure de politesse).
+
+    Le français reste toujours compris, en plus.
+    """
+    if words := meta("_before"):
+        polite = _any_of(words)
+        text = re.sub(rf"^(?:(?:{polite})\s+)+", "", text, flags=re.I)
+    # Sans « ? », le dernier mot peut faire partie de la commande.
+    if text.endswith("?") and (words := meta("_after")):
+        question = _any_of(words)
+        text = re.sub(rf"\s+(?:{question})\s*\?$", "", text, flags=re.I)
+    plain = text.casefold().strip(" ?!.")
+    found = (name for name, words in meta("_words").items() if plain in words)
+    return next(found, ""), text
+
+
 def understand(text: str) -> tuple[str, str | Path]:
     """Renvoie (intention, contenu).
 
@@ -84,6 +106,9 @@ def understand(text: str) -> tuple[str, str | Path]:
     ):
         if pattern.match(text):
             return name, ""
+    intent, text = _translated(text)
+    if intent:
+        return intent, ""
     asked = _QUESTION.sub("", _POLITE.sub("", text)).strip()
     if _CLIPBOARD.match(asked):
         return "clipboard", ""

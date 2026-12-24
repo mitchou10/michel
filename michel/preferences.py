@@ -11,6 +11,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from michel import settings  # noqa: E402
 from michel.catalog import Model  # noqa: E402
+from michel.i18n import available, meta, t  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
@@ -18,56 +19,83 @@ from michel.usage_page import UsagePage  # noqa: E402
 
 
 def _price_text(value: float) -> str:
-    return f"{value:.6f}".rstrip("0").rstrip(".").replace(".", ",") if value else ""
+    if not value:
+        return ""
+    text = f"{value:.6f}".rstrip("0").rstrip(".")
+    return text.replace(".", meta("_decimal"))
 
 
 class Preferences(Adw.PreferencesDialog):
     """Les réglages sont enregistrés à la fermeture et avant un test."""
 
-    def __init__(self, brain: Brain, keyring, usage: Usage, data_dir: Path):
-        super().__init__(title="Réglages")
+    replaced = False  # refermés pour être rouverts dans une autre langue
+
+    def __init__(
+        self, brain: Brain, keyring, usage: Usage, data_dir: Path, on_language
+    ):
+        super().__init__(title=t("Réglages"))
         self._brain = brain
         self._keyring = keyring
         current = settings.load()
         page = Adw.PreferencesPage(
-            title="Réglages", name="settings", icon_name="emblem-system-symbolic"
+            title=t("Réglages"), name="settings", icon_name="emblem-system-symbolic"
         )
         self.add(page)
         self.add(UsagePage(usage, data_dir))
 
+        self._on_language = on_language
+        self._codes = ["", *available()]
+        names = [t("Celle du système"), *available().values()]
+        self.language = Adw.ComboRow(
+            title=t("Langue"), model=Gtk.StringList.new(names), use_markup=False
+        )
+        if current.language in self._codes:
+            self.language.set_selected(self._codes.index(current.language))
+        self.language.connect("notify::selected", self._language_chosen)
+        general = Adw.PreferencesGroup()
+        general.add(self.language)
+        page.add(general)
+
+        # Un prompt par défaut s'affiche traduit, mais s'enregistre sous sa forme
+        # d'origine : il suivra la langue tant qu'on ne le modifie pas.
+        prompts = (settings.ANALYSIS_PROMPT, settings.CHAT_PROMPT)
+        self._defaults = {t(prompt): prompt for prompt in prompts}
+
         service = Adw.PreferencesGroup(
-            title="Intelligence artificielle",
+            title=t("Intelligence artificielle"),
             description=(
-                "Facultative. Elle reçoit les éléments douteux et tes questions, "
-                "secrets reconnus masqués. Le reste ne quitte pas ta machine."
+                t(
+                    "Facultative. Elle reçoit les éléments douteux et tes questions, "
+                    "secrets reconnus masqués. Le reste ne quitte pas ta machine."
+                )
             ),
         )
         page.add(service)
-        self.enabled = Adw.SwitchRow(title="Utiliser l'IA", active=current.enabled)
+        self.enabled = Adw.SwitchRow(title=t("Utiliser l'IA"), active=current.enabled)
         self.url = Adw.EntryRow(
-            title="Adresse (compatible OpenAI)", text=current.base_url
+            title=t("Adresse (compatible OpenAI)"), text=current.base_url
         )
-        self.model = Adw.EntryRow(title="Modèle", text=current.model)
-        self.key = Adw.PasswordEntryRow(title="Nouvelle clé API")
+        self.model = Adw.EntryRow(title=t("Modèle"), text=current.model)
+        self.key = Adw.PasswordEntryRow(title=t("Nouvelle clé API"))
         # Valider l'adresse ou la clé propose aussitôt les modèles du service.
         for row in (self.url, self.key):
             row.set_show_apply_button(True)
             row.connect("apply", lambda _row: self.propose_models())
-        self.choose = Gtk.Button(label="Choisir…", valign=Gtk.Align.CENTER)
+        self.choose = Gtk.Button(label=t("Choisir…"), valign=Gtk.Align.CENTER)
         self.choose.connect("clicked", lambda _button: self.propose_models())
         self.model.add_suffix(self.choose)
         for row in (self.enabled, self.url, self.key, self.model):
             service.add(row)
 
         prices = Adw.ExpanderRow(
-            title="Prix du modèle",
-            subtitle="En dollars par million de tokens, pour estimer le coût",
+            title=t("Prix du modèle"),
+            subtitle=t("En dollars par million de tokens, pour estimer le coût"),
         )
         self.sent = Adw.EntryRow(
-            title="Tokens envoyés", text=_price_text(current.price_sent)
+            title=t("Tokens envoyés"), text=_price_text(current.price_sent)
         )
         self.received = Adw.EntryRow(
-            title="Tokens reçus", text=_price_text(current.price_received)
+            title=t("Tokens reçus"), text=_price_text(current.price_received)
         )
         for row in (self.sent, self.received):
             prices.add_row(row)
@@ -76,38 +104,45 @@ class Preferences(Adw.PreferencesDialog):
         self.model.connect("changed", lambda _row: self._set_price(None))
 
         note = Adw.ActionRow(
-            title="Stockage de la clé",
-            subtitle="Gardée dans le trousseau GNOME, jamais dans un fichier",
+            title=t("Stockage de la clé"),
+            subtitle=t("Gardée dans le trousseau GNOME, jamais dans un fichier"),
         )
-        delete = Gtk.Button(label="Supprimer", valign=Gtk.Align.CENTER)
+        delete = Gtk.Button(label=t("Supprimer"), valign=Gtk.Align.CENTER)
         delete.connect("clicked", self._on_delete)
         note.add_suffix(delete)
         service.add(note)
-        check = Adw.ActionRow(title="Vérifier la connexion", subtitle="Un appel court")
-        self.test_button = Gtk.Button(label="Tester", valign=Gtk.Align.CENTER)
+        check = Adw.ActionRow(
+            title=t("Vérifier la connexion"), subtitle=t("Un appel court")
+        )
+        self.test_button = Gtk.Button(label=t("Tester"), valign=Gtk.Align.CENTER)
         self.test_button.connect("clicked", self._on_test)
         check.add_suffix(self.test_button)
         service.add(check)
 
         self.analysis = self._prompt(
             page,
-            "Prompt d'analyse",
-            "Les règles de sécurité et le format de réponse sont toujours ajoutés.",
-            current.analysis_prompt,
-            settings.ANALYSIS_PROMPT,
+            t("Prompt d'analyse"),
+            t("Les règles de sécurité et le format de réponse sont toujours ajoutés."),
+            t(current.analysis_prompt),
+            t(settings.ANALYSIS_PROMPT),
         )
         self.chat = self._prompt(
             page,
-            "Prompt de conversation",
-            "Pour les questions posées dans la barre.",
-            current.chat_prompt,
-            settings.CHAT_PROMPT,
+            t("Prompt de conversation"),
+            t("Pour les questions posées dans la barre."),
+            t(current.chat_prompt),
+            t(settings.CHAT_PROMPT),
         )
-        self.connect("closed", lambda *_: self.save())
+        self.connect("closed", lambda *_: self.replaced or self.save())
+
+    def _language_chosen(self, *_args) -> None:
+        self.save()
+        # Plus tard : le menu qui vient de servir doit d'abord se refermer.
+        GLib.idle_add(self._on_language)
 
     def _prompt(self, page, title, description, value, default) -> Gtk.TextBuffer:
         group = Adw.PreferencesGroup(title=title, description=description)
-        reset = Gtk.Button(label="Par défaut", valign=Gtk.Align.CENTER)
+        reset = Gtk.Button(label=t("Par défaut"), valign=Gtk.Align.CENTER)
         reset.add_css_class("flat")
         group.set_header_suffix(reset)
         view = Gtk.TextView(
@@ -135,7 +170,7 @@ class Preferences(Adw.PreferencesDialog):
 
     def _show_models(self, models: list[Model]) -> None:
         self.search = Gtk.SearchEntry(
-            placeholder_text="Filtrer",
+            placeholder_text=t("Filtrer"),
             margin_top=6,
             margin_bottom=6,
             margin_start=12,
@@ -183,7 +218,7 @@ class Preferences(Adw.PreferencesDialog):
         )
         view.add_top_bar(Adw.HeaderBar())
         view.add_top_bar(self.search)
-        self.push_subpage(Adw.NavigationPage(title="Choisir un modèle", child=view))
+        self.push_subpage(Adw.NavigationPage(title=t("Choisir un modèle"), child=view))
 
     def _set_price(self, price: tuple[float, float] | None) -> None:
         sent, received = price or (0.0, 0.0)
@@ -193,7 +228,7 @@ class Preferences(Adw.PreferencesDialog):
     def values(self) -> settings.Settings:
         def text(buffer, default):
             value = buffer.get_text(*buffer.get_bounds(), False).strip()
-            return value or default
+            return self._defaults.get(value, value) or default
 
         return settings.Settings(
             enabled=self.enabled.get_active(),
@@ -203,6 +238,7 @@ class Preferences(Adw.PreferencesDialog):
             chat_prompt=text(self.chat, settings.CHAT_PROMPT),
             price_sent=settings.read_price(self.sent.get_text()),
             price_received=settings.read_price(self.received.get_text()),
+            language=self._codes[self.language.get_selected()],
         )
 
     def save(self, then=None) -> None:
@@ -219,24 +255,24 @@ class Preferences(Adw.PreferencesDialog):
             settings.save(self.values())
         except OSError as error:
             self._ready()
-            self._toast(f"Réglages non enregistrés : {error}")
+            self._toast(t("Réglages non enregistrés : {error}", error=error))
             return
         if key or then:
-            self._background(work, "Clé enregistrée." if key and not then else "")
+            self._background(work, t("Clé enregistrée.") if key and not then else "")
 
     def _on_test(self, _button) -> None:
         self.test_button.set_sensitive(False)
-        self.save(lambda: self._brain.test() and "Connexion réussie.")
+        self.save(lambda: self._brain.test() and t("Connexion réussie."))
 
     def _on_delete(self, _button) -> None:
-        self._background(self._keyring.delete, "Clé supprimée.")
+        self._background(self._keyring.delete, t("Clé supprimée."))
 
     def _background(self, work, message: str) -> None:
         def target():
             try:
                 result = work()
             except Exception as error:  # affiché tel quel à l'utilisateur
-                result = f"Échec : {error}"
+                result = t("Échec : {error}", error=error)
             GLib.idle_add(finish, result)
 
         def finish(result):
@@ -245,7 +281,7 @@ class Preferences(Adw.PreferencesDialog):
                 self._show_models(result)
             else:
                 text = message if result is None else result
-                self._toast(text or "Réponse vide du service.")
+                self._toast(text or t("Réponse vide du service."))
 
         threading.Thread(target=target, daemon=True).start()
 

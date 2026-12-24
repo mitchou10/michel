@@ -176,7 +176,7 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel.preferences.close()
     yield 600
 
-    settings.save(settings.Settings(True, service_url, "demo"))
+    settings.save(settings.Settings(True, service_url, "demo", language="fr"))
     window._background(lambda: window._brain.command("chmod 777 notes"), window.add)
     yield 1200
     capture(window, "08-avis-ia.png")
@@ -189,6 +189,13 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     yield 700
     capture(window, "09-processus.png")
 
+    michel.open_settings()
+    yield 900
+    codes = michel.preferences._codes
+    michel.preferences.language.set_selected(codes.index("en"))
+    yield 1500
+    capture(window, "12-langue.png")
+
 
 def main() -> int:
     IMAGES.mkdir(parents=True, exist_ok=True)
@@ -198,6 +205,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="michel-demo-") as temporary:
         folder = Path(temporary)
         os.environ["XDG_CONFIG_HOME"] = temporary
+        settings.save(settings.Settings(language="fr"))
         keyring = SimpleNamespace(
             get=lambda: "", store=lambda key: None, delete=lambda: None
         )

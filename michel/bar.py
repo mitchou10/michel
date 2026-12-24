@@ -13,6 +13,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from michel.actions import actions_for  # noqa: E402
+from michel.i18n import N, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.models import Event  # noqa: E402
@@ -35,11 +36,11 @@ window.michel-bar { border-radius: 22px; }
 @keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
 """
 _STATES = {
-    "probablement légitime": ("success", "Je ne vois rien de suspect."),
-    "douteux": ("warning", "J'ai un doute."),
-    "dangereux": ("error", "Attention, je te le déconseille."),
+    "probablement légitime": ("success", N("Je ne vois rien de suspect.")),
+    "douteux": ("warning", N("J'ai un doute.")),
+    "dangereux": ("error", N("Attention, je te le déconseille.")),
 }
-_HELP = (
+_HELP = N(
     "Colle une commande ou le chemin d'un fichier, et je te dis ce que j'en pense. "
     "Tu peux aussi écrire « presse-papier », « processus », "
     "« consommation », « historique » ou « réglages »."
@@ -47,7 +48,7 @@ _HELP = (
 
 
 def greeting(hour: int) -> str:
-    return "Bonsoir" if hour >= 18 or hour < 5 else "Bonjour"
+    return t("Bonsoir") if hour >= 18 or hour < 5 else t("Bonjour")
 
 
 class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
@@ -83,11 +84,11 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         line.append(self.orb)
         line.append(self.entry)
         self.settings_button = self._icon_button(
-            "emblem-system-symbolic", "Réglages", self._show_settings
+            "emblem-system-symbolic", t("Réglages"), self._show_settings
         )
         self.close_button = self._icon_button(
             "window-close-symbolic",
-            "Fermer la barre (Échap). Michel reste en arrière-plan.",
+            t("Fermer la barre (Échap). Michel reste en arrière-plan."),
             lambda: self.set_visible(False),
         )
         line.append(self.settings_button)
@@ -152,7 +153,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._request += 1
         self.entry.set_text("")
         hello = greeting(datetime.now().hour)
-        self.entry.set_placeholder_text(f"{hello}, je vérifie quoi pour toi ?")
+        self.entry.set_placeholder_text(
+            t("{hello}, je vérifie quoi pour toi ?", hello=hello)
+        )
         self._state("")
         self.revealer.set_reveal_child(False)
         self.back()
@@ -196,9 +199,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self.set_visible(False)
             self._open_processes()
         elif intent == "hello":
-            self.say(f"{greeting(datetime.now().hour)} !", _HELP)
+            self.say(t("{hello} !", hello=greeting(datetime.now().hour)), t(_HELP))
         elif intent == "help":
-            self.say("Voici ce que je sais faire.", _HELP)
+            self.say(t("Voici ce que je sais faire."), t(_HELP))
         elif intent == "clipboard":
             self._read_clipboard()
         elif intent == "file":
@@ -208,7 +211,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         elif self._brain.enabled:
             self._think(lambda: self._brain.chat(text), self._chatted)
         else:
-            self.say("Je n'ai pas compris.", _HELP)
+            self.say(t("Je n'ai pas compris."), t(_HELP))
 
     def _read_clipboard(self) -> None:
         def done(clipboard, result):
@@ -219,7 +222,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             if text:
                 self._think(lambda: self._brain.clipboard(text))
             else:
-                self.say("Ton presse-papier ne contient pas de texte.")
+                self.say(t("Ton presse-papier ne contient pas de texte."))
 
         self.get_clipboard().read_text_async(None, done)
 
@@ -242,18 +245,21 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         threading.Thread(target=target, daemon=True).start()
 
     def _failed(self, error: str) -> None:
-        self.say("Je n'y arrive pas.", error)
+        self.say(t("Je n'y arrive pas."), error)
 
     def _chatted(self, reply: str) -> None:
-        self.say("Voici ma réponse.", reply[:1200] or "Le service n'a rien répondu.")
+        self.say(
+            t("Voici ma réponse."), reply[:1200] or t("Le service n'a rien répondu.")
+        )
 
     def answer(self, event: Event) -> None:
         state, sentence = _STATES[event.level]
-        reasons = event.opinion or " · ".join(event.reasons[:2])
-        buttons = [("Détails", lambda: self._leave(event))]
+        reasons = event.opinion or " · ".join(t(r) for r in event.reasons[:2])
+        buttons = [(t("Détails"), lambda: self._leave(event))]
         for action in actions_for(event):
             buttons.append((f"{action.label}…", lambda a=action: self._leave(event, a)))
-        self.say(f"{sentence} Confiance {event.trust}/100", reasons, state, buttons)
+        trust = t("Confiance {n}/100", n=event.trust)
+        self.say(f"{t(sentence)} {trust}", reasons, state, buttons)
 
     def say(self, title: str, text: str = "", state: str = "", buttons=()) -> None:
         self._state(state)

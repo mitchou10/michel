@@ -4,12 +4,12 @@ import json
 import math
 import os
 import threading
-import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
+from michel.i18n import t
 from michel.processes import PROC, stat_fields
 
 _KEYS = ("requests", "sent", "received", "unknown", "priced", "cost")
@@ -181,9 +181,10 @@ def footprint(data_dir: Path, proc: Path = PROC) -> Footprint:
 def duration(seconds: float) -> str:
     minutes = int(seconds // 60)
     if minutes < 1:
-        return "moins d'une minute"
+        return t("moins d'une minute")
     if minutes < 60:
-        return f"{minutes} min"
+        return t("{n} min", n=minutes)
     if minutes < 24 * 60:
-        return f"{minutes // 60} h {minutes % 60:02d}"
-    return time.strftime(f"{minutes // 1440} j %H h", time.gmtime(seconds % 86400))
+        return t("{h} h {m}", h=minutes // 60, m=f"{minutes % 60:02d}")
+    days, hours = minutes // 1440, minutes % 1440 // 60
+    return t("{d} j {h} h", d=days, h=f"{hours:02d}")

@@ -5,6 +5,8 @@ import gi
 gi.require_version("Secret", "1")
 from gi.repository import GLib, Secret  # noqa: E402
 
+from michel.i18n import t  # noqa: E402
+
 _SCHEMA = Secret.Schema.new(
     "io.github.mitchou10.Michel",
     Secret.SchemaFlags.NONE,
@@ -21,7 +23,8 @@ def _call(function, *args):
     try:
         return function(_SCHEMA, _NAME, *args, None)
     except GLib.Error as error:
-        raise KeyringError(f"trousseau inaccessible : {error.message}") from error
+        reason = t("trousseau inaccessible : {error}", error=error.message)
+        raise KeyringError(reason) from error
 
 
 def get() -> str:

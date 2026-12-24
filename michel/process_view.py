@@ -7,6 +7,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from michel import processes  # noqa: E402
+from michel.i18n import number, t  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 
@@ -14,18 +15,18 @@ from michel.render import clean  # noqa: E402
 def size(octets: int) -> str:
     megabytes = octets / 1024**2
     if megabytes >= 1024:
-        return f"{megabytes / 1024:.1f} Go".replace(".", ",")
-    return f"{megabytes:.0f} Mo"
+        return t("{n} Go", n=number(megabytes / 1024, 1))
+    return t("{n} Mo", n=number(megabytes))
 
 
 def details(process: Process) -> list[tuple[str, str]]:
     return [
-        ("Numéro (PID)", str(process.pid)),
-        ("Utilisateur", process.user),
-        ("Programme", process.program or "illisible sans droits administrateur"),
-        ("Lancé par", process.parent),
-        ("Mémoire", size(process.memory)),
-        ("Processeur, en moyenne", f"{process.cpu:.1f} %".replace(".", ",")),
+        (t("Numéro (PID)"), str(process.pid)),
+        (t("Utilisateur"), process.user),
+        (t("Programme"), process.program or t("illisible sans droits administrateur")),
+        (t("Lancé par"), process.parent),
+        (t("Mémoire"), size(process.memory)),
+        (t("Processeur, en moyenne"), t("{n} %", n=number(process.cpu, 1))),
     ]
 
 
@@ -38,12 +39,12 @@ class ProcessView(Gtk.Box):
         self._loading = False
         self.shown: list[Process] = []
 
-        self.search = Gtk.SearchEntry(placeholder_text="Filtrer", hexpand=True)
+        self.search = Gtk.SearchEntry(placeholder_text=t("Filtrer"), hexpand=True)
         self.search.connect(
             "search-changed", lambda *_: self.listbox.invalidate_filter()
         )
         refresh = Gtk.Button(
-            icon_name="view-refresh-symbolic", tooltip_text="Actualiser la liste"
+            icon_name="view-refresh-symbolic", tooltip_text=t("Actualiser la liste")
         )
         refresh.connect("clicked", lambda *_: self.refresh())
         bar = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_bottom=6)
@@ -91,7 +92,9 @@ class ProcessView(Gtk.Box):
             if same:
                 self.listbox.select_row(row)
         watch = sum(p.event.trust < 70 for p in found)
-        self.summary.set_label(f"{len(found)} processus, {watch} à regarder")
+        self.summary.set_label(
+            t("{n} processus, {watch} à regarder", n=len(found), watch=watch)
+        )
 
     def _matches(self, row: Gtk.ListBoxRow) -> bool:
         text = self.search.get_text().casefold()
