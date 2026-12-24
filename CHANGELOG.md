@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/mitchou10/michel/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* check commands, files and processes on macOS ([0e1bfec](https://github.com/mitchou10/michel/commit/0e1bfec865d7716a93ad0cf208de25714096dc3e))
+* warn that Michel is untested outside Linux ([765ffb0](https://github.com/mitchou10/michel/commit/765ffb0a378dce4e0c2921bfd43ea0ed08a85945))
+
+
+### Bug Fixes
+
+* do not mistake user files for macOS files ([be594d6](https://github.com/mitchou10/michel/commit/be594d619274158afa7aa21cfcca23cdefc9b4e9))
+
 ## [0.4.0](https://github.com/mitchou10/michel/compare/v0.3.1...v0.4.0) (2026-12-24)
 
 
