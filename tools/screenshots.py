@@ -120,6 +120,12 @@ def fake_history(usage: Usage) -> None:
             usage.record("modele-precis", counts, (2.0, 8.0), day)
 
 
+REASON = (
+    "Avec 777, n'importe quel compte de ta machine peut modifier ce dossier. Pour le "
+    "garder accessible à toi seul, « chmod 700 notes » suffit."
+)
+
+
 class FakeService(BaseHTTPRequestHandler):
     script = ""  # lu pendant la fausse analyse approfondie
 
@@ -146,6 +152,8 @@ class FakeService(BaseHTTPRequestHandler):
         content = json.dumps({"trust": 50, "explanation": OPINION})
         if messages[1]["content"] == QUESTION:
             content = {2: json.dumps(PROPOSAL), 4: ANSWER}.get(len(messages), NEXT)
+        if messages[1]["content"].startswith("Ma question porte"):
+            content = REASON
         if messages[1]["content"].startswith("Mène une enquête"):
             request = {"read": FakeService.script, "reason": "Pour voir ce qu'il fait."}
             end = {"trust": 90, "explanation": CONCLUSION}
@@ -293,6 +301,16 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     ask("oui")
     yield 1200
     capture(michel._bar, "23-conclusion.png")
+
+    michel._bar.clear()
+    ask("chmod 777 notes")
+    yield 900
+    ask("Pourquoi c'est risqué ?")
+    yield 700
+    capture(michel._bar, "24-discuter.png")
+    ask("oui")
+    yield 1000
+    capture(michel._bar, "25-discussion.png")
 
     michel.open_processes()
     yield 900

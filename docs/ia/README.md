@@ -57,6 +57,7 @@ reconnus sont masqués, mais évite d'y coller des données sensibles.
 | élément légitime, inconnu ou dangereux | seulement si tu cliques sur « Demander à l'IA… » |
 | résultat d'une commande proposée par l'IA, si tu l'autorises | oui, secrets reconnus masqués |
 | fichier demandé par l'IA | seulement si tu l'acceptes, après l'avoir vu |
+| analyse dont tu veux discuter | seulement si tu l'acceptes, après l'avoir vue |
 | processus | seulement si tu le demandes : commande, origine, parent, réseau |
 
 Ton dossier personnel est remplacé par `~`, car il contient souvent ton nom.

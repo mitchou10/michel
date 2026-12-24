@@ -24,6 +24,7 @@ def talk(text: str) -> Chat:
 def test_conversation_comes_back(tmp_path):
     chats = Chats(tmp_path / "chats")
     chat = talk("combien  de\nplace ?")
+    chat.add(MICHEL, "Verdict", "", badges=[("success", "Confiance 90/100", "")])
     chat.remember(Reply("question", "", "df -h", messages=MESSAGES))
     chats.save(chat)
     [found] = chats.all()

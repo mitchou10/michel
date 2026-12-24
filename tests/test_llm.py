@@ -454,7 +454,9 @@ def test_deep_analysis(brain, server, tmp_path):
     done = brain.conclude(event, final)
     assert (done.trust, done.level) == (60, "inconnu")  # l'origine limite toujours
     assert done.opinion == final.text and done.spent
-    assert "100/100. Michel garde 60/100" in note(done)  # sa note n'est pas cachée
+    assert done.ai_trust == 100 and "Michel garde 60/100" in note(
+        done
+    )  # sa note n'est pas cachée
 
 
 def test_deep_analysis_goes_on_without_a_refused_file(brain, server):
@@ -481,7 +483,26 @@ def test_deep_analysis_asks_again_for_a_missing_score(brain, server, monkeypatch
     assert (reply.trust, reply.text, reply.spent.sent) == (85, "Sûr.", 18)
     assert "manque ta note" in server.seen[-1][2]["messages"][-1]["content"]
     done = brain.conclude(event, reply)
-    assert (done.trust, note(done)) == (85, "Note de l'IA : 85/100.")
+    assert (done.trust, done.ai_trust, note(done)) == (85, 85, "")
+
+
+def test_question_about_an_analysis(brain, server):
+    event = brain.command("mysql --password hunter2 -e 'select 1'")
+    server.answer = '{"trust": 40, "explanation": "Mot de passe visible."}'
+    event = brain.opinion(event, brain.inquiry(event))
+    about = brain.discussion(event)
+    server.answer = "Parce que."
+    first = brain.chat("Pourquoi ce score ?", about=about)
+    sent = server.seen[-1][2]["messages"][-1]["content"]
+    assert about.text in sent and sent.endswith("Pourquoi ce score ?")  # tel que montré
+    assert (
+        "Mot de passe visible." in sent and "40/100" in sent and "hunter2" not in sent
+    )
+    assert first.question == "Pourquoi ce score ?"
+    brain.chat("Et ensuite ?", first)
+    messages = server.seen[-1][2]["messages"]
+    assert about.text in messages[1]["content"]
+    assert messages[-1]["content"] == "Et ensuite ?"
 
 
 def test_score_after_a_few_sentences(brain, server):
