@@ -23,7 +23,7 @@ from michel.catalog import Model  # noqa: E402
 from michel.chats import ME, MICHEL, Chat  # noqa: E402
 from michel.i18n import N, day, meta, number, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
-from michel.llm import Brain, LLMError, Reply  # noqa: E402
+from michel.llm import MAX_DEEP, Brain, Inquiry, LLMError, Reply  # noqa: E402
 from michel.models import Event, Spent  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Total  # noqa: E402
@@ -75,6 +75,15 @@ AI_SENDS = N(
     "Voici exactement ce qui sera envoyé à {service}, avec ton prompt d'analyse. Les "
     "secrets reconnus sont masqués, mais ce filtre peut en manquer."
 )
+AI_SENDS_FILE = N(
+    "Seul ce texte sera envoyé à {service}. Les secrets reconnus sont masqués, mais ce "
+    "filtre peut en manquer."
+)
+AI_DIGS = N(
+    "L'IA pourra demander à lire des fichiers ou à lancer des commandes. Tu décideras "
+    "à chaque fois. Pour commencer, voici ce qui sera envoyé à {service}, avec ton "
+    "prompt d'analyse :"
+)
 
 FORGET = 30 * 60  # secondes : ensuite, une nouvelle conversation commence
 
@@ -122,6 +131,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._live = False  # le dernier message est cette réponse, encore incomplète
         self._aim: float | None = None  # position choisie par Michel dans le fil
         self._running = False  # une commande autorisée est en cours
+        self._case: tuple | None = None  # élément de l'analyse approfondie
         self._closed = time.monotonic()
         self._last: Gtk.Widget | None = None
         self._exchange: Gtk.Box | None = None  # une question et ses réponses
@@ -274,7 +284,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             return
         self._request += 1
         self._show_thread()
-        self._reply = self._pending = self._last = self.chat = None
+        self._reply = self._pending = self._last = self.chat = self._case = None
         self._exchange = None
         self._inviting = self._passing = self._live = False
         while child := self.thread.get_first_child():
@@ -578,7 +588,14 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._running = False
         self._reply = reply
         self._keep(reply)
-        if reply.command:
+        if reply.path:
+            self._think(
+                lambda: self._brain.excerpt(reply.path),
+                lambda text: self._offer(reply, text),
+            )
+        elif reply.trust is not None and self._case:
+            self._conclude(reply)
+        elif reply.command:
             action = actions_for(analyse_command(reply.command))[0]
             self._ask(action, reply)
         else:
@@ -626,19 +643,11 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             extra.append(check)
         for child in extra:
             self._last.insert_child_after(child, self.buttons.get_prev_sibling())
-        self._add_buttons(
-            [
-                (t("Autoriser"), lambda: self._allow(action, reply)),
-                (t("Refuser"), self._refuse),
-            ]
-        )
-        allow = self.buttons.get_first_child()
-        self._pending = allow
-        self._refusal = self.buttons.get_last_child()
-        # Une fois décidé, la commande reste visible, mais grisée.
-        self._details = [*extra[1:], self.buttons]
-        self._decision = [self.title_label, self.text_label, command, self.buttons]
+        allowed = (t("Autoriser"), lambda: self._allow(action, reply))
+        buttons = [allowed, *self._refusals(reply, self._refuse)]
+        self._wait_consent(buttons, [command], extra[1:])
         if check:
+            allow = self._pending
             allow.set_sensitive(False)
             check.connect("toggled", lambda c: allow.set_sensitive(c.get_active()))
 
@@ -686,9 +695,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._log(MICHEL, title, text[:4000])
 
         def followed(following: Reply) -> None:
-            more = t("Il me faut une autre commande pour répondre.")
+            more = t("Il me faut autre chose pour répondre.")
             self._app.record(
-                event, answer=more if following.command else following.text
+                event,
+                answer=more if following.command or following.path else following.text,
             )
             self._chatted(following)
 
@@ -704,50 +714,129 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             buttons.append((f"{action.label}…", lambda a=action, act=act: act(a)))
         if self._brain.can_advise(event):
             buttons.append((t("Demander à l'IA…"), lambda: self._consult(event)))
+        if self._brain.ready and event.kind != "processus":
+            deep = (t("Analyse approfondie…"), lambda: self.investigate(event))
+            buttons.append(deep)
         trust = t("Confiance {n}/100", n=event.trust)
         self.say(f"{t(sentence)} {trust}", reasons, state, buttons, spent=event.spent)
 
     def _consult(self, event: Event) -> None:
-        """Montre ce qui partirait vers l'IA, et attend l'accord."""
-        if self._running:
-            return
-        try:
-            inquiry = self._brain.inquiry(event)
-        except LLMError as error:
-            self._failed(str(error))
-            return
-        note = t(AI_SENDS, service=self._brain.service)
-        self.say(t("Demander à l'IA ?"), note, keep=False)
-        content = self._label("monospace", clean(inquiry.text))
-        content.add_css_class("command")
-        shown = Gtk.ScrolledWindow(
-            child=content,
-            hscrollbar_policy=Gtk.PolicyType.NEVER,
-            propagate_natural_height=True,
-            max_content_height=180,
-            css_classes=["card"],
-        )
-        self._last.insert_child_after(shown, self.buttons.get_prev_sibling())
+        """Avis de l'IA en un seul envoi."""
 
         def advised(new: Event) -> None:
             self._app.update(new)
             self.answer(new)
 
-        def send() -> None:
-            self.say("", t("L'IA réfléchit…"), keep=False)
-            self._passing = True
+        def send(inquiry: Inquiry) -> None:
+            self._wait(t("L'IA réfléchit…"))
             self._think(lambda: self._brain.opinion(event, inquiry), advised)
 
-        self._add_buttons(
-            [
-                (t("Envoyer"), send),
-                (t("Annuler"), lambda: self.say("", t("D'accord, je n'envoie rien."))),
-            ]
+        self._show_inquiry(t("Demander à l'IA ?"), AI_SENDS, event, None, send)
+
+    def _show_inquiry(self, title: str, note: str, event: Event, facts, send) -> None:
+        """Montre ce qui partirait vers l'IA, et attend l'accord."""
+        if self._running:
+            return
+        try:
+            inquiry = self._brain.inquiry(event, facts)
+        except LLMError as error:
+            self._failed(str(error))
+            return
+        self.say(title, t(note, service=self._brain.service), keep=False)
+        shown = self._excerpt(inquiry.text)
+        self._last.insert_child_after(shown, self.buttons.get_prev_sibling())
+        stop = (t("Annuler"), self._keep_private)
+        self._wait_consent(
+            [(t("Envoyer"), lambda: send(inquiry)), stop], hidden=[shown]
         )
+
+    def _excerpt(self, text: str) -> Gtk.Widget:
+        content = self._label("monospace", clean(text))
+        content.add_css_class("command")
+        # GTK sous-estime la hauteur d'un texte replié : on compte les lignes.
+        rows = sum(len(line) // 60 + 1 for line in text.splitlines()[:20])
+        content.set_valign(Gtk.Align.START)
+        return Gtk.ScrolledWindow(
+            child=content,
+            hscrollbar_policy=Gtk.PolicyType.NEVER,
+            min_content_height=min(200, 24 + 19 * rows),
+            max_content_height=200,
+            css_classes=["card"],
+        )
+
+    def _wait_consent(self, buttons, greyed=(), hidden=()) -> None:
+        """Le premier bouton accepte, le deuxième refuse : « oui » et « non »."""
+        self._add_buttons(buttons)
         self._pending = self.buttons.get_first_child()
-        self._refusal = self.buttons.get_last_child()
-        self._details = [self.buttons]
-        self._decision = [self.title_label, self.text_label, shown, self.buttons]
+        self._refusal = self._pending.get_next_sibling()
+        # Une fois décidé, ce qui était demandé reste visible, mais grisé.
+        self._details = [*hidden, self.buttons]
+        self._decision = [self.title_label, self.text_label, *greyed, self.buttons]
+
+    def _keep_private(self) -> None:
+        self.say("", t("D'accord, je n'envoie rien."))
+
+    def _wait(self, text: str) -> None:
+        self.say("", text, keep=False)
+        self._passing = True
+
+    # Analyse approfondie : l'IA demande, l'utilisateur accepte à chaque étape
+
+    def investigate(self, event: Event, facts=None, done=None) -> None:
+        """`done` reçoit le verdict final."""
+        if self._running:
+            return
+        self._request += 1
+        self._mine(t("Analyse approfondie : {subject}", subject=event.subject))
+
+        def send(inquiry: Inquiry) -> None:
+            self._case = event, done or self._app.update
+            self._wait(t("L'IA commence son enquête…"))
+            write = self._writing()
+            self._think(
+                lambda: self._brain.investigate(event, inquiry, write), self._chatted
+            )
+
+        title = t("Lancer une analyse approfondie ?")
+        self._show_inquiry(title, AI_DIGS, event, facts, send)
+
+    def _conclude(self, reply: Reply) -> None:
+        event, done = self._case
+        event = self._brain.conclude(event, reply)
+        done(event)
+        self.answer(event)
+
+    def _refusals(self, reply: Reply | None, refuse) -> list:
+        if reply and reply.deep:
+            skip = lambda: self._follow(reply, lambda w: self._brain.skip(reply, w))  # noqa: E731
+            return [(t("Continuer sans"), skip), (t("Arrêter l'enquête"), refuse)]
+        return [(t("Refuser"), refuse)]
+
+    def _follow(self, reply: Reply, work) -> None:
+        # La demande est traitée : elle n'attend plus d'accord.
+        self._reply = replace(reply, command="", path="")
+        self._keep(self._reply)
+        self._wait(t("L'IA réfléchit…"))
+        write = self._writing()
+        self._think(lambda: work(write), self._chatted)
+
+    def _offer(self, reply: Reply, text: str) -> None:
+        """L'IA veut lire un fichier : montre exactement ce qui partirait."""
+        title = t("L'IA veut lire un fichier")
+        if reply.deep:
+            title += f" ({reply.steps + 1}/{MAX_DEEP})"
+        self.say(title, reply.text, "warning", keep=False, spent=reply.spent)
+        self._log(MICHEL, title, f"{reply.text}\n{reply.path}".strip(), reply.spent)
+        path = self._label("monospace", clean(reply.path))
+        shown = self._excerpt(text)
+        note = self._label("dim-label", t(AI_SENDS_FILE, service=self._brain.service))
+        for child in (path, shown, note):
+            self._last.insert_child_after(child, self.buttons.get_prev_sibling())
+        send = lambda: self._follow(  # noqa: E731
+            reply, lambda write: self._brain.follow(reply, text, write)
+        )
+        buttons = [(t("Envoyer"), send), *self._refusals(reply, self._keep_private)]
+        self._wait_consent(buttons, [path], [shown, note])
 
     def _remove_last(self) -> None:
         exchange = self._exchange
@@ -956,7 +1045,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.text_label = self._label("body", text)
         self.text_label.set_visible(bool(text))
         self.text_label.set_selectable(True)
-        self.buttons = Gtk.Box(spacing=8, margin_top=2)
+        self.buttons = Adw.WrapBox(child_spacing=8, line_spacing=8, margin_top=2)
         self.time_label = self._stamp(when)
         self.more = Gtk.MenuButton(
             icon_name="view-more-horizontal-symbolic",

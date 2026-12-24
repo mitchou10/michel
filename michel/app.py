@@ -86,7 +86,7 @@ def _group(title: str, child: Gtk.Widget) -> Gtk.Box:
 
 
 def _detail(
-    event: Event, result: str, on_action, info=(), question="", answer="", on_ask=None
+    event: Event, result: str, on_action, info=(), question="", answer="", extra=()
 ) -> Gtk.Widget:
     style = _STYLE[event.level][0]
     page = Gtk.Box(
@@ -150,16 +150,16 @@ def _detail(
     if event.advice:
         page.append(_group(t("Conseil"), _label(t(event.advice))))
 
-    buttons = Gtk.Box(spacing=12)
+    buttons = Adw.WrapBox(child_spacing=12, line_spacing=12)
     for action in actions_for(event):
         button = Gtk.Button(label=f"{action.label}…")
         button.add_css_class("pill")
         button.connect("clicked", lambda _button, a=action: on_action(a))
         buttons.append(button)
-    if on_ask:
-        ask = Gtk.Button(label=t("Demander à l'IA…"), css_classes=["pill"])
-        ask.connect("clicked", lambda _button: on_ask())
-        buttons.append(ask)
+    for label, callback in extra:
+        button = Gtk.Button(label=label, css_classes=["pill"])
+        button.connect("clicked", lambda _button, run=callback: run())
+        buttons.append(button)
     page.append(buttons)
 
     if result:
@@ -530,6 +530,12 @@ class Window(Adw.ApplicationWindow):
         dialog.present(self)
         self.dialog = dialog
 
+    def _investigate(self, event: Event, process: Process | None) -> None:
+        """L'enquête est une conversation : elle se passe dans la barre."""
+        done = partial(self.processes.advise, process) if process else self.update
+        known = facts(process) if process else None
+        self.get_application().investigate(event, known, done)
+
     def _clear_clipboard(self, _text: str) -> None:
         self.get_clipboard().set("")
 
@@ -593,11 +599,14 @@ class Window(Adw.ApplicationWindow):
         info = details(process) if process else ()
         question = self.questions.get(event.id, "")
         answer = self.answers.get(event.id, "")
-        ask = None
+        extra = []
         if self._brain.can_advise(event):
-            ask = partial(self.ask_ai, event, process)
+            extra.append((t("Demander à l'IA…"), partial(self.ask_ai, event, process)))
+        if self._brain.ready:
+            deep = partial(self._investigate, event, process)
+            extra.append((t("Analyse approfondie…"), deep))
         self.content.set_content(
-            _detail(event, result, self.request, info, question, answer, ask)
+            _detail(event, result, self.request, info, question, answer, extra)
         )
 
 
@@ -684,6 +693,10 @@ class Michel(Adw.Application):
             self._window = Window(self, self._brain, self._data_dir)
             self._window.connect("close-request", self._on_window_closed)
         return self._window
+
+    def investigate(self, event: Event, known, done) -> None:
+        self.back_to_bar()
+        self._bar.investigate(event, known, done)
 
     def update(self, event: Event) -> None:
         if self._window:
