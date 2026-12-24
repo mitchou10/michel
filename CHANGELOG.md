@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-rc.3](https://github.com/mitchou10/michel/compare/v0.2.0-rc.2...v0.2.0-rc.3) (2026-12-24)
+
+
+### Features
+
+* show scores as badges and discuss any analysis ([2fb049c](https://github.com/mitchou10/michel/commit/2fb049cd5f72cb3c0333dabe43a38a09066e2fb2))
+
 ## [0.2.0-rc.2](https://github.com/mitchou10/michel/compare/v0.2.0-rc.1...v0.2.0-rc.2) (2026-12-24)
 
 

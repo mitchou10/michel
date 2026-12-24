@@ -1,6 +1,6 @@
 [project]
 name = "michel"
-version = "0.2.0-rc.2"
+version = "0.2.0-rc.3"
 description = "Assistant local qui juge la légitimité de ce qui arrive sur la machine"
 readme = "README.md"
 requires-python = ">=3.13"
