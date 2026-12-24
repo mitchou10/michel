@@ -13,18 +13,20 @@
 | une question libre | la pose à l'[IA](../questions/README.md), qui peut te proposer une commande |
 | `aide` | rappelle ce qu'il sait faire |
 
-À droite du champ :
+À droite du champ, la croix ferme la barre et le menu mène au reste :
 
-| Bouton | Ouvre |
+![La barre](../images/01-barre.png)
+
+![Le menu de la barre](../images/17-menu.png)
+
+| Choix | Ouvre |
 |---|---|
-| gomme | une nouvelle conversation, si une est en cours |
-| horloge | tes conversations |
-| bouclier | « Vérifier » : tes analyses, et de quoi en lancer une |
-| liste | « Processus » : ce qui tourne |
-| engrenage | les réglages |
-| croix | rien : elle ferme la barre |
-
-![La barre et ses boutons](../images/01-barre.png)
+| Nouvelle conversation | une discussion vide, si une est en cours |
+| Conversations | tes [conversations](../conversations/README.md) passées |
+| Vérifier | tes analyses, et de quoi en lancer une |
+| Processus | [ce qui tourne](../processus/README.md) |
+| Consommation | [les tokens et le coût](../consommation/README.md) |
+| Réglages | [l'IA](../ia/README.md), la langue et les prompts |
 
 Une fois la barre fermée, Michel reste en arrière-plan ; pour l'arrêter complètement, voir
 [Installer et lancer](../installation/README.md#arrêter-michel).

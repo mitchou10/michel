@@ -3,15 +3,15 @@
 La discussion continue dans la barre, et l'IA se souvient de ce qui a été dit dans la même
 conversation. Tu peux fermer la barre et la rouvrir : tout est encore là.
 
-L'horloge, ou `historique`, affiche tes conversations, la plus récente en premier :
+Le menu de la barre, à « Conversations », ou le mot `historique` affiche tes conversations, la plus récente en premier :
 
 ![La liste des conversations dans la barre](../images/16-conversations.png)
 
 - **Reprendre** : clique sur une conversation, puis continue à écrire.
 - **Supprimer** : clique deux fois, la seconde pour confirmer. « Tout supprimer », en bas,
   marche de la même façon. C'est définitif.
-- **Recommencer** : la gomme ouvre une nouvelle conversation. Michel le
-  fait aussi tout seul si la barre est restée fermée plus de 30 minutes.
+- **Recommencer** : « Nouvelle conversation », dans le même menu. Michel le fait
+  aussi tout seul si la barre est restée fermée plus de 30 minutes.
 
 Une commande proposée dans une ancienne conversation n'a plus de bouton : repose ta question
 pour que l'IA la propose à nouveau.

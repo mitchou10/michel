@@ -100,3 +100,9 @@ Montre la réponse de l'IA et la suite, sur un résultat fictif. Voir [le tutori
 Montre la liste des conversations. Voir [le tutoriel](../conversations/README.md).
 
 ![La liste des conversations](16-conversations.png)
+
+## 17-menu
+
+Montre le menu de la barre. Voir [le tutoriel](../barre/README.md).
+
+![Le menu de la barre](17-menu.png)

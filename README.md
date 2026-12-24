@@ -31,7 +31,7 @@ continue dans la barre. Aucune action ne part sans ton accord. Tes
 
 ## Réglages et IA
 
-Bouton engrenage, ou « réglages » dans la barre : adresse du service (OpenAI ou toute
+« Réglages » dans le menu de la barre, ou l'engrenage de la fenêtre : adresse du service (OpenAI ou toute
 API compatible), modèle, clé et prompts. L'IA est désactivée par défaut.
 
 - La clé est gardée dans le trousseau GNOME, le reste dans `~/.config/michel/config.json`.
