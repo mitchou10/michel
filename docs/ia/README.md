@@ -1,6 +1,7 @@
 # Réglages et IA
 
-Tape `réglages` dans la barre, ou clique sur l'engrenage de la barre ou de la fenêtre.
+Tape `réglages` dans la barre, ou choisis « Réglages » dans son menu. Dans la fenêtre, c'est
+l'engrenage.
 
 Tant qu'aucun modèle n'est choisi, la barre te propose de le faire à l'ouverture :
 
