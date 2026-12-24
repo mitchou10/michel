@@ -29,7 +29,7 @@ bar-remove: ## Retire le lancement automatique et le raccourci
 	/usr/bin/python3 -m michel.setup --remove
 
 shortcut: ## Ajoute Michel au menu des applications
-	/usr/bin/python3 -m michel.launcher
+	/usr/bin/python3 -m michel.setup --launcher
 
 screenshots: ## Refait les captures de docs/images
 	/usr/bin/python3 tools/screenshots.py

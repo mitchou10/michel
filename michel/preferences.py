@@ -10,10 +10,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from michel import __version__, icon, launcher, settings  # noqa: E402
+from michel import __version__, icon, settings  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
 from michel.llm import Brain  # noqa: E402
+from michel.platforms import system  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 from michel.usage_page import UsagePage  # noqa: E402
@@ -65,6 +66,7 @@ class Preferences(Adw.PreferencesDialog):
         self.launch_button = Gtk.Button(valign=Gtk.Align.CENTER)
         self.launch_button.connect("clicked", self._toggle_launcher)
         self.launcher.add_suffix(self.launch_button)
+        self.launcher.set_visible(system().launcher is not None)
         self._show_launcher()
         general.add(self.launcher)
         general.add(self.keep)
@@ -237,6 +239,8 @@ class Preferences(Adw.PreferencesDialog):
         )
 
     def _show_launcher(self) -> None:
+        if not (launcher := system().launcher):
+            return
         present = launcher.installed()
         self.launch_button.set_label(t("Retirer") if present else t("Ajouter"))
         self.launcher.set_subtitle(
@@ -246,6 +250,7 @@ class Preferences(Adw.PreferencesDialog):
         )
 
     def _toggle_launcher(self, _button) -> None:
+        launcher = system().launcher
         try:
             if launcher.installed():
                 launcher.remove()

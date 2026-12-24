@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from michel import launcher
+launcher = pytest.importorskip("michel.platforms.linux.launcher")
 
 
 @pytest.fixture(autouse=True)

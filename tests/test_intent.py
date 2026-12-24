@@ -1,7 +1,7 @@
 import pytest
 
 from michel.intent import understand
-from michel.setup import parse_list
+from michel.platforms.linux.startup import parse_list
 
 
 @pytest.mark.parametrize(

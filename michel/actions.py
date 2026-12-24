@@ -5,10 +5,7 @@ précise, sur une cible précise, et ne sert qu'une fois.
 """
 
 import json
-import os
-import re
 import shutil
-import signal
 import subprocess
 import time
 from collections.abc import Callable
@@ -17,7 +14,8 @@ from pathlib import Path
 
 from michel.i18n import N, t
 from michel.models import Event
-from michel.processes import PROC, stat_fields
+from michel.platforms import system
+from michel.platforms.base import Unsupported
 from michel.render import clean
 from michel.rules import digest
 
@@ -29,10 +27,6 @@ _LABELS = {
     "clear-clipboard": N("Vider le presse-papier"),
     "kill": N("Arrêter"),
 }
-_SESSION = re.compile(
-    r"\S*(?:gnome-shell|gnome-session\S*|systemd|dbus-daemon|dbus-broker\S*|Xwayland"
-    r"|gnome-keyring-daemon|pipewire|wireplumber)(?:\s|$)"
-)
 # Seules actions pour lesquelles un accord peut valoir pour toute la session.
 REMEMBERABLE = {"quarantine", "clear-clipboard"}
 
@@ -62,7 +56,7 @@ class Action:
     def warning(self) -> str:
         if self.name != "kill":
             return t(self.event.reasons[0])
-        if _SESSION.match(self.event.subject):
+        if system().session_programs.match(self.event.subject):
             return t("ta session en dépend, elle peut se fermer aussitôt")
         return t("le travail non enregistré dans ce programme sera perdu")
 
@@ -100,6 +94,12 @@ class Gate:
         """Renvoie le compte rendu et l'événement à jour."""
         if not self.allowed(action):
             raise ActionError(t("action non autorisée"))
+        try:
+            return self._execute(action)
+        except Unsupported as error:
+            raise ActionError(str(error)) from error
+
+    def _execute(self, action: Action) -> tuple[str, Event]:
         if action in self._granted:
             self._granted.remove(action)
         event = action.event
@@ -127,6 +127,8 @@ class Gate:
         return events
 
     def _quarantine(self, event: Event) -> tuple[str, Event]:
+        if not system().quarantines:
+            raise system().missing
         source = Path(event.subject)
         try:
             if source.is_symlink() or digest(source) != event.digest:
@@ -163,27 +165,18 @@ class Gate:
         )
 
 
-def _running(event: Event) -> bool:
-    try:
-        fields = stat_fields(PROC / str(event.pid))
-        # Z : terminé, en attente d'être ramassé par son parent.
-        return fields[19] == event.started and fields[0] != "Z"
-    except (OSError, IndexError):
-        return False
-
-
 def _kill(event: Event) -> str:
     """Demande au processus de se fermer, comme le ferait `kill`."""
-    if event.pid <= 1 or not _running(event):
+    if event.pid <= 1 or not system().still_running(event.pid, event.started):
         raise ActionError(t("ce processus est déjà terminé"))
     try:
-        os.kill(event.pid, signal.SIGTERM)
+        system().stop(event.pid)
     except OSError as error:
         raise ActionError(
             t("arrêt impossible : {error}", error=error.strerror)
         ) from error
     for _ in range(60):
-        if not _running(event):
+        if not system().still_running(event.pid, event.started):
             return t("Processus arrêté.")
         time.sleep(0.05)
     return t("Arrêt demandé, mais le processus tourne encore.")
@@ -193,20 +186,13 @@ def _run(command: str) -> str:
     if clean(command) != command:
         raise ActionError(t("la commande contient des caractères invisibles"))
     try:
-        process = subprocess.Popen(
-            ["bash", "-c", command],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            cwd=Path.home(),
-            start_new_session=True,
-        )
+        process = system().start(command)
     except (OSError, ValueError) as error:
         raise ActionError(str(error)) from error
     try:
         output, _ = process.communicate(timeout=TIMEOUT)
     except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL)
+        system().kill(process)
         process.communicate()
         raise ActionError(t("commande arrêtée après {n} secondes", n=TIMEOUT)) from None
     text = output.decode(errors="replace")[-20_000:].strip()

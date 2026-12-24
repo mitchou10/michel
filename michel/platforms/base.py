@@ -1,0 +1,137 @@
+"""Interface commune à tous les systèmes. Par défaut, rien n'est disponible."""
+
+import re
+import subprocess
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from michel import rules
+from michel.activity import Activity
+from michel.i18n import N, t
+from michel.origin import Origin
+from michel.rules import Finding
+
+
+class Unsupported(Exception):
+    """Ce système ne sait pas encore le faire."""
+
+
+@dataclass(frozen=True)
+class Running:
+    """Un processus, tel que le système le décrit. Il n'est pas encore noté."""
+
+    pid: int
+    name: str
+    user: str
+    parent: str
+    argv: tuple[str, ...]
+    program: str  # vide si le système ne nous laisse pas le lire
+    memory: int  # octets
+    cpu: float  # pourcentage moyen depuis le démarrage
+    age: float  # secondes
+    started: str  # avec le numéro, désigne ce processus et aucun autre
+    mine: bool  # lancé par l'utilisateur, qui peut donc l'arrêter
+    origin: Origin
+    script: str | None  # voir `origin.script`
+    activity: Activity
+
+
+class NoKeyring:
+    """Pas de trousseau : aucune clé n'est lue, et surtout aucune n'est écrite."""
+
+    def __init__(self, missing: Unsupported):
+        self._missing = missing
+
+    def get(self) -> str:
+        return ""
+
+    def store(self, key: str) -> None:
+        raise self._missing
+
+    def delete(self) -> None:
+        raise self._missing
+
+
+class System:
+    name = N("ce système")
+    # Le langage des commandes : sans lui, Michel ne sait pas quel programme est lancé.
+    posix_shell = False
+    rule_sets = frozenset({rules.SHARED, rules.SHELL, rules.WINDOWS})
+    session_programs = re.compile(r"(?!)")  # les arrêter ferme la session
+    quarantines = False  # sait empêcher l'exécution d'un fichier isolé
+    reads_files = False  # ses emplacements secrets sont connus de `reading`
+    launcher: Any = None  # modules facultatifs
+    startup: Any = None
+
+    @property
+    def missing(self) -> Unsupported:
+        name = t(self.name)
+        return Unsupported(t("pas encore disponible sur {system}", system=name))
+
+    @property
+    def unverified(self) -> Origin:
+        """L'origine de ce que ce système ne sait pas vérifier : jamais un bon score."""
+        name = t(self.name)
+        reason = t("vérification pas encore disponible sur {system}", system=name)
+        return Origin("unknown", reason)
+
+    # Dossiers
+
+    def config_dir(self) -> Path:
+        return Path.home() / ".config"
+
+    def data_dir(self) -> Path:
+        return Path.home() / ".local/share"
+
+    # Programmes et fichiers
+
+    def origins(self, paths: list[str]) -> dict[str, Origin]:
+        """Origine de chaque fichier. Sans preuve, elle est toujours inconnue."""
+        return dict.fromkeys(paths, self.unverified)
+
+    def download_address(self, path: Path) -> str:
+        """Adresse notée par le navigateur, ou « » si elle est inconnue."""
+        return ""
+
+    def open_file(self, path: str) -> int:
+        """Ouvre en lecture, sans suivre un lien ni attendre un tube."""
+        raise self.missing
+
+    # Commandes
+
+    def start(self, command: str) -> subprocess.Popen[bytes]:
+        """À n'appeler que depuis `Gate`, après un accord."""
+        raise self.missing
+
+    def kill(self, process: subprocess.Popen[bytes]) -> None:
+        """Arrête une commande trop longue, et tout ce qu'elle a lancé."""
+        raise self.missing
+
+    # Processus
+
+    def pids(self) -> set[int]:
+        raise self.missing
+
+    def processes(self, only: Iterable[int] | None = None) -> list[Running]:
+        raise self.missing
+
+    def process_signs(self, command: str, program: str) -> list[Finding]:
+        return []
+
+    def still_running(self, pid: int, started: str) -> bool:
+        raise self.missing
+
+    def stop(self, pid: int) -> None:
+        """À n'appeler que depuis `Gate`, après un accord."""
+        raise self.missing
+
+    def own_use(self) -> tuple[int, float, float]:
+        """Ce que Michel consomme : octets, secondes de processeur, durée."""
+        raise self.missing
+
+    # Clé API
+
+    def keyring(self) -> Any:
+        return NoKeyring(self.missing)

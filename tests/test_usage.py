@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from michel.platforms import system
 from michel.usage import Total, Usage, duration, footprint, ticks
 
 TODAY = date(2026, 3, 10)
@@ -25,7 +26,8 @@ def test_totals_by_period_and_model(usage):
     assert usage.total(7, TODAY).tokens == 612
     assert usage.total().tokens == 619
     assert list(usage.by_model(7, TODAY)) == ["b", "a"]
-    assert usage.path.stat().st_mode & 0o777 == 0o600
+    if system().posix_shell:
+        assert usage.path.stat().st_mode & 0o777 == 0o600
 
 
 @pytest.mark.parametrize("field", [None, [], {}, {"prompt_tokens": "12"}])
@@ -41,6 +43,7 @@ def test_unreadable_file(usage, text):
     assert usage.total() == Total()
 
 
+@pytest.mark.linux
 def test_footprint(tmp_path):
     (tmp_path / "x").write_bytes(b"0" * 1000)
     own = footprint(tmp_path)

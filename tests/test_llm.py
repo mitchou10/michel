@@ -8,6 +8,7 @@ import pytest
 from michel import origin, settings
 from michel.actions import Gate, actions_for
 from michel.llm import Brain, LLMError, note
+from michel.platforms import system
 from michel.redact import MASK, looks_like_password, redact
 from michel.settings import Settings
 
@@ -171,7 +172,8 @@ def test_settings_roundtrip(tmp_path):
     wanted = Settings(True, "https://x.example", "m", "a", "b", 2.5, 10.0)
     settings.save(wanted, path)
     assert settings.load(path) == wanted
-    assert path.stat().st_mode & 0o777 == 0o600
+    if system().posix_shell:
+        assert path.stat().st_mode & 0o777 == 0o600
     path.write_text('{"enabled": "oui", "model": "m", "inconnu": 1}')
     assert settings.load(path) == Settings(model="m")
     path.write_text("cassé")
@@ -380,6 +382,7 @@ def test_reply_tells_what_it_used(brain, config, server):
     assert (used.model, used.sent) == ("modele-2026", 5)
 
 
+@pytest.mark.posix
 def test_opinion_tells_what_it_used_even_after_quarantine(brain, tmp_path):
     path = tmp_path / "x.sh"
     path.write_text("#!/bin/sh\nchmod 777 notes\n")
@@ -437,6 +440,7 @@ def test_no_question_without_an_ai(brain, config):
     assert not brain.can_advise(brain.command("ls"))
 
 
+@pytest.mark.linux
 def test_deep_analysis(brain, server, tmp_path):
     script = tmp_path / "x.sh"
     script.write_text("#!/bin/sh\npassword=hunter2\necho bonjour\n")
