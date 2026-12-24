@@ -25,10 +25,11 @@ from michel.actions import (  # noqa: E402
     Gate,
     actions_for,
 )
+from michel.analysis import analyse_command  # noqa: E402
 from michel.bar import AI_NEEDS, Bar  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
-from michel.llm import Brain  # noqa: E402
+from michel.llm import Brain, Reply  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
 from michel.process_view import ProcessView, details  # noqa: E402
@@ -80,7 +81,9 @@ def _group(title: str, child: Gtk.Widget) -> Gtk.Box:
     return box
 
 
-def _detail(event: Event, result: str, on_action, info=()) -> Gtk.Widget:
+def _detail(
+    event: Event, result: str, on_action, info=(), question="", answer=""
+) -> Gtk.Widget:
     style = _STYLE[event.level][0]
     page = Gtk.Box(
         orientation=Gtk.Orientation.VERTICAL,
@@ -98,6 +101,11 @@ def _detail(event: Event, result: str, on_action, info=()) -> Gtk.Widget:
     titles.append(_label(f"{t(event.kind)} · {event.time}", "dim-label"))
     header.append(titles)
     page.append(header)
+
+    if question:
+        page.append(_group(t("Ta question"), _label(question)))
+    if answer:
+        page.append(_group(t("Réponse de l'IA"), _label(answer, selectable=True)))
 
     gauge = Gtk.LevelBar(min_value=0, max_value=100, value=event.trust)
     for offset in ("low", "high", "full"):
@@ -175,6 +183,8 @@ class Window(Adw.ApplicationWindow):
         self.events: list[Event] = []
         self.results: dict[int, str] = {}
         self.stopped: set[int] = set()
+        self.replies: dict[int, Reply] = {}  # commandes proposées par l'IA
+        self.answers: dict[int, str] = {}  # ce qu'elle conclut de leur résultat
         self._current: tuple[Event, Process | None] | None = None
 
         self._build()
@@ -378,6 +388,42 @@ class Window(Adw.ApplicationWindow):
 
         threading.Thread(target=target, daemon=True).start()
 
+    # Commandes proposées par l'IA
+
+    def consult(self, reply: Reply) -> None:
+        """Montre la commande et attend l'accord ; l'IA attend le résultat."""
+        event = analyse_command(reply.command)
+        self.replies[event.id] = reply
+        self.add(event)
+        if self.get_visible():
+            self.request(actions_for(event)[0])
+
+    def _follow(self, event: Event, output: str) -> None:
+        reply = self.replies[event.id]
+
+        def work() -> Reply:
+            try:
+                return self._brain.follow(reply, output)
+            except Exception as error:  # affiché à l'utilisateur
+                return Reply(reply.question, t("Échec : {error}", error=error))
+
+        def done(following: Reply) -> None:
+            if following.command:
+                text = t("Il me faut une autre commande pour répondre.")
+            else:
+                text = following.text or t("Le service n'a rien répondu.")
+            self._answer(event, text)
+            if following.command:
+                self.consult(following)
+
+        self._answer(event, t("L'IA lit le résultat…"))
+        self._background(work, done)
+
+    def _answer(self, event: Event, text: str) -> None:
+        self.answers[event.id] = text
+        if self._current and self._current[0].id == event.id:
+            self._show(*self._current)
+
     # Actions
 
     def request(self, action: Action) -> None:
@@ -396,6 +442,15 @@ class Window(Adw.ApplicationWindow):
                 child=target, propagate_natural_height=True, max_content_height=200
             )
         )
+        reply = self.replies.get(action.event.id)
+        if reply:
+            if reply.text:
+                box.append(_label(t("L'IA dit : {reason}", reason=reply.text)))
+            note = t(
+                "Le résultat sera envoyé à l'IA. Les secrets reconnus sont masqués, "
+                "mais ce filtre peut en manquer."
+            )
+            box.append(_label(note, "dim-label"))
         check = None
         if action.risky:
             box.append(_label(t("Attention : {risk}.", risk=action.warning), "error"))
@@ -440,6 +495,8 @@ class Window(Adw.ApplicationWindow):
                     self.stopped.add(event.id)
                 self.processes.refresh_soon()
             self.toast(message.splitlines()[0])
+            if event.id in self.replies:
+                self._follow(event, message)
 
         if action.name == "clear-clipboard":  # GTK : fil principal uniquement
 
@@ -504,7 +561,12 @@ class Window(Adw.ApplicationWindow):
         if process and event.id in self.stopped:
             event = replace(event, pid=0)  # plus rien à arrêter
         info = details(process) if process else ()
-        self.content.set_content(_detail(event, result, self.request, info))
+        reply = self.replies.get(event.id)
+        question = reply.question if reply else ""
+        answer = self.answers.get(event.id, "")
+        self.content.set_content(
+            _detail(event, result, self.request, info, question, answer)
+        )
 
 
 class Michel(Adw.Application):
@@ -582,6 +644,7 @@ class Michel(Adw.Application):
                 self.open_checks,
                 self.open_settings,
                 self.open_processes,
+                self.consult,
                 self._brain,
             )
         return self._bar
@@ -595,6 +658,10 @@ class Michel(Adw.Application):
             self._window.add(event)
         if action:
             self._window.request(action)
+
+    def consult(self, reply: Reply) -> None:
+        self.open_window()
+        self._window.consult(reply)
 
     def open_checks(self, event: Event | None = None, action=None) -> None:
         self.open_window(event, action)
