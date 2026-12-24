@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1-rc](https://github.com/mitchou10/michel/compare/v0.3.0...v0.3.1-rc) (2026-12-24)
+
+
+### Code Refactoring
+
+* isolate Linux code behind a platform interface ([6f5ecec](https://github.com/mitchou10/michel/commit/6f5ecec4282002afdf5fd2a3ea19492ea5644199))
+
 ## [0.3.0](https://github.com/mitchou10/michel/compare/v0.2.0...v0.3.0) (2026-12-24)
 
 
