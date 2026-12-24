@@ -11,6 +11,11 @@ Michel montre la commande exacte, sa note et ce qui partira vers l'IA. Clique su
 
 ![L'IA répond, puis la conversation continue](../images/15-conversation.png)
 
+La réponse s'écrit au fur et à mesure que l'IA la produit. Si ton service ne sait pas le
+faire, elle s'affiche d'un coup. Une commande proposée apparaît toujours entière. Tu
+n'as pas envie d'attendre la fin ? Pose une autre question : Michel arrête de lire la
+réponse en cours. Si une commande est en train d'être analysée, attends la fin.
+
 ## Les règles
 
 - L'IA propose, elle ne lance rien. Il lui faut une autre commande ? Michel te redemande.

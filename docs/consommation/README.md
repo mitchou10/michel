@@ -36,8 +36,8 @@ détail par modèle.
 - **Envoyés** : ta question ou l'élément à analyser, plus le prompt.
 - **Reçus** : la réponse de l'IA.
 
-Ce sont les nombres donnés par le service à chaque réponse. S'il ne les donne pas, Michel
-indique « compte non fourni » au lieu d'estimer.
+Ce sont les nombres donnés par le service à la fin de chaque réponse. S'il ne les donne pas,
+ou si tu interromps une réponse, Michel indique « compte non fourni » au lieu d'estimer.
 
 Seuls les appels faits par Michel sont comptés, depuis l'ajout de cette page. Si ta clé
 sert ailleurs, le site du service donne le total, et le montant facturé.
