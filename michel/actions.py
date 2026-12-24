@@ -10,7 +10,7 @@ import shutil
 import signal
 import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from michel.models import Event
@@ -115,7 +115,7 @@ class Gate:
             target = self.folder / event.digest
             if target.exists():
                 raise ActionError("un fichier identique est déjà en quarantaine")
-            moved = Event(**{**vars(event), "quarantined": str(target)})
+            moved = replace(event, quarantined=str(target))
             # La note d'abord : le fichier reste restaurable même après un arrêt.
             target.with_suffix(".json").write_text(json.dumps(vars(moved)))
             shutil.move(source, target)
@@ -134,8 +134,8 @@ class Gate:
             source.with_suffix(".json").unlink(missing_ok=True)
         except OSError as error:
             raise ActionError(f"restauration impossible : {error}") from error
-        return "Fichier restauré, sans droit d'exécution.", Event(
-            **{**vars(event), "quarantined": ""}
+        return "Fichier restauré, sans droit d'exécution.", replace(
+            event, quarantined=""
         )
 
 

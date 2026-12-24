@@ -36,7 +36,7 @@ class FakeService(BaseHTTPRequestHandler):
         reply = {"choices": [{"message": {"content": content}}]}
         self.wfile.write(json.dumps(reply).encode())
 
-    def log_message(self, *_args):
+    def log_message(self, format, *args):
         pass
 
 

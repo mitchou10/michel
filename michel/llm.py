@@ -37,7 +37,7 @@ class LLMError(Exception):
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *_args):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None  # la clé suivrait la redirection vers un autre serveur
 
 

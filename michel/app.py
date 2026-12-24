@@ -7,6 +7,7 @@ interprétés comme du balisage.
 import os
 import sys
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import gi
@@ -190,7 +191,7 @@ class Window(Adw.ApplicationWindow):
 
         for index, event in enumerate(self.gate.quarantined(), 1):
             # Identifiants négatifs : pas de collision avec ceux de la session.
-            self._insert(Event(**{**vars(event), "id": -index}))
+            self._insert(replace(event, id=-index))
 
     def _sidebar(self) -> Gtk.Widget:
         self.entry = Gtk.Entry(
@@ -317,7 +318,7 @@ class Window(Adw.ApplicationWindow):
         dialog.add_response("allow", "Autoriser")
         dialog.set_default_response("refuse")
         dialog.set_close_response("refuse")
-        if action.risky:
+        if action.risky and check:
             dialog.set_response_appearance("allow", Adw.ResponseAppearance.DESTRUCTIVE)
             dialog.set_response_enabled("allow", False)
             check.connect(

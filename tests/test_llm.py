@@ -13,6 +13,12 @@ from michel.settings import Settings
 DOUBTFUL = "chmod 777 notes"
 
 
+class FakeServer(HTTPServer):
+    seen: list
+    status: int
+    answer: str
+
+
 @pytest.fixture
 def server():
     class Handler(BaseHTTPRequestHandler):
@@ -26,10 +32,10 @@ def server():
             message = {"message": {"content": http.answer}}
             self.wfile.write(json.dumps({"choices": [message]}).encode())
 
-        def log_message(self, *_args):
+        def log_message(self, format, *args):
             pass
 
-    http = HTTPServer(("127.0.0.1", 0), Handler)
+    http = FakeServer(("127.0.0.1", 0), Handler)
     http.seen, http.status = [], 200
     http.answer = '{"trust": 100, "explanation": "Rien à signaler."}'
     threading.Thread(target=http.serve_forever, args=(0.01,), daemon=True).start()
