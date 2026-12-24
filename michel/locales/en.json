@@ -236,6 +236,7 @@
   "Alerter si un téléchargement est suspect": "Alert if a download is suspicious",
   "Lit chaque nouveau fichier du dossier Téléchargements": "Reads each new file in the Downloads folder",
   "Le dossier Téléchargements est introuvable.": "The Downloads folder cannot be found.",
+  "Version de Michel": "Michel version",
   "{n} processus : {watch} à regarder, {unknown} d'origine inconnue": "{n} processes: {watch} to look at, {unknown} of unknown origin",
   "tourne uniquement en mémoire, sans fichier sur le disque": "runs only in memory, with no file on disk",
   "exécute un programme depuis un dossier temporaire": "runs a program from a temporary folder",

@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
-from michel import settings  # noqa: E402
+from michel import __version__, settings  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
 from michel.llm import Brain  # noqa: E402
@@ -161,6 +161,15 @@ class Preferences(Adw.PreferencesDialog):
             t(current.chat_prompt),
             t(settings.CHAT_PROMPT),
         )
+        about = Adw.PreferencesGroup()
+        self.version = Adw.ActionRow(
+            title=t("Version de Michel"),
+            subtitle=__version__,
+            subtitle_selectable=True,
+            css_classes=["property"],
+        )
+        about.add(self.version)
+        page.add(about)
         self.connect("closed", lambda *_: self.replaced or self.save())
 
     def _language_chosen(self, *_args) -> None:
