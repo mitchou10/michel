@@ -142,3 +142,15 @@ Montre l'IA qui demande à lire un fichier. Voir [le tutoriel](../analyse/README
 Montre la conclusion d'une analyse approfondie. Voir [le tutoriel](../analyse/README.md).
 
 ![La conclusion de l'analyse](23-conclusion.png)
+
+## 24-discuter
+
+Montre l'analyse à envoyer avec une question. Voir [le tutoriel](../questions/README.md#discuter-dune-analyse).
+
+![Michel montre ce qui partira avec la question](24-discuter.png)
+
+## 25-discussion
+
+Montre la réponse de l'IA sur une commande analysée. Voir [le tutoriel](../questions/README.md#discuter-dune-analyse).
+
+![L'IA répond à propos de la commande](25-discussion.png)

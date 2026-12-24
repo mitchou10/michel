@@ -21,20 +21,22 @@ conclut. Ça marche pour une commande, un fichier, un texte copié ou un process
 | « Continuer sans », ou `non` | l'IA ne reçoit rien et poursuit avec ce qu'elle a |
 | « Arrêter l'enquête » | tout s'arrête, sans conclusion |
 
-Ensuite, tu peux poser d'autres questions sur ce qu'elle a trouvé.
+Ensuite, tu peux [en discuter](../questions/README.md#discuter-dune-analyse) : l'IA se
+souvient de son enquête.
 
 ## La note
 
-La conclusion donne deux nombres, de 0 (malveillant) à 100 (sûr) :
+La conclusion porte deux badges colorés, de 0 (malveillant) à 100 (sûr) :
 
-- **Confiance** : le score que Michel garde, dans le titre.
-- **Note de l'IA** : ce que l'IA a répondu. Si elle est plus haute que ses
-  [limites](#les-limites), Michel garde un score plus bas et le dit.
+- **Confiance** : le score que Michel garde.
+- **IA** : la note que l'IA a donnée. Si elle dépasse ses [limites](#les-limites), Michel
+  garde un score plus bas ; passe la souris sur le badge, ou ouvre « Détails », pour lire
+  pourquoi.
 
 Si l'IA conclut sans note, Michel la lui redemande une fois, ce qui fait un appel de plus. Si elle
-n'en donne toujours pas, le score reste celui des règles et c'est écrit.
+n'en donne toujours pas, le score reste celui des règles et le badge dit « pas de note ».
 
-« Demander à l'IA… » affiche la note de la même façon.
+« Demander à l'IA… » affiche les mêmes badges.
 
 ## Ce que l'IA reçoit d'un fichier
 

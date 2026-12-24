@@ -3,6 +3,7 @@
 import json
 import time
 import uuid
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -22,6 +23,7 @@ class Line:
     text: str
     when: float = 0.0  # secondes ; 0 pour les conversations d'avant l'horodatage
     spent: Spent | None = None  # pour un message de l'IA
+    badges: list[list[str]] = field(default_factory=list)  # style, texte, bulle
 
 
 @dataclass
@@ -55,10 +57,19 @@ class Chat:
             cost=sum(costs),
         )
 
-    def add(self, who: str, title: str, text: str, spent: Spent | None = None) -> None:
+    def add(
+        self,
+        who: str,
+        title: str,
+        text: str,
+        spent: Spent | None = None,
+        badges: Iterable[Iterable[str]] = (),
+    ) -> None:
         hidden = who == ME and looks_like_password(text)
         shown = MASK if hidden else redact(text)
-        self.lines.append(Line(who, title, shown, time.time(), spent))
+        self.lines.append(
+            Line(who, title, shown, time.time(), spent, [list(b) for b in badges])
+        )
 
     def remember(self, reply: Reply) -> None:
         self.question, self.command = reply.question, reply.command or reply.path
@@ -98,6 +109,11 @@ def _line(data) -> Line:
         str(data["text"]),
         when,
         _spent(data.get("spent")),
+        [
+            [str(x) for x in badge]
+            for badge in data.get("badges", [])
+            if len(badge) == 3
+        ],
     )
 
 
