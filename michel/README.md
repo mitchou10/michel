@@ -4,13 +4,15 @@
 |---|---|
 | [app.py](app.py) | fenêtre principale, demande d'accord, processus en arrière-plan |
 | [bar.py](bar.py) | barre d'assistance |
-| [watch.py](watch.py) | surveille le presse-papier et les processus, et envoie les notifications |
+| [watch.py](watch.py) | surveille le presse-papier, les processus et les téléchargements, et envoie les notifications |
 | [preferences.py](preferences.py) | fenêtre des réglages |
 | [process_view.py](process_view.py) | onglet des processus |
 | [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
 | [slash.py](slash.py) | commandes « / » de la barre |
 | [rules.py](rules.py) | règles qui repèrent les signes suspects |
 | [origin.py](origin.py) | d'où vient un programme : paquet, snap, inconnu… |
+| [archives.py](archives.py) | regarde dans les archives et les paquets, sans rien extraire |
+| [provenance.py](provenance.py) | site d'où un fichier a été téléchargé |
 | [activity.py](activity.py) | réseau, démarrage automatique et parent d'un processus |
 | [processes.py](processes.py) | lit et note les processus en cours |
 | [analysis.py](analysis.py) | transforme ces signes en score |
