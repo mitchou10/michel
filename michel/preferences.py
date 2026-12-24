@@ -9,6 +9,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from michel import settings  # noqa: E402
+from michel.catalog import Model  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.render import clean  # noqa: E402
 
@@ -38,7 +39,14 @@ class Preferences(Adw.PreferencesDialog):
         )
         self.model = Adw.EntryRow(title="Modèle", text=current.model)
         self.key = Adw.PasswordEntryRow(title="Nouvelle clé API")
-        for row in (self.enabled, self.url, self.model, self.key):
+        # Valider l'adresse ou la clé propose aussitôt les modèles du service.
+        for row in (self.url, self.key):
+            row.set_show_apply_button(True)
+            row.connect("apply", lambda _row: self.propose_models())
+        self.choose = Gtk.Button(label="Choisir…", valign=Gtk.Align.CENTER)
+        self.choose.connect("clicked", lambda _button: self.propose_models())
+        self.model.add_suffix(self.choose)
+        for row in (self.enabled, self.url, self.key, self.model):
             service.add(row)
 
         note = Adw.ActionRow(
@@ -92,6 +100,61 @@ class Preferences(Adw.PreferencesDialog):
         page.add(group)
         return buffer
 
+    # Choix du modèle
+
+    def propose_models(self) -> None:
+        if self.choose.get_sensitive():
+            self.choose.set_sensitive(False)
+            self.save(self._brain.models)
+
+    def _show_models(self, models: list[Model]) -> None:
+        self.search = Gtk.SearchEntry(
+            placeholder_text="Filtrer",
+            margin_top=6,
+            margin_bottom=6,
+            margin_start=12,
+            margin_end=12,
+        )
+        self.models = Gtk.ListBox(
+            css_classes=["boxed-list"],
+            selection_mode=Gtk.SelectionMode.NONE,
+            valign=Gtk.Align.START,
+            margin_top=6,
+            margin_bottom=12,
+            margin_start=12,
+            margin_end=12,
+        )
+        for model in models:
+            row = Adw.ActionRow(use_markup=False, activatable=True, subtitle_lines=0)
+            row.set_title(clean(model.name))
+            about = [text for text in (model.facts, model.description) if text]
+            row.set_subtitle(clean("\n".join(about)))
+            if model.name == self.model.get_text().strip():
+                row.add_suffix(Gtk.Image(icon_name="object-select-symbolic"))
+            self.models.append(row)
+
+        def matches(row):
+            model = models[row.get_index()]
+            text = f"{model.name} {model.facts} {model.description}"
+            return self.search.get_text().casefold() in text.casefold()
+
+        self.models.set_filter_func(matches)
+        self.search.connect(
+            "search-changed", lambda *_: self.models.invalidate_filter()
+        )
+
+        def chosen(_listbox, row):
+            self.model.set_text(models[row.get_index()].name)
+            self.pop_subpage()
+
+        self.models.connect("row-activated", chosen)
+        view = Adw.ToolbarView(
+            content=Gtk.ScrolledWindow(child=Adw.Clamp(child=self.models))
+        )
+        view.add_top_bar(Adw.HeaderBar())
+        view.add_top_bar(self.search)
+        self.push_subpage(Adw.NavigationPage(title="Choisir un modèle", child=view))
+
     def values(self) -> settings.Settings:
         def text(buffer, default):
             value = buffer.get_text(*buffer.get_bounds(), False).strip()
@@ -118,6 +181,7 @@ class Preferences(Adw.PreferencesDialog):
         try:
             settings.save(self.values())
         except OSError as error:
+            self._ready()
             self._toast(f"Réglages non enregistrés : {error}")
             return
         if key or then:
@@ -133,17 +197,24 @@ class Preferences(Adw.PreferencesDialog):
     def _background(self, work, message: str) -> None:
         def target():
             try:
-                text = work()
-                text = text if isinstance(text, str) else message
+                result = work()
             except Exception as error:  # affiché tel quel à l'utilisateur
-                text = f"Échec : {error}"
-            GLib.idle_add(finish, text or "Réponse vide du service.")
+                result = f"Échec : {error}"
+            GLib.idle_add(finish, result)
 
-        def finish(text):
-            self.test_button.set_sensitive(True)
-            self._toast(text)
+        def finish(result):
+            self._ready()
+            if isinstance(result, list):
+                self._show_models(result)
+            else:
+                text = message if result is None else result
+                self._toast(text or "Réponse vide du service.")
 
         threading.Thread(target=target, daemon=True).start()
+
+    def _ready(self) -> None:
+        self.test_button.set_sensitive(True)
+        self.choose.set_sensitive(True)
 
     def _toast(self, text: str) -> None:
         toast = Adw.Toast(use_markup=False)

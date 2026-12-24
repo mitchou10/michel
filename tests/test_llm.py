@@ -32,6 +32,12 @@ def server():
             message = {"message": {"content": http.answer}}
             self.wfile.write(json.dumps({"choices": [message]}).encode())
 
+        def do_GET(self):
+            http.seen.append((self.path, self.headers["Authorization"], None))
+            self.send_response(http.status)
+            self.end_headers()
+            self.wfile.write(http.answer.encode())
+
         def log_message(self, format, *args):
             pass
 
@@ -104,6 +110,27 @@ def test_redirect_does_not_leak_the_key(brain, server):
     with pytest.raises(LLMError):
         brain.chat("bonjour à toi")
     assert len(server.seen) == 1
+
+
+def test_models(brain, config, server):
+    config.model = ""  # la liste sert justement à le choisir
+    names = ["zeta", "alpha", "text-embedding-3", "whisper-1", 7]
+    server.answer = json.dumps({"data": [{"id": n} for n in names] + ["x"]})
+    assert [m.name for m in brain.models()] == ["alpha", "zeta"]
+    assert server.seen == [("/v1/models", "Bearer cle", None)]
+
+
+@pytest.mark.parametrize("answer", ["", "[]", "{}", '{"data": []}', '{"data": 3}'])
+def test_models_missing(brain, server, answer):
+    server.answer = answer
+    with pytest.raises(LLMError):
+        brain.models()
+
+
+def test_models_with_a_refused_key(brain, server):
+    server.status = 401
+    with pytest.raises(LLMError, match="clé API refusée"):
+        brain.models()
 
 
 def test_chat(brain, server):

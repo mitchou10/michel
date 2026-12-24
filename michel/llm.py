@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from michel import analysis, settings
+from michel.catalog import Model, read_models
 from michel.models import Event
 from michel.redact import looks_like_password, redact
 from michel.settings import Settings
@@ -44,7 +45,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect)
 
 
-def complete(config: Settings, key: str, system: str, user: str) -> str:
+def _call(config: Settings, key: str, path: str, body: dict | None = None) -> dict:
+    """Appelle le service : POST avec `body`, GET sinon."""
     try:
         url = urlsplit(config.base_url)
         local = url.hostname in {"localhost", "127.0.0.1", "::1"}
@@ -54,11 +56,30 @@ def complete(config: Settings, key: str, system: str, user: str) -> str:
         url.scheme == "https" or (url.scheme == "http" and local)
     ):
         raise LLMError("l'adresse du service doit commencer par https://")
-    if not config.model:
-        raise LLMError("aucun modèle choisi dans les réglages")
     headers = {"Content-Type": "application/json", "User-Agent": "michel"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
+    try:
+        request = urllib.request.Request(
+            f"{config.base_url.rstrip('/')}/{path}",
+            data=json.dumps(body).encode() if body else None,
+            headers=headers,
+        )
+        with _opener.open(request, timeout=45 if body else 15) as response:
+            data = json.loads(response.read(MAX_RESPONSE))
+    except urllib.error.HTTPError as error:
+        raise LLMError(_http_reason(error)) from error
+    except (OSError, ValueError) as error:
+        reason = getattr(error, "reason", None) or "réponse inattendue"
+        raise LLMError(f"service injoignable ou incompatible ({reason})") from error
+    if not isinstance(data, dict):
+        raise LLMError("service incompatible (réponse inattendue)")
+    return data
+
+
+def complete(config: Settings, key: str, system: str, user: str) -> str:
+    if not config.model:
+        raise LLMError("aucun modèle choisi dans les réglages")
     body = {
         "model": config.model,
         "messages": [
@@ -66,20 +87,18 @@ def complete(config: Settings, key: str, system: str, user: str) -> str:
             {"role": "user", "content": user},
         ],
     }
+    data = _call(config, key, "chat/completions", body)
     try:
-        request = urllib.request.Request(
-            f"{config.base_url.rstrip('/')}/chat/completions",
-            data=json.dumps(body).encode(),
-            headers=headers,
-        )
-        with _opener.open(request, timeout=45) as response:
-            data = json.loads(response.read(MAX_RESPONSE))
         return str(data["choices"][0]["message"]["content"] or "")
-    except urllib.error.HTTPError as error:
-        raise LLMError(_http_reason(error)) from error
-    except (OSError, ValueError, LookupError, TypeError) as error:
-        reason = getattr(error, "reason", None) or "réponse inattendue"
-        raise LLMError(f"service injoignable ou incompatible ({reason})") from error
+    except (LookupError, TypeError) as error:
+        raise LLMError("service incompatible (réponse inattendue)") from error
+
+
+def list_models(config: Settings, key: str) -> list[Model]:
+    models = read_models(_call(config, key, "models"))
+    if not models:
+        raise LLMError("ce service n'annonce aucun modèle, écris son nom")
+    return models
 
 
 def _http_reason(error: urllib.error.HTTPError) -> str:
@@ -131,6 +150,9 @@ class Brain:
         config = self._load()
         prompt = config.chat_prompt + _CHAT_GUARD
         return complete(config, self._get_key(), prompt, redact(text)[:MAX_PROMPT])
+
+    def models(self) -> list[Model]:
+        return list_models(self._load(), self._get_key())
 
     def test(self) -> str:
         return complete(self._load(), self._get_key(), "Réponds : ok", "ok ?")
