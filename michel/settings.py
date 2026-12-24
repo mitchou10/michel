@@ -1,11 +1,11 @@
 """Réglages, dans ~/.config/michel/config.json. La clé API va dans le trousseau."""
 
 import json
-import os
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from michel.i18n import N
+from michel.platforms import system
 
 OPENAI_URL = "https://api.openai.com/v1"
 ANALYSIS_PROMPT = N(
@@ -57,8 +57,7 @@ class Settings:
 
 
 def config_path() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "michel" / "config.json"
+    return system().config_dir() / "michel" / "config.json"
 
 
 def load(path: Path | None = None) -> Settings:

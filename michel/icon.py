@@ -8,7 +8,6 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 
-from michel import launcher  # noqa: E402
 from michel.i18n import N, t  # noqa: E402
 
 FOLDER = Path(__file__).parent / "icons"
@@ -79,7 +78,7 @@ def picture(name: str, data_dir: Path) -> Gdk.Paintable | None:
 def file(name: str, data_dir: Path) -> Path:
     """Fichier à donner au lanceur, qui ne sait pas dessiner la pastille."""
     if picture(name, data_dir) is None:
-        return launcher.DEFAULT_ICON
+        return FOLDER / "dot.svg"
     return own_path(data_dir) if name == OWN else FOLDER / f"{name}.svg"
 
 

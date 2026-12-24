@@ -7,6 +7,8 @@ from michel import origin
 from michel.analysis import analyse_command, analyse_file, score
 from michel.origin import Origin, find, of_command, script
 
+packages = pytest.importorskip("michel.platforms.linux.packages")
+
 
 @pytest.fixture
 def installed(tmp_path, monkeypatch):
@@ -18,12 +20,12 @@ def installed(tmp_path, monkeypatch):
     info.mkdir()
     total = hashlib.md5(b"contenu", usedforsecurity=False).hexdigest()
     (info / "outil.md5sums").write_text(f"{total}  {str(program)[1:]}\n")
-    monkeypatch.setattr(origin, "_INFO", info)
-    monkeypatch.setattr(origin, "_protected", lambda path: True)
+    monkeypatch.setattr(packages, "_INFO", info)
+    monkeypatch.setattr(packages, "_protected", lambda path: True)
     monkeypatch.setattr(
-        origin, "_packages", lambda paths: {p: "outil:amd64" for p in paths}
+        packages, "_packages", lambda paths: {p: "outil:amd64" for p in paths}
     )
-    monkeypatch.setattr(origin, "_cache", {})
+    monkeypatch.setattr(packages, "_cache", {})
     monkeypatch.setenv("PATH", str(tmp_path))
     return program
 
@@ -78,7 +80,7 @@ def test_least_known_program_decides(installed, command, kind):
 def test_interpreters_are_judged_on_their_script(installed):
     installed.rename(installed.with_name("bash"))
     total = "outil.md5sums"
-    sums = origin._INFO / total
+    sums = packages._INFO / total
     sums.write_text(sums.read_text().replace("/outil\n", "/bash\n"))
     assert of_command("bash").kind == "package"
     assert of_command("bash -c 'echo'").kind == "inline"

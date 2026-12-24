@@ -4,6 +4,7 @@ import time
 from michel.chats import ME, MICHEL, Chat, Chats
 from michel.llm import Reply
 from michel.models import Spent
+from michel.platforms import system
 from michel.redact import MASK
 
 MESSAGES = (
@@ -33,7 +34,8 @@ def test_conversation_comes_back(tmp_path):
     assert (found.reply.question, found.reply.command) == ("question", "df -h")
     assert found.reply.messages[1:] == MESSAGES[1:]
     [path] = chats.folder.iterdir()
-    assert path.stat().st_mode & 0o777 == 0o600
+    if system().posix_shell:
+        assert path.stat().st_mode & 0o777 == 0o600
     assert "prompt" not in path.read_text()
 
 

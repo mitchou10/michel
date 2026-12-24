@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from michel.i18n import N, t
+from michel.platforms import system
 from michel.render import clean
 
 LOW, MEDIUM, HIGH, CRITICAL = 10, 35, 65, 90
@@ -20,8 +21,12 @@ _KEYS = (
 _SEND = r"\b(?:curl|wget|nc|ncat|scp|rsync|sftp|ftp|socat)\b"
 _SUDO = r"(?:sudo\s+(?:-\S+\s+)*)?"
 
+# Ce que chaque règle sait lire. Un système choisit ses groupes dans `rule_sets`.
+SHARED, SHELL, LINUX, WINDOWS = "commun", "shell", "linux", "windows"
+
 _RULES = [
     (
+        SHELL,
         HIGH,
         rf"\b(?:curl|wget)\b[^;&\n]*\|\s*{_SUDO}{_SH}(?!\s+-(?:m|c)\b)"
         r"|\b(?:(?:ba|z|da)?sh|source|eval)\s+(?:-c\s+)?[\"']?(?:<\(|\$\()\s*"
@@ -29,11 +34,13 @@ _RULES = [
         N("exécute directement un script venu d'internet, sans pouvoir le relire"),
     ),
     (
+        SHELL,
         CRITICAL,
         rf"\b(?:base64\s+(?:-d|--decode)|xxd\s+-r)\b[^|\n]*\|\s*{_SUDO}{_SH}",
         N("décode un contenu masqué puis l'exécute"),
     ),
     (
+        SHELL,
         CRITICAL,
         r"/dev/(?:tcp|udp)/[\w.$-]+/"
         r"|\b(?:nc|ncat|netcat)\b[^|;\n]*\s-[a-z]*[ec]\s+\S*sh\b"
@@ -41,6 +48,7 @@ _RULES = [
         N("ouvre un accès à distance vers ta machine"),
     ),
     (
+        SHELL,
         CRITICAL,
         r"\brm\s+(?=[^;&|\n]*(?:\s|^)?(?:-[a-zA-Z]*[rR]|--recursive))(?:-\S+\s+)+"
         r"[\"']?(?:/\*?|~/?\*?|\$\{?HOME\}?/?\*?"
@@ -48,31 +56,41 @@ _RULES = [
         N("supprime tout le système ou ton dossier personnel"),
     ),
     (
+        SHELL,
         CRITICAL,
         r"\bdd\b[^;\n]*\bof=/dev/(?:sd|nvme|vd|mmcblk)|\bmkfs(?:\.\w+)?\s"
         r"|>\s*/dev/(?:sd[a-z]|nvme)",
         N("écrit directement sur un disque : les données peuvent être perdues"),
     ),
-    (CRITICAL, r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}", N("sature la machine (fork bomb)")),
     (
+        SHELL,
+        CRITICAL,
+        r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}",
+        N("sature la machine (fork bomb)"),
+    ),
+    (
+        SHELL,
         CRITICAL,
         rf"{_KEYS}[^\n;]*\|\s*{_SEND}|{_SEND}[^\n;|]*{_KEYS}",
         N("envoie des clés ou mots de passe vers l'extérieur"),
     ),
-    (MEDIUM, _KEYS, N("accède à des clés ou à des mots de passe")),
+    (SHARED, MEDIUM, _KEYS, N("accède à des clés ou à des mots de passe")),
     (
+        SHELL,
         MEDIUM,
         r"(?:>>?|\btee\s+(?:-a\s+)?)\s*\S*(?:authorized_keys|\.bashrc|\.zshrc"
         r"|\.profile|/etc/cron|\.config/autostart|systemd/)|\bcrontab\s+-(?:\s|$)",
         N("s'installe pour se relancer automatiquement"),
     ),
     (
+        SHELL,
         HIGH,
         r"\bhistory\s+-c\b|\bunset\s+HISTFILE\b"
         r"|\b(?:shred|rm)\b[^;\n]*(?:_history\b|/var/log/)",
         N("efface des traces"),
     ),
     (
+        LINUX,
         HIGH,
         r"\bufw\s+disable\b|\bsetenforce\s+0\b|\biptables\s+-F\b"
         r"|\bsystemctl\s+[^;\n]*\b(?:stop|disable|mask)\b[^;\n]*"
@@ -80,25 +98,33 @@ _RULES = [
         N("désactive une protection du système"),
     ),
     (
+        SHELL,
         MEDIUM,
         r"\bchmod\s+(?:-\S+\s+)*(?:0?777|a\+rwx)\b",
         N("rend des fichiers modifiables par tout le monde"),
     ),
     (
+        SHELL,
         MEDIUM,
         rf"(?:^|[;&|]\s*){_SUDO}(?:/tmp|/dev/shm|/var/tmp)/\S+",
         N("exécute un programme depuis un dossier temporaire"),
     ),
-    (CRITICAL, r"\bxmrig\b|stratum\+(?:tcp|ssl)://", N("mineur de cryptomonnaie")),
     (
+        SHARED,
+        CRITICAL,
+        r"\bxmrig\b|stratum\+(?:tcp|ssl)://",
+        N("mineur de cryptomonnaie"),
+    ),
+    (
+        WINDOWS,
         HIGH,
         r"(?i)\bpowershell(?:\.exe)?\b[^\n]*\s-e\w*\s+[a-z0-9+/=]{20,}"
         r"|\bmshta(?:\.exe)?\s+https?://",
         N("commande Windows masquée, typique des faux CAPTCHA"),
     ),
-    (LOW, r"(?:^|[;&|]\s*)sudo\s", N("demande les droits administrateur")),
+    (SHELL, LOW, r"(?:^|[;&|]\s*)sudo\s", N("demande les droits administrateur")),
 ]
-_COMPILED = [(p, re.compile(rx, re.M), reason) for p, rx, reason in _RULES]
+_COMPILED = [(group, p, re.compile(rx, re.M), text) for group, p, rx, text in _RULES]
 _URL = re.compile(r"\b(?:https?|ftp)://[^\s\"'<>|)]+", re.I)
 _LOCAL = re.compile(r"localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.")
 
@@ -140,7 +166,12 @@ def check_urls(text: str) -> list[Finding]:
 def check_text(text: str) -> list[Finding]:
     """Règles pour une commande, un script ou un contenu du presse-papier."""
     text = re.sub(r"\\\n\s*", " ", text.replace("\r\n", "\n"))
-    found = [(p, reason) for p, rx, reason in _COMPILED if rx.search(text)]
+    groups = system().rule_sets
+    found = [
+        (penalty, reason)
+        for group, penalty, pattern, reason in _COMPILED
+        if group in groups and pattern.search(text)
+    ]
     if clean(text) != text:
         found.append((HIGH, N("contient des caractères invisibles ou de contrôle")))
     return found + check_urls(text)

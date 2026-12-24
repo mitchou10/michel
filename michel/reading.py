@@ -13,6 +13,7 @@ from pathlib import Path
 
 from michel import origin
 from michel.i18n import t
+from michel.platforms import system
 
 MAX_READ = 1_000_000
 MAX_NAMES = 200
@@ -75,8 +76,7 @@ def _strings(data: bytes) -> str:
 
 def _content(path: str) -> tuple[str, bytes]:
     """(taille et date, début du fichier). N'ouvre que de vrais fichiers."""
-    # O_NONBLOCK : ne reste pas bloqué si un tube a pris la place du fichier.
-    handle = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    handle = system().open_file(path)
     with os.fdopen(handle, "rb") as file:
         info = os.fstat(file.fileno())
         if not stat.S_ISREG(info.st_mode):
@@ -89,6 +89,8 @@ def _content(path: str) -> tuple[str, bytes]:
 
 def read(asked: str) -> str:
     """Une ligne de description, puis le contenu."""
+    if not system().reads_files:
+        raise Refused(str(system().missing))
     path = os.path.normpath(os.path.expanduser(asked))
     if not path.startswith("/") or "\0" in path:
         raise Refused(t("il faut un chemin complet"))

@@ -2,7 +2,6 @@
 
 import json
 import math
-import os
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -11,7 +10,7 @@ from pathlib import Path
 
 from michel.i18n import t
 from michel.models import Spent
-from michel.processes import PROC, stat_fields
+from michel.platforms import system
 
 _KEYS = ("requests", "sent", "received", "unknown", "priced", "cost")
 
@@ -168,23 +167,16 @@ class Footprint:
     disk: int  # octets
 
 
-def footprint(data_dir: Path, proc: Path = PROC) -> Footprint:
+def footprint(data_dir: Path) -> Footprint:
     """Ce que Michel lui-même consomme."""
-    ticks = os.sysconf("SC_CLK_TCK")
-    fields = stat_fields(proc / "self")
-    uptime = float((proc / "uptime").read_text().split()[0])
-    seconds = max(uptime - int(fields[19]) / ticks, 0.01)
-    # Pss : la mémoire partagée avec d'autres programmes est comptée en proportion.
-    lines = (proc / "self" / "smaps_rollup").read_text().splitlines()
-    memory = next(int(line.split()[1]) for line in lines if line.startswith("Pss:"))
+    memory, cpu, seconds = system().own_use()
     disk = 0
     for path in data_dir.rglob("*"):
         try:
             disk += path.lstat().st_size if path.is_file() else 0
         except OSError:
             continue
-    cpu = (int(fields[11]) + int(fields[12])) / ticks
-    return Footprint(memory * 1024, cpu, seconds, disk)
+    return Footprint(memory, cpu, seconds, disk)
 
 
 def duration(seconds: float) -> str:

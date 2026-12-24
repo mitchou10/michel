@@ -35,7 +35,7 @@ _META = {
 def texts() -> list[str]:
     """Tous les textes marqués par t(…) ou N(…), dans l'ordre du code."""
     found = {}
-    for path in sorted((ROOT / "michel").glob("*.py")):
+    for path in sorted((ROOT / "michel").rglob("*.py")):
         calls = [
             node
             for node in ast.walk(ast.parse(path.read_text()))
@@ -72,10 +72,12 @@ def problems(data: dict) -> list[str]:
 
 
 def update(path: Path) -> None:
-    old = json.loads(path.read_text()) if path.exists() else {}
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     new = {key: old.get(key) or empty for key, empty in _META.items()}
     new |= {text: old.get(text, "") for text in texts()}
-    path.write_text(json.dumps(new, ensure_ascii=False, indent=2) + "\n")
+    path.write_text(
+        json.dumps(new, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def main(arguments: list[str]) -> int:

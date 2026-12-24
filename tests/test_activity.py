@@ -3,9 +3,11 @@ import socket
 
 import pytest
 
-from michel.activity import Activity, Socket, check, details, enabled_units, read
-from michel.activity import sockets as known_sockets
-from michel.processes import PROC
+from michel.activity import Activity, Socket, check, details
+
+proc = pytest.importorskip("michel.platforms.linux.proc")
+PROC, enabled_units, known_sockets = proc.PROC, proc.enabled_units, proc.sockets
+read = proc.read_activity
 
 
 def reasons(activity, unknown=True, opened_code=False):
