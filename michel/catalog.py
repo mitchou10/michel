@@ -22,6 +22,7 @@ class Model:
     facts: str = ""  # date, propriétaire, contexte, prix
     description: str = ""
     created: int = 0
+    price: tuple[float, float] | None = None  # dollars par million de tokens
 
 
 def _dict(value) -> dict:
@@ -47,14 +48,13 @@ def _talks(entry: dict) -> bool:
     return not _NOT_CHAT.search(entry["id"])
 
 
-def _price(entry: dict) -> str:
-    """Prix en dollars par token, convertis pour un million de tokens."""
+def _price(entry: dict) -> tuple[float, float] | None:
+    """Le service donne des dollars par token, on les compte par million."""
     pricing = _dict(entry.get("pricing"))
-    values = [_number(pricing.get(k)) * 1e6 for k in ("prompt", "completion")]
-    if not all(values):
-        return ""
-    sent, received = (f"{v:.2f}".replace(".", ",") for v in values)
-    return f"{sent} $ envoyé, {received} $ reçu par million de tokens"
+    sent, received = (
+        round(_number(pricing.get(key)) * 1e6, 6) for key in ("prompt", "completion")
+    )
+    return (sent, received) if sent and received else None
 
 
 def _model(entry: dict) -> Model:
@@ -68,13 +68,15 @@ def _model(entry: dict) -> Model:
     context = next((n for k in _CONTEXT if (n := _number(entry.get(k)))), 0)
     if context:
         facts.append(f"contexte de {int(context):,} tokens".replace(",", " "))
-    if price := _price(entry):
-        facts.append(price)
+    price = _price(entry)
+    if price:
+        sent, received = (f"{value:.2f}".replace(".", ",") for value in price)
+        facts.append(f"{sent} $ envoyé, {received} $ reçu par million de tokens")
     text = entry.get("description")
     text = " ".join(text.split()) if isinstance(text, str) else ""
     if len(text) > 200:
         text = text[:199] + "…"
-    return Model(entry["id"], " · ".join(facts), text, created)
+    return Model(entry["id"], " · ".join(facts), text, created, price)
 
 
 def read_models(data: dict) -> list[Model]:

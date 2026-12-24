@@ -23,6 +23,14 @@ class Settings:
     model: str = ""
     analysis_prompt: str = ANALYSIS_PROMPT
     chat_prompt: str = CHAT_PROMPT
+    # Dollars par million de tokens. 0 : prix inconnu.
+    price_sent: float = 0.0
+    price_received: float = 0.0
+
+    @property
+    def price(self) -> tuple[float, float] | None:
+        both = (self.price_sent, self.price_received)
+        return both if all(0 < value < 1e6 for value in both) else None
 
 
 def config_path() -> Path:
@@ -53,3 +61,12 @@ def save(settings: Settings, path: Path | None = None) -> None:
     temporary.write_text(json.dumps(asdict(settings), indent=2, ensure_ascii=False))
     temporary.chmod(0o600)
     temporary.replace(path)
+
+
+def read_price(text: str) -> float:
+    """« 2,50 » ou « 2.5 $ ». 0 si ce n'est pas un prix."""
+    try:
+        value = float(text.replace("$", "").replace(",", ".").strip())
+    except ValueError:
+        return 0.0
+    return value if 0 < value < 1e6 else 0.0

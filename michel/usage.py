@@ -1,16 +1,18 @@
 """Compte les tokens par jour et par modèle. Aucun texte n'est conservé."""
 
 import json
+import math
 import os
 import threading
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
 from michel.processes import PROC, stat_fields
 
-_KEYS = ("requests", "sent", "received", "unknown")
+_KEYS = ("requests", "sent", "received", "unknown", "priced", "cost")
 
 
 @dataclass(frozen=True)
@@ -19,6 +21,8 @@ class Total:
     sent: int = 0
     received: int = 0
     unknown: int = 0  # appels dont le service n'a pas donné le compte
+    priced: int = 0  # appels dont le coût est connu
+    cost: float = 0  # dollars
 
     @property
     def tokens(self) -> int:
@@ -30,12 +34,35 @@ def _count(value) -> int:
     return value if valid else 0
 
 
+def _money(value) -> float | None:
+    valid = isinstance(value, int | float) and not isinstance(value, bool)
+    return float(value) if valid and 0 <= value < 1e9 else None
+
+
+def _clean_row(row: dict) -> dict:
+    clean: dict = {key: _count(row.get(key)) for key in _KEYS}
+    clean["cost"] = _money(row.get("cost")) or 0.0
+    return clean
+
+
+def ticks(maximum: float, whole: bool = True) -> list[float]:
+    """Graduations rondes de 0 jusqu'au premier palier qui couvre `maximum`."""
+    if maximum <= 0:
+        return [0, 1]
+    power = 10 ** math.floor(math.log10(maximum / 3))
+    step = next(n * power for n in (1, 2, 5, 10, 20) if n * power * 3 >= maximum)
+    if whole:
+        step = max(1, round(step))
+    count = math.ceil(maximum / step - 1e-9)
+    return [round(step * n, 10) for n in range(count + 1)]
+
+
 class Usage:
     def __init__(self, path: Path):
         self.path = path
         self._lock = threading.Lock()
 
-    def _load(self) -> dict[str, dict[str, dict[str, int]]]:
+    def _load(self) -> dict[str, dict[str, dict]]:
         """{jour: {modèle: compteurs}}, en ignorant ce qui est illisible."""
         try:
             data = json.loads(self.path.read_text())
@@ -45,18 +72,37 @@ class Usage:
         for day, models in data.items() if isinstance(data, dict) else ():
             if isinstance(models, dict):
                 days[day] = {
-                    model: {key: _count(row.get(key)) for key in _KEYS}
+                    model: _clean_row(row)
                     for model, row in models.items()
                     if isinstance(row, dict)
                 }
         return days
 
-    def record(self, model: str, usage: object, today: date | None = None) -> None:
-        """`usage` est le champ du même nom dans la réponse du service."""
+    def record(
+        self,
+        model: str,
+        usage: object,
+        price: tuple[float, float] | None = None,
+        today: date | None = None,
+    ) -> None:
+        """`usage` est le champ du même nom dans la réponse du service.
+
+        Le coût est figé à l'appel : changer de prix ne réécrit pas le passé.
+        """
         fields = usage if isinstance(usage, dict) else {}
         sent = _count(fields.get("prompt_tokens"))
         received = _count(fields.get("completion_tokens"))
-        added = (1, sent, received, int(not sent + received))
+        cost = _money(fields.get("cost"))  # quelques services le donnent eux-mêmes
+        if cost is None and price and sent + received:
+            cost = (sent * price[0] + received * price[1]) / 1e6
+        added = (
+            1,
+            sent,
+            received,
+            int(not sent + received),
+            int(cost is not None),
+            cost or 0.0,
+        )
         with self._lock:
             days = self._load()
             models = days.setdefault((today or date.today()).isoformat(), {})
@@ -76,7 +122,7 @@ class Usage:
         first = ""
         if days:
             first = ((today or date.today()) - timedelta(days=days - 1)).isoformat()
-        sums: dict[str, dict[str, int]] = {}
+        sums: dict[str, dict] = {}
         for day, models in self._load().items():
             if day >= first:
                 for model, row in models.items():
@@ -87,8 +133,22 @@ class Usage:
         return dict(sorted(found.items(), key=lambda item: -item[1].tokens))
 
     def total(self, days: int | None = None, today: date | None = None) -> Total:
-        rows = self.by_model(days, today).values()
-        return Total(*(sum(getattr(row, key) for row in rows) for key in _KEYS))
+        return _sum(self.by_model(days, today).values())
+
+    def by_day(self, days: int, today: date | None = None) -> list[tuple[date, Total]]:
+        """Un total par jour, jours vides compris, du plus ancien à aujourd'hui."""
+        saved, last = self._load(), today or date.today()
+        found = []
+        for back in range(days - 1, -1, -1):
+            day = last - timedelta(days=back)
+            rows = saved.get(day.isoformat(), {}).values()
+            found.append((day, _sum(Total(**row) for row in rows)))
+        return found
+
+
+def _sum(totals: Iterable[Total]) -> Total:
+    rows = list(totals)
+    return Total(*(sum(getattr(row, key) for row in rows) for key in _KEYS))
 
 
 @dataclass(frozen=True)

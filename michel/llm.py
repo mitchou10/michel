@@ -37,6 +37,14 @@ class LLMError(Exception):
     pass
 
 
+# Reçoit le modèle, le compte donné par le service et le prix réglé.
+Recorder = Callable[[str, object, tuple[float, float] | None], None]
+
+
+def _ignore(_model: str, _usage: object, _price: tuple[float, float] | None) -> None:
+    pass
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None  # la clé suivrait la redirection vers un autre serveur
@@ -82,7 +90,7 @@ def complete(
     key: str,
     system: str,
     user: str,
-    record: Callable[[str, object], None] = lambda model, usage: None,
+    record: Recorder = _ignore,
 ) -> str:
     if not config.model:
         raise LLMError("aucun modèle choisi dans les réglages")
@@ -95,7 +103,7 @@ def complete(
     }
     data = _call(config, key, "chat/completions", body)
     try:
-        record(config.model, data.get("usage"))
+        record(config.model, data.get("usage"), config.price)
     except OSError:
         pass  # une statistique manquée ne doit pas faire perdre la réponse
     try:
@@ -129,7 +137,7 @@ class Brain:
         self,
         get_key: Callable[[], str],
         load: Callable[[], Settings] = settings.load,
-        record: Callable[[str, object], None] = lambda model, usage: None,
+        record: Recorder = _ignore,
     ):
         self._record = record
         self._get_key = get_key

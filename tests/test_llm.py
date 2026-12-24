@@ -151,7 +151,7 @@ def test_unsafe_url(url):
 
 def test_settings_roundtrip(tmp_path):
     path = tmp_path / "michel" / "config.json"
-    wanted = Settings(True, "https://x.example", "m", "a", "b")
+    wanted = Settings(True, "https://x.example", "m", "a", "b", 2.5, 10.0)
     settings.save(wanted, path)
     assert settings.load(path) == wanted
     assert path.stat().st_mode & 0o777 == 0o600
@@ -183,11 +183,26 @@ def test_password_detection():
 def test_tokens_are_recorded_and_never_block_the_answer(config, server):
     seen = []
 
-    def record(model, usage):
-        seen.append((model, usage))
+    def record(model, usage, price):
+        seen.append((model, usage, price))
         raise OSError("disque plein")
 
     server.answer = "Salut."
+    config.price_sent, config.price_received = 2.0, 8.0
     brain = Brain(lambda: "cle", lambda: config, record)
     assert brain.chat("comment vas-tu ?") == "Salut."
-    assert seen == [("modele", {"prompt_tokens": 9, "completion_tokens": 2})]
+    counts = {"prompt_tokens": 9, "completion_tokens": 2}
+    assert seen == [("modele", counts, (2.0, 8.0))]
+
+
+@pytest.mark.parametrize(
+    ("text", "price"),
+    [("2,50", 2.5), ("0.15 $", 0.15), ("", 0), ("cher", 0), ("-1", 0), ("nan", 0)],
+)
+def test_read_price(text, price):
+    assert settings.read_price(text) == price
+
+
+def test_price_needs_both_values():
+    assert Settings(price_sent=1.0).price is None
+    assert Settings(price_sent=1.0, price_received=2.0).price == (1.0, 2.0)
