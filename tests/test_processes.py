@@ -7,7 +7,8 @@ import pytest
 
 from michel.actions import ActionError, Gate, actions_for
 from michel.analysis import score
-from michel.processes import check_process, scan
+from michel.origin import Origin
+from michel.processes import _origin, check_process, scan
 
 
 @pytest.fixture
@@ -92,3 +93,53 @@ def test_session_processes_have_their_own_warning(child):
     [action] = actions_for(find(child.pid).event)
     shell = replace(action, event=replace(action.event, subject="/usr/bin/gnome-shell"))
     assert "session" in shell.warning and "session" not in action.warning
+
+
+@pytest.fixture
+def folder(tmp_path, monkeypatch):
+    """Un faux /proc/<pid>, où seul « /usr/bin/outil » vient d'un paquet."""
+
+    def find(paths):
+        known = {"/usr/bin/outil": Origin("package", "outil")}
+        return {path: known.get(path, Origin("unknown", path)) for path in paths}
+
+    monkeypatch.setattr("michel.origin.find", find)
+    (tmp_path / "cgroup").write_text("0::/user.slice/app.scope\n")
+    return tmp_path
+
+
+def test_unreadable_program_is_only_half_trusted(folder):
+    assert _origin(folder, ["/usr/bin/outil"], "").kind == "declared"
+    assert _origin(folder, ["nginx: master"], "").unknown
+    (folder / "cgroup").write_text("0::/system.slice/docker-12ab.scope\n")
+    assert _origin(folder, ["nginx: master"], "").unknown
+    (folder / "cgroup").write_text("0::/system.slice/cups.service\n")
+    assert _origin(folder, ["cupsd"], "") == Origin("service", "cups")
+
+
+def test_same_path_in_a_container_is_not_the_same_file(folder):
+    (folder / "exe").write_text("autre fichier que /usr/bin/outil")
+    assert _origin(folder, ["outil"], "/usr/bin/outil").unknown
+    (folder / "root").mkdir()
+    (folder / "root/.flatpak-info").write_text("[Application]\nname=org.outil\n")
+    assert _origin(folder, ["outil"], "/usr/bin/outil") == Origin(
+        "flatpak", "org.outil"
+    )
+
+
+def test_updated_program_keeps_part_of_its_trust(folder):
+    assert _origin(folder, ["outil"], "/usr/bin/outil (deleted)").cap == 75
+    assert _origin(folder, ["x"], "/home/u/x (deleted)").unknown
+
+
+def test_script_counts_more_than_its_interpreter(tmp_path):
+    path = tmp_path / "x.py"
+    path.write_text("print('ok', flush=True); input()")
+    pipe = subprocess.PIPE
+    command = [sys.executable, "x.py"]
+    with subprocess.Popen(command, cwd=tmp_path, stdin=pipe, stdout=pipe) as process:
+        assert process.stdout
+        process.stdout.readline()
+        event = find(process.pid).event
+        process.kill()
+    assert event.trust <= 60 and "inconnue" in event.origin

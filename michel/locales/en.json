@@ -176,7 +176,7 @@
   "Processeur, en moyenne": "Processor, on average",
   "{n} %": "{n}%",
   "Actualiser la liste": "Refresh the list",
-  "{n} processus, {watch} à regarder": "{n} processes, {watch} to check",
+  "{n} processus : {watch} à regarder, {unknown} inconnus": "{n} processes: {watch} to look at, {unknown} unknown",
   "tourne uniquement en mémoire, sans fichier sur le disque": "runs only in memory, with no file on disk",
   "exécute un programme depuis un dossier temporaire": "runs a program from a temporary folder",
   "son fichier a été supprimé ou mis à jour depuis": "its file has been deleted or updated since",
