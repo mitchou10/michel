@@ -1,0 +1,402 @@
+"""Fenêtre de bureau (GTK4 / libadwaita).
+
+Les textes analysés sont hostiles : ils passent par `clean` et ne sont jamais
+interprétés comme du balisage.
+"""
+
+import os
+import sys
+import threading
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
+
+from michel.actions import (  # noqa: E402
+    REMEMBERABLE,
+    Action,
+    ActionError,
+    Gate,
+    actions_for,
+)
+from michel.analysis import (  # noqa: E402
+    analyse_clipboard,
+    analyse_command,
+    analyse_file,
+)
+from michel.models import Event  # noqa: E402
+from michel.render import clean  # noqa: E402
+
+_STYLE = {
+    "probablement légitime": ("success", "emblem-ok-symbolic"),
+    "douteux": ("warning", "dialog-warning-symbolic"),
+    "dangereux": ("error", "dialog-error-symbolic"),
+}
+
+_CSS = """
+.subject { padding: 12px; }
+levelbar.success block.filled { background-color: @success_color; }
+levelbar.warning block.filled { background-color: @warning_color; }
+levelbar.error block.filled { background-color: @error_color; }
+"""
+
+
+def _label(text: str, *classes: str, **properties) -> Gtk.Label:
+    label = Gtk.Label(label=clean(text), xalign=0, wrap=True, **properties)
+    label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    for name in classes:
+        label.add_css_class(name)
+    return label
+
+
+def _row(title: str, **properties) -> Adw.ActionRow:
+    # Le titre vient après use_markup=False : l'ordre compte pour GTK.
+    row = Adw.ActionRow(use_markup=False, **properties)
+    row.set_title(clean(title))
+    return row
+
+
+def _icon(event: Event, size: int) -> Gtk.Image:
+    style, name = _STYLE[event.level]
+    image = Gtk.Image(icon_name=name, pixel_size=size)
+    image.add_css_class(style)
+    return image
+
+
+def _group(title: str, child: Gtk.Widget) -> Gtk.Box:
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.append(_label(title, "heading"))
+    box.append(child)
+    return box
+
+
+def _detail(event: Event, result: str, on_action) -> Gtk.Widget:
+    style = _STYLE[event.level][0]
+    page = Gtk.Box(
+        orientation=Gtk.Orientation.VERTICAL,
+        spacing=24,
+        margin_top=24,
+        margin_bottom=24,
+        margin_start=12,
+        margin_end=12,
+    )
+
+    header = Gtk.Box(spacing=16)
+    header.append(_icon(event, 48))
+    titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    titles.append(_label(event.level.capitalize(), "title-1", style))
+    titles.append(_label(f"{event.kind} · {event.time}", "dim-label"))
+    header.append(titles)
+    page.append(header)
+
+    gauge = Gtk.LevelBar(min_value=0, max_value=100, value=event.trust)
+    for offset in ("low", "high", "full"):
+        gauge.remove_offset_value(offset)  # couleur unie, quel que soit le score
+    gauge.add_css_class(style)
+    gauge.set_hexpand(True)
+    score = Gtk.Box(spacing=12)
+    score.append(gauge)
+    score.append(_label(f"{event.trust}/100", "numeric"))
+    page.append(_group("Niveau de confiance", score))
+
+    subject = _label(event.subject, "monospace", "card", "subject", selectable=True)
+    page.append(_group("Contenu analysé", subject))
+
+    if event.reasons:
+        reasons = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        reasons.add_css_class("boxed-list")
+        for reason in event.reasons:
+            row = _row(reason, title_lines=0)
+            reasons.append(row)
+        page.append(_group("Pourquoi", reasons))
+
+    if event.advice:
+        page.append(_group("Conseil", _label(event.advice)))
+
+    buttons = Gtk.Box(spacing=12)
+    for action in actions_for(event):
+        button = Gtk.Button(label=f"{action.label}…")
+        button.add_css_class("pill")
+        button.connect("clicked", lambda _button, a=action: on_action(a))
+        buttons.append(button)
+    page.append(buttons)
+
+    if result:
+        output = _label(result, "monospace", "card", "subject", selectable=True)
+        page.append(_group("Résultat", output))
+
+    clamp = Adw.Clamp(child=page, maximum_size=640)
+    return Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+
+def _data_dir() -> Path:
+    base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
+    return Path(base) / "michel"
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, application: Adw.Application, data_dir: Path | None = None):
+        super().__init__(
+            application=application,
+            title="Michel",
+            default_width=940,
+            default_height=680,
+        )
+        provider = Gtk.CssProvider()
+        provider.load_from_string(_CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
+            provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+        self.gate = Gate(data_dir or _data_dir(), self._clear_clipboard)
+        self.events: list[Event] = []
+        self.results: dict[int, str] = {}
+
+        self.toasts = Adw.ToastOverlay()
+        self.content = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        header.set_title_widget(Adw.WindowTitle(title="Détail"))
+        self.content.add_top_bar(header)
+        self.content.set_content(
+            Adw.StatusPage(
+                icon_name="security-high-symbolic",
+                title="Que veux-tu vérifier ?",
+                description="Colle une commande, ouvre un fichier ou dépose-le ici.",
+            )
+        )
+        self.split = Adw.NavigationSplitView(
+            sidebar=Adw.NavigationPage(title="Michel", child=self._sidebar()),
+            content=Adw.NavigationPage(title="Détail", child=self.content),
+            min_sidebar_width=300,
+        )
+        self.toasts.set_child(self.split)
+        self.set_content(self.toasts)
+
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
+        narrow.add_setter(self.split, "collapsed", True)
+        self.add_breakpoint(narrow)
+        self.set_size_request(360, 400)
+
+        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        drop.connect("drop", self._on_drop)
+        self.add_controller(drop)
+
+        for index, event in enumerate(self.gate.quarantined(), 1):
+            # Identifiants négatifs : pas de collision avec ceux de la session.
+            self._insert(Event(**{**vars(event), "id": -index}))
+
+    def _sidebar(self) -> Gtk.Widget:
+        self.entry = Gtk.Entry(
+            placeholder_text="Commande à vérifier",
+            secondary_icon_name="system-search-symbolic",
+            margin_start=12,
+            margin_end=12,
+            margin_top=6,
+            margin_bottom=6,
+        )
+        self.entry.connect("activate", self._on_command)
+        self.entry.connect("icon-press", self._on_command)
+
+        self.listbox = Gtk.ListBox()
+        self.listbox.add_css_class("navigation-sidebar")
+        self.listbox.connect("row-selected", self._on_selected)
+        self.listbox.connect(
+            "row-activated", lambda *_: self.split.set_show_content(True)
+        )
+
+        header = Adw.HeaderBar()
+        for icon, tip, callback in (
+            ("document-open-symbolic", "Vérifier un fichier", self._on_open),
+            ("edit-paste-symbolic", "Vérifier le presse-papier", self._on_clipboard),
+        ):
+            button = Gtk.Button(icon_name=icon, tooltip_text=tip)
+            button.connect("clicked", callback)
+            header.pack_start(button)
+        view = Adw.ToolbarView(
+            content=Gtk.ScrolledWindow(child=self.listbox, vexpand=True)
+        )
+        view.add_top_bar(header)
+        view.add_top_bar(self.entry)
+        return view
+
+    # Analyse
+
+    def _on_command(self, *_args) -> None:
+        text = self.entry.get_text().strip()
+        if text:
+            self.entry.set_text("")
+            self.add(analyse_command(text))
+
+    def _on_open(self, _button) -> None:
+        def done(dialog, result):
+            try:
+                self._scan(dialog.open_finish(result))
+            except GLib.Error:
+                pass  # sélection annulée
+
+        Gtk.FileDialog(title="Fichier à vérifier").open(self, None, done)
+
+    def _on_drop(self, _target, files, _x, _y) -> bool:
+        for file in files.get_files():
+            self._scan(file)
+        return True
+
+    def _scan(self, file: Gio.File) -> None:
+        if not file.get_path():
+            self.toast("Seuls les fichiers locaux peuvent être vérifiés.")
+            return
+        self._background(lambda: analyse_file(Path(file.get_path())), self.add)
+
+    def _on_clipboard(self, _button) -> None:
+        def done(clipboard, result):
+            try:
+                text = clipboard.read_text_finish(result)
+            except GLib.Error:
+                text = None
+            if text:
+                self.add(analyse_clipboard(text))
+            else:
+                self.toast("Le presse-papier ne contient pas de texte.")
+
+        self.get_clipboard().read_text_async(None, done)
+
+    def _background(self, work, done) -> None:
+        def target():
+            try:
+                value = work()
+            except (OSError, ValueError, ActionError) as error:
+                GLib.idle_add(self.toast, f"Échec : {error}")
+            else:
+                GLib.idle_add(done, value)
+
+        threading.Thread(target=target, daemon=True).start()
+
+    # Actions
+
+    def request(self, action: Action) -> None:
+        """Demande l'accord de l'utilisateur, sauf s'il l'a déjà donné."""
+        if self.gate.allowed(action):
+            self._execute(action)
+            return
+        dialog = Adw.AlertDialog(
+            heading=f"{action.label} ?",
+            body="Michel attend ton accord. Voici exactement ce qui est concerné :",
+        )
+        target = _label(action.event.subject, "monospace", "card", "subject")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.append(
+            Gtk.ScrolledWindow(
+                child=target, propagate_natural_height=True, max_content_height=200
+            )
+        )
+        check = None
+        if action.risky:
+            box.append(_label(f"Attention : {action.event.reasons[0]}.", "error"))
+            check = Gtk.CheckButton(label="J'ai compris le risque")
+        elif action.name in REMEMBERABLE:
+            check = Gtk.CheckButton(label="Ne plus demander pendant cette session")
+        if check:
+            box.append(check)
+        dialog.set_extra_child(box)
+
+        dialog.add_response("refuse", "Refuser")
+        dialog.add_response("allow", "Autoriser")
+        dialog.set_default_response("refuse")
+        dialog.set_close_response("refuse")
+        if action.risky:
+            dialog.set_response_appearance("allow", Adw.ResponseAppearance.DESTRUCTIVE)
+            dialog.set_response_enabled("allow", False)
+            check.connect(
+                "toggled",
+                lambda c: dialog.set_response_enabled("allow", c.get_active()),
+            )
+
+        def answered(_dialog, response):
+            if response == "allow":
+                remember = bool(check and not action.risky and check.get_active())
+                self.gate.grant(action, remember)
+                self._execute(action)
+
+        dialog.connect("response", answered)
+        dialog.present(self)
+        self.dialog = dialog
+
+    def _execute(self, action: Action) -> None:
+        def done(outcome):
+            message, event = outcome
+            self.results[event.id] = message
+            index = next(i for i, e in enumerate(self.events) if e.id == event.id)
+            self.events[index] = event
+            row = self.listbox.get_selected_row()
+            if row and row.get_index() == index:
+                self._on_selected(None, row)
+            self.toast(message.splitlines()[0])
+
+        if action.name == "clear-clipboard":  # GTK : fil principal uniquement
+
+            def compare(clipboard, result):
+                try:
+                    current = clipboard.read_text_finish(result)
+                except GLib.Error:
+                    current = None
+                if current != action.event.subject:
+                    self.toast("Le presse-papier a changé depuis : rien n'est effacé.")
+                    return
+                try:
+                    done(self.gate.execute(action))
+                except ActionError as error:
+                    self.toast(f"Échec : {error}")
+
+            self.get_clipboard().read_text_async(None, compare)
+            return
+        if action.name == "run":
+            self.toast("Commande en cours…")
+        self._background(lambda: self.gate.execute(action), done)
+
+    def _clear_clipboard(self, _text: str) -> None:
+        self.get_clipboard().set("")
+
+    # Affichage
+
+    def add(self, event: Event) -> None:
+        self._insert(event)
+        self.listbox.select_row(self.listbox.get_row_at_index(0))
+        self.split.set_show_content(True)
+
+    def _insert(self, event: Event) -> None:
+        self.events.insert(0, event)
+        row = _row(
+            " ".join(event.subject[:300].split()),
+            subtitle=f"{event.kind} · {event.time} · {event.trust}/100",
+            title_lines=1,
+        )
+        row.add_prefix(_icon(event, 16))
+        self.listbox.prepend(row)
+
+    def toast(self, text: str) -> None:
+        self.toasts.dismiss_all()
+        toast = Adw.Toast(use_markup=False)
+        toast.set_title(clean(text))
+        self.toasts.add_toast(toast)
+
+    def _on_selected(self, _listbox, row) -> None:
+        if row is not None:
+            event = self.events[row.get_index()]
+            result = self.results.get(event.id, "")
+            self.content.set_content(_detail(event, result, self.request))
+
+
+def main() -> int:
+    application = Adw.Application(application_id="io.github.mitchou10.Michel")
+    application.connect(
+        "activate", lambda app: (app.get_active_window() or Window(app)).present()
+    )
+    return application.run(sys.argv[:1])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
