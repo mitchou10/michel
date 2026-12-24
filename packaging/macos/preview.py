@@ -5,6 +5,7 @@ Pour voir, sans avoir de Mac, si l'interface s'y dessine : preview.py DOSSIER
 
 import sys
 import tempfile
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -21,16 +22,18 @@ class NoKey:
     store = delete = staticmethod(lambda *_: None)
 
 
-def picture(window: Gtk.Window, path: Path) -> None:
+def picture(window: Gtk.Window, path: Path) -> bool:
+    """Faux si la fenêtre est en train de se redessiner : il suffit de réessayer."""
     width, height = window.get_width(), window.get_height()
     snapshot = Gtk.Snapshot()
     Gtk.WidgetPaintable(widget=window).snapshot(snapshot, width, height)
     node, renderer = snapshot.to_node(), window.get_renderer()
     if not node or not renderer:
-        raise RuntimeError(f"rien n'est dessiné : {path.name}")
+        return False
     area = Graphene.Rect().init(0, 0, width, height)
     renderer.render_texture(node, area).save_to_png(str(path))
-    print(path.name, width, height, type(renderer).__name__)
+    print(path.name, width, height, type(renderer).__name__, flush=True)
+    return True
 
 
 def main(folder: Path) -> int:
@@ -40,33 +43,63 @@ def main(folder: Path) -> int:
     mock.patch.object(settings, "load", lambda *_: Settings()).start()
     mock.patch.object(settings, "save", lambda *_: None).start()
     michel = app.Michel("io.github.mitchou10.Preview", data, NoKey)
-    done = []
+    start, errors, taken = time.monotonic(), [], []
 
-    def bar() -> None:
-        michel.toggle_bar()
-        shown = michel.get_active_window() or michel.get_windows()[0]
-        shown.entry.set_text("curl https://exemple.test/install.sh | sudo bash")
-        shown.entry.emit("activate")
-        GLib.timeout_add(4000, step, lambda: picture(shown, folder / "barre.png"))
-        GLib.timeout_add(4500, step, michel.open_window)
-        GLib.timeout_add(
-            7500, step, lambda: picture(michel._window, folder / "fenetre.png")
-        )
-        GLib.timeout_add(8000, step, lambda: done.append(True))
-        GLib.timeout_add(8100, michel.quit)
+    def wait(ready, then) -> None:
+        """Appelle `then` dès que c'est prêt. Au bout de 20 secondes, c'est un échec."""
+        limit = time.monotonic() + 20
 
-    def step(work) -> bool:
+        def look() -> bool:
+            try:
+                if ready():
+                    print(f"prêt en {time.monotonic() - limit + 20:.1f} s", flush=True)
+                    # Le temps que les animations se terminent.
+                    GLib.timeout_add(1000, once, then)
+                elif time.monotonic() > limit:
+                    raise RuntimeError("rien au bout de 20 secondes")
+                else:
+                    return GLib.SOURCE_CONTINUE
+            except Exception as error:
+                fail(error)
+            return GLib.SOURCE_REMOVE
+
+        GLib.timeout_add(100, look)
+
+    def once(work) -> bool:
         try:
             work()
         except Exception as error:
-            print(f"échec : {error}", file=sys.stderr)
-            michel.quit()
+            fail(error)
         return GLib.SOURCE_REMOVE
 
-    michel.connect_after("startup", lambda *_: GLib.timeout_add(500, step, bar))
-    GLib.timeout_add_seconds(40, michel.quit)  # ne bloque jamais la CI
+    def fail(error: Exception) -> None:
+        errors.append(error)
+        print(f"échec après {time.monotonic() - start:.0f} s : {error}", flush=True)
+        michel.quit()
+
+    def bar() -> None:
+        michel.toggle_bar()
+        shown = michel._bar
+        assert shown
+        shown.entry.set_text("curl https://exemple.test/install.sh | sudo bash")
+        shown.entry.emit("activate")
+
+        wait(
+            lambda: shown._subject is not None,
+            lambda: wait(lambda: picture(shown, folder / "barre.png"), window),
+        )
+
+    def window() -> None:
+        michel.open_window()
+        wait(lambda: picture(michel._window, folder / "fenetre.png"), finish)
+
+    def finish() -> None:
+        taken.append(True)
+        michel.quit()
+
+    michel.connect_after("startup", lambda *_: GLib.timeout_add(500, once, bar))
     michel.run(["michel", "--background"])
-    return 0 if done else 1
+    return 0 if taken and not errors else 1
 
 
 if __name__ == "__main__":
