@@ -44,8 +44,10 @@ from michel.usage import Usage  # noqa: E402
 from michel.watch import (  # noqa: E402
     Alerts,
     ClipboardWatch,
+    DownloadWatch,
     ProcessWatch,
     clipboard_message,
+    file_message,
     process_message,
 )
 
@@ -647,6 +649,8 @@ class Michel(Adw.Application):
         self._resident = False
         self._resume: Chat | None = None  # à rouvrir après un changement de langue
         self._copy_alerts, self._process_alerts = Alerts(), Alerts()
+        self._file_alerts = Alerts()
+        self._download_watch = DownloadWatch(self._downloaded)
         self._watch = ClipboardWatch(self._copied)
         self._process_watch = ProcessWatch(self._spotted)
         self._return = False  # fermer les réglages ramène à la barre
@@ -684,19 +688,24 @@ class Michel(Adw.Application):
             self.open_window()
         return 0
 
-    def _apply_watch(self) -> bool:
-        """Suit le réglage. False si le bureau ne permet pas de surveiller."""
+    def _apply_watch(self) -> str:
+        """Suit les réglages. Renvoie ce qui empêche une surveillance, ou « »."""
         current = settings.load()
         if current.watch_processes:
             self._process_watch.start()
         else:
             self._process_watch.stop()
-        mode = current.clipboard
-        self._watch.offer = mode == "offer"
-        if mode != "off":
-            return self._watch.start()
-        self._watch.stop()
-        return True
+        problem = ""
+        if not current.watch_downloads:
+            self._download_watch.stop()
+        elif not self._download_watch.start():
+            problem = t("Le dossier Téléchargements est introuvable.")
+        self._watch.offer = current.clipboard == "offer"
+        if current.clipboard == "off":
+            self._watch.stop()
+        elif not self._watch.start():
+            problem = t("Ce bureau ne permet pas de surveiller les copies.")
+        return problem
 
     def _copied(self, event: Event) -> None:
         def show(token: str) -> None:
@@ -707,6 +716,15 @@ class Michel(Adw.Application):
             bar.alert(event)
 
         self._copy_alerts.send(clipboard_message(event), show)
+
+    def _downloaded(self, event: Event) -> None:
+        def show(token: str) -> None:
+            window = self._get_window()
+            if token:
+                window.set_startup_id(token)
+            self.open_checks(event)
+
+        self._file_alerts.send(file_message(event), show)
 
     def _spotted(self, found: list[Process]) -> None:
         def show(token: str) -> None:
@@ -824,8 +842,9 @@ class Michel(Adw.Application):
             return
         if self._window:
             self._window.settings_changed()
-        if not self._apply_watch() and self._window:
-            self._window.toast(t("Ce bureau ne permet pas de surveiller les copies."))
+        problem = self._apply_watch()
+        if problem and self._window:
+            self._window.toast(problem)
         if self._return:
             self._return = False
             self.back_to_bar()

@@ -76,6 +76,12 @@ class Preferences(Adw.PreferencesDialog):
             active=current.watch_processes,
         )
         general.add(self.watch)
+        self.downloads = Adw.SwitchRow(
+            title=t("Alerter si un téléchargement est suspect"),
+            subtitle=t("Lit chaque nouveau fichier du dossier Téléchargements"),
+            active=current.watch_downloads,
+        )
+        general.add(self.downloads)
         page.add(general)
 
         # Un prompt par défaut s'affiche traduit, mais s'enregistre sous sa forme
@@ -271,6 +277,7 @@ class Preferences(Adw.PreferencesDialog):
             keep_chats=self.keep.get_active(),
             clipboard=list(settings.CLIPBOARD)[self.copies.get_selected()],
             watch_processes=self.watch.get_active(),
+            watch_downloads=self.downloads.get_active(),
             language=self._codes[self.language.get_selected()],
         )
 
