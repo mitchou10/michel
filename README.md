@@ -11,6 +11,8 @@ contenus du presse-papier, avec un score de confiance.
 
 - Vérifier à la demande une commande, un fichier ou le presse-papier, par des règles
   locales et en cherchant [d'où vient le programme](docs/verdict/README.md). Rien n'est envoyé sur le réseau tant que l'IA n'est pas activée.
+- Regarder dans les [archives et les paquets](docs/fichiers/README.md), et alerter si un
+  téléchargement est suspect.
 - Analyser les processus en cours, avec leur origine et leurs connexions, être
   [alerté](docs/processus/README.md#être-alerté) si l'un est suspect, et en arrêter un.
 - Agir : exécuter la commande, mettre un fichier en quarantaine ou le restaurer,

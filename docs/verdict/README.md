@@ -7,7 +7,7 @@ avec `make app`, puis taper une commande, choisir un fichier ou en déposer un.
 
 ## Comment le score est calculé
 
-Une commande ou un texte copié part de 90, un fichier de 80. Chaque indice retire des
+Une commande ou un texte copié part de 90, un [fichier](../fichiers/README.md) de 80. Chaque indice retire des
 points, une seule fois :
 
 | Gravité | Points | Exemple |
@@ -59,4 +59,4 @@ administrateur peut fausser la vérification. Ce n'est pas un antivirus.
 
 ---
 
-[← Vérifier ce que tu copies](../presse-papier/README.md) · [Sommaire](../README.md) · [Autoriser une action →](../autorisation/README.md)
+[← Vérifier ce que tu copies](../presse-papier/README.md) · [Sommaire](../README.md) · [Vérifier un fichier →](../fichiers/README.md)

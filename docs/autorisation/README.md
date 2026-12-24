@@ -25,4 +25,4 @@ ouvrent la fenêtre.
 
 ---
 
-[← Comprendre le verdict](../verdict/README.md) · [Sommaire](../README.md) · [Mettre un fichier en quarantaine →](../quarantaine/README.md)
+[← Vérifier un fichier](../fichiers/README.md) · [Sommaire](../README.md) · [Mettre un fichier en quarantaine →](../quarantaine/README.md)
