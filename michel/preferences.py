@@ -113,6 +113,10 @@ class Preferences(Adw.PreferencesDialog):
             title=t("Adresse (compatible OpenAI)"), text=current.base_url
         )
         self.model = Adw.EntryRow(title=t("Modèle"), text=current.model)
+        self.vision = Adw.EntryRow(
+            title=t("Modèle pour les images (vide : le même)"),
+            text=current.vision_model,
+        )
         self.key = Adw.PasswordEntryRow(title=t("Nouvelle clé API"))
         # Valider l'adresse ou la clé propose aussitôt les modèles du service.
         for row in (self.url, self.key):
@@ -121,7 +125,7 @@ class Preferences(Adw.PreferencesDialog):
         self.choose = Gtk.Button(label=t("Choisir…"), valign=Gtk.Align.CENTER)
         self.choose.connect("clicked", lambda _button: self.propose_models())
         self.model.add_suffix(self.choose)
-        for row in (self.enabled, self.url, self.key, self.model):
+        for row in (self.enabled, self.url, self.key, self.model, self.vision):
             service.add(row)
 
         prices = Adw.ExpanderRow(
@@ -401,6 +405,7 @@ class Preferences(Adw.PreferencesDialog):
             enabled=self.enabled.get_active(),
             base_url=self.url.get_text().strip() or settings.OPENAI_URL,
             model=self.model.get_text().strip(),
+            vision_model=self.vision.get_text().strip(),
             analysis_prompt=text(self.analysis, settings.ANALYSIS_PROMPT),
             chat_prompt=text(self.chat, settings.CHAT_PROMPT),
             price_sent=settings.read_price(self.sent.get_text()),

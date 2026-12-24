@@ -12,6 +12,7 @@ COMMANDS = (
     ("new", N("/nouveau"), N("commencer une nouvelle conversation")),
     ("history", N("/historique"), N("reprendre une conversation")),
     ("check", N("/verifier"), N("ouvrir la page Vérifier")),
+    ("capture", N("/capture"), N("capturer l'écran pour l'analyser")),
     ("processes", N("/processus"), N("voir ce qui tourne")),
     ("settings", N("/reglages"), N("ouvrir les réglages")),
     ("help", N("/aide"), N("ce que je sais faire")),

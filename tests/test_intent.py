@@ -14,6 +14,8 @@ pytestmark = pytest.mark.usefixtures("commands")
         ("mon presse-papier", ("clipboard", "")),
         ("analyse le presse-papier", ("clipboard", "")),
         ("historique", ("chats", "")),
+        ("fais une capture d'écran", ("capture", "")),
+        ("capture", ("capture", "")),
         ("mes conversations", ("chats", "")),
         ("ouvre la fenêtre", ("window", "")),
         ("Bonjour Michel !", ("hello", "")),

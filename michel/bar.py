@@ -14,17 +14,18 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from michel import __version__, icon, settings, slash  # noqa: E402
 from michel.actions import Action, actions_for  # noqa: E402
-from michel.analysis import analyse_command  # noqa: E402
+from michel.analysis import analyse_command, analyse_picture  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.chats import ME, MICHEL, Chat  # noqa: E402
 from michel.i18n import N, day, meta, number, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
 from michel.llm import MAX_DEEP, Brain, Inquiry, LLMError, Reply, note  # noqa: E402
 from michel.models import Event, Spent  # noqa: E402
+from michel.picture import SUFFIXES, BadImage, Canvas, Editor, decode, export, load  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Total  # noqa: E402
 from michel.usage_page import describe, money  # noqa: E402
@@ -99,6 +100,19 @@ AI_JOINS = N(
     "question. Les secrets reconnus sont masqués, mais ce filtre peut en manquer."
 )
 
+AI_SEES = N(
+    "Voici exactement l'image qui sera envoyée à {service}, pour le modèle {model}. "
+    "Rien n'y est masqué tout seul : trace un rectangle pour la recadrer ou cacher un "
+    "mot de passe, un message, un nom."
+)
+AI_SEES_AGAIN = N(
+    "L'image partira aussi, et restera dans la conversation tant que tu ne la fermes "
+    "pas. Michel ne l'écrit pas sur le disque."
+)
+
+# Demandes qui ouvrent autre chose au lieu de répondre dans la conversation.
+_OPENS = {"window", "capture", "chats", "settings", "usage", "processes"}
+_HEIGHT, _TALL = 400, 600  # la conversation, puis avec une image à relire
 FORGET = 30 * 60  # secondes : ensuite, une nouvelle conversation commence
 
 
@@ -113,6 +127,12 @@ def _moment(when: float) -> str:
     if moment.date() == today:
         return f"{moment:%H:%M}"
     return f"{day(moment, year=moment.year != today.year)} {moment:%H:%M}"
+
+
+def is_image(event: Event) -> bool:
+    """Un fichier image, que l'IA pourrait regarder."""
+    known = Path(event.subject).suffix.lower() in SUFFIXES
+    return event.kind == "fichier" and known and not event.quarantined
 
 
 def badges(event: Event) -> list[tuple[str, str, str]]:
@@ -139,6 +159,14 @@ def badge_row(shown) -> Adw.WrapBox:
         row.append(label)
     row.set_visible(bool(shown))
     return row
+
+
+def only_image(clipboard: Gdk.Clipboard) -> bool:
+    formats = clipboard.get_formats()
+    names = formats.get_mime_types() or []
+    text = formats.contain_gtype(str) or any(n.startswith("text/plain") for n in names)
+    image = any(name.startswith("image/") for name in names)
+    return image and not text
 
 
 def _sentence(text: str) -> str:
@@ -180,6 +208,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.chat: Chat | None = None  # conversation affichée
         self._listing = False  # la liste des conversations est affichée
         self._inviting = False  # la réponse affichée propose de régler l'IA
+        # Dernière image analysée, en mémoire seulement : (numéro, image envoyée).
+        self._seen: tuple | None = None
 
         self.orb = Gtk.Box(valign=Gtk.Align.CENTER, css_classes=["orb"])
         self.show_icon()
@@ -188,6 +218,15 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         line = Gtk.Box(spacing=10)
         line.append(self.orb)
         line.append(self.entry)
+        self.entry.get_delegate().connect("paste-clipboard", self._on_paste)
+        self.camera = Gtk.Button(
+            icon_name="camera-photo-symbolic",
+            tooltip_text=t("Capturer l'écran pour l'analyser"),
+            valign=Gtk.Align.CENTER,
+            css_classes=["flat", "circular"],
+        )
+        self.camera.connect("clicked", lambda _button: self._app.capture())
+        line.append(self.camera)
         self.menu = Gtk.Popover(css_classes=["menu"])
         entries = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.menu.set_child(entries)
@@ -243,7 +282,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             child=self.thread,
             hscrollbar_policy=Gtk.PolicyType.NEVER,
             propagate_natural_height=True,
-            max_content_height=400,
+            max_content_height=_HEIGHT,
             margin_top=12,
         )
         self.scroll.get_vadjustment().connect("changed", self._show_last)
@@ -336,7 +375,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._show_thread()
         self._reply = self._pending = self._last = self.chat = self._case = None
         self._exchange = None
-        self._subject = self._context = None
+        self._subject = self._context = self._seen = None
         self._inviting = self._passing = self._live = False
         while child := self.thread.get_first_child():
             self.thread.remove(child)
@@ -402,7 +441,14 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._discussed(text, self._context)
             return
         intent, content = understand(text)
-        opens = intent in {"window", "chats", "settings", "usage", "processes"}
+        opens = intent in {
+            "window",
+            "capture",
+            "chats",
+            "settings",
+            "usage",
+            "processes",
+        }
         if intent == "unknown" and not self._brain.configured:
             self._invite(t("Il me faut une IA pour répondre à ça."))
             return  # la question reste dans le champ, prête à être posée
@@ -412,6 +458,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._mine(text)
         if intent == "window":
             self._leave()
+        elif intent == "capture":
+            self._app.capture()
         elif intent == "chats":
             self.show_history()
         elif intent == "settings":
@@ -538,6 +586,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             "new": self.clear,
             "history": self.show_history,
             "check": self._leave,
+            "capture": self._app.capture,
             "processes": self._show_processes,
             "settings": self._show_settings,
         }
@@ -684,6 +733,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         GLib.timeout_add(800, remind)
 
     def _read_clipboard(self) -> None:
+        if only_image(self.get_clipboard()):
+            self._copied_image(asked=True)
+            return
+
         def done(clipboard, result):
             try:
                 text = clipboard.read_text_finish(result)
@@ -866,15 +919,20 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def answer(self, event: Event, explored: bool = False) -> None:
         """`explored` : l'IA vient d'enquêter dans cette conversation."""
         state, sentence = _STATES[event.level]
+        if event.kind == "image" and event.level == "inconnu":
+            sentence = N("Rien d'inquiétant à l'image, mais elle ne prouve rien.")
         reasons = event.opinion or " · ".join(t(r) for r in event.reasons[:2])
         buttons = [(t("Détails"), lambda: self._leave(event))]
         for action in actions_for(event):
             here = action.name == "run"
             act = self._ask if here else lambda a: self._leave(event, a)
             buttons.append((f"{action.label}…", lambda a=action, act=act: act(a)))
+        if self._brain.ready and is_image(event):
+            path = Path(event.subject)
+            buttons.append((t("Montrer l'image à l'IA…"), lambda: self.look(path)))
         if self._brain.can_advise(event):
             buttons.append((t("Demander à l'IA…"), lambda: self._consult(event)))
-        if self._brain.ready and event.kind != "processus":
+        if self._brain.ready and event.kind not in {"processus", "image"}:
             deep = (t("Analyse approfondie…"), lambda: self.investigate(event))
             buttons.append(deep)
         if self._brain.ready:
@@ -926,6 +984,14 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             return None
         self.say(title, t(message, service=self._brain.service), keep=False)
         shown = self._excerpt(inquiry.text)
+        if self._seen and self._seen[0] == event.id:
+            inquiry = replace(inquiry, picture=self._seen[1])
+            both = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            both.append(shown)
+            both.append(self._label("dim-label", t(AI_SEES_AGAIN)))
+            both.append(Canvas(decode(inquiry.picture.data)))
+            self.scroll.set_max_content_height(_TALL)
+            shown = both
         self._last.insert_child_after(shown, self.buttons.get_prev_sibling())
         return inquiry, shown
 
@@ -958,6 +1024,149 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def _wait(self, text: str) -> None:
         self.say("", text, keep=False)
         self._passing = True
+
+    # Images : l'IA ne les voit qu'après un accord donné devant l'image exacte
+
+    @property
+    def busy(self) -> bool:
+        return self._running
+
+    def _on_paste(self, text: Gtk.Text) -> None:
+        if only_image(self.get_clipboard()):
+            GObject.signal_stop_emission_by_name(text, "paste-clipboard")
+            if not self._running:
+                self._request += 1
+                self._copied_image()
+
+    def _copied_image(self, asked: bool = False) -> None:
+        """`asked` : la demande est déjà dans la conversation."""
+
+        def done(clipboard, result) -> None:
+            try:
+                data = clipboard.read_texture_finish(result).save_to_png_bytes()
+            except (GLib.Error, AttributeError):
+                self._failed(t("je n'arrive pas à lire cette image"))
+                return
+            name = t("Image copiée")
+            self.captured(data.get_data(), name=name, mine="" if asked else name)
+
+        self.get_clipboard().read_texture_async(None, done)
+
+    def look(self, path: Path) -> None:
+        """Montre une image déjà sur le disque."""
+        if self._running:
+            return
+        self._request += 1
+        self._think(
+            lambda: load(path),
+            lambda image: self._picture(image, path.name, "", path.name),
+        )
+
+    def captured(self, data: bytes, kept="", error="", name="", mine=None) -> None:
+        """Résultat d'une capture. Tout est vide si elle est annulée."""
+        if self._running:
+            return
+        self._request += 1
+        if error:
+            self._failed(error)
+        elif not data:
+            text = t("Tu peux aussi coller une image ici, ou écrire son chemin.")
+            self.say(t("Pas de capture."), text, keep=False)
+        else:
+            try:
+                image = decode(data)
+            except BadImage as problem:
+                self._failed(str(problem))
+                return
+            name = name or t("Capture d'écran")
+            self._picture(image, name, kept, name if mine is None else mine)
+
+    def _picture(self, image, name: str, kept: str, mine: str) -> None:
+        if mine:
+            self._mine(mine)
+        if not self._brain.ready:
+            text = t("Il faut une IA qui lit les images. Voici ce que tu as choisi.")
+            configure = (t("Configurer l'IA"), lambda: self._show_settings("ai"))
+            self._show_picture(t("Je ne peux pas l'analyser."), text, image, kept)
+            self._add_buttons([configure])
+            return
+        self._wait(t("Je regarde si ton modèle lit les images…"))
+        self._think(
+            self._brain.sight, lambda sees: self._propose(image, name, kept, sees)
+        )
+
+    def _show_picture(self, title: str, text: str, image, kept: str) -> Editor:
+        self.say(title, text, keep=False)
+        editor = Editor(image)
+        self._last.insert_child_after(editor, self.buttons.get_prev_sibling())
+        # L'image et les boutons d'accord doivent se voir ensemble.
+        self.scroll.set_max_content_height(_TALL)
+        if kept:
+            place = t("Ton système en a aussi gardé une copie : {path}", path=kept)
+            note = self._label("dim-label", clean(place))
+            self._last.insert_child_after(note, editor)
+        return editor
+
+    def _propose(self, image, name: str, kept: str, sees: bool | None) -> None:
+        """`sees` : le modèle lit les images, ou None si on ne sait pas."""
+        model = clean(self._brain.vision_model)
+        if sees is False:
+            text = t(
+                "Le modèle {model} ne lit pas les images. Choisis-en un autre dans les "
+                "réglages, puis recommence.",
+                model=model,
+            )
+            self._show_picture(t("Je ne peux pas l'analyser."), text, image, kept)
+            self._add_buttons([(t("Réglages"), self._show_settings)])
+            return
+        text = t(AI_SEES, service=self._brain.service, model=model)
+        title, accept = t("Envoyer cette image à l'IA ?"), t("Envoyer")
+        more = []
+        if sees is None:
+            title = t("Envoyer cette image quand même ?")
+            accept = t("Envoyer quand même")
+            unsure = t(
+                "Je ne sais pas si le modèle {model} lit les images.", model=model
+            )
+            text = f"{unsure} {text}"
+            trial = lambda: self._try_sight(editor.image, name, kept)  # noqa: E731
+            more = [(t("Tester le modèle d'abord"), trial)]
+        editor = self._show_picture(title, text, image, kept)
+        send = (accept, lambda: self._send_picture(editor.image, name))
+        stop = (t("Annuler"), self._keep_private)
+        self._wait_consent([send, stop, *more], hidden=[editor])
+
+    def _try_sight(self, image, name: str, kept: str) -> None:
+        """Envoie une image fabriquée, jamais celle de l'utilisateur."""
+
+        def tried(sees: bool) -> None:
+            if sees:
+                current = settings.load()
+                try:
+                    settings.save(replace(current, vision_checked=self._brain.viewer))
+                except OSError:
+                    pass  # l'essai sera seulement proposé à nouveau
+            self._propose(image, name, kept, sees)
+
+        self._wait(t("Je teste le modèle avec une image fabriquée…"))
+        self._think(self._brain.try_sight, tried)
+
+    def _send_picture(self, image, name: str) -> None:
+        size = f"{image.get_width()} × {image.get_height()}"
+        event = analyse_picture(f"{name} ({size})")
+
+        def work():
+            picture = export(image)
+            inquiry = replace(self._brain.inquiry(event), picture=picture)
+            return self._brain.opinion(event, inquiry), picture
+
+        def advised(found) -> None:
+            new, picture = found
+            self._seen = new.id, picture
+            self.answer(new)
+
+        self._wait(t("L'IA regarde l'image…"))
+        self._think(work, advised)
 
     # Analyse approfondie : l'IA demande, l'utilisateur accepte à chaque étape
 
@@ -1038,6 +1247,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._remove_last()
         self._live = self._passing = False
         self._aim = None
+        self.scroll.set_max_content_height(_HEIGHT)
         self._pending = self._subject = self._context = None
         self._inviting = False
         self._last = child

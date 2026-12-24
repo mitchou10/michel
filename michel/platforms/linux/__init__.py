@@ -52,6 +52,11 @@ class Linux(Posix):
     def own_use(self) -> tuple[int, float, float]:
         return proc.own_use()
 
+    def capture(self) -> Any:
+        from michel.platforms.linux import capture
+
+        return capture
+
     def keyring(self) -> Any:
         # Importé ici : la bibliothèque GTK du trousseau manque pendant les tests.
         from michel.platforms.linux import keyring

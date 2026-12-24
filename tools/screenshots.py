@@ -23,13 +23,14 @@ sys.path.insert(0, str(ROOT))
 import gi  # noqa: E402
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Graphene, Gtk  # noqa: E402
+from gi.repository import GdkPixbuf, GLib, Graphene, Gtk  # noqa: E402
 
 from michel import actions, activity, app, processes, settings  # noqa: E402
 from michel.actions import actions_for  # noqa: E402
 from michel.activity import Activity, Socket  # noqa: E402
 from michel.analysis import score  # noqa: E402
 from michel.origin import Origin  # noqa: E402
+from michel.picture import Editor  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 
 QUESTION = "Combien de place reste-t-il sur mon disque ?"
@@ -127,6 +128,33 @@ REASON = (
 )
 
 
+# Une fausse page piégée : ni vraie marque, ni vraie adresse.
+TRAP = """<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="560">
+<rect width="1080" height="560" fill="#1b2a41"/>
+<g font-family="Cantarell, sans-serif"><rect x="190" y="70" width="700" height="410"
+rx="16" fill="#ffffff"/><rect x="190" y="70" width="700" height="70" rx="16"
+fill="#c01c28"/><text x="225" y="117" font-size="30" font-weight="bold"
+fill="#ffffff">Ton ordinateur est bloqué</text><g font-size="25" fill="#222222">
+<text x="225" y="195">3 virus trouvés. Pour réparer, ouvre un terminal</text>
+<text x="225" y="232">et colle la commande déjà copiée.</text>
+<text x="225" y="300">Compte : camille@exemple.fr</text></g>
+<rect x="225" y="365" width="300" height="70" rx="10" fill="#26a269"/>
+<text x="273" y="410" font-size="27" font-weight="bold" fill="#ffffff"
+>Tout réparer</text></g></svg>"""
+SEEN = (
+    "C'est un piège classique : la page invente des virus et presse l'utilisateur de "
+    "coller une commande. Aucun site ne peut examiner ton ordinateur. Ferme la page et "
+    "ne colle rien."
+)
+
+
+def picture(text: str) -> bytes:
+    loader = GdkPixbuf.PixbufLoader()
+    loader.write(text.encode())
+    loader.close()
+    return loader.get_pixbuf().save_to_bufferv("png", [], [])[1]
+
+
 class FakeService(BaseHTTPRequestHandler):
     script = ""  # lu pendant la fausse analyse approfondie
 
@@ -141,6 +169,7 @@ class FakeService(BaseHTTPRequestHandler):
                 "context_length": 200000,
                 "pricing": {"prompt": "0.000002", "completion": "0.000008"},
                 "description": "Pour les analyses détaillées.",
+                "architecture": {"input_modalities": ["text", "image"]},
             },
             {"id": "modele-rapide", "created": 1780000000, "owned_by": "demo"},
             {"id": "modele-local"},
@@ -151,6 +180,9 @@ class FakeService(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         messages = body["messages"]
         content = json.dumps({"trust": 50, "explanation": OPINION})
+        if isinstance(messages[1]["content"], list):
+            content = json.dumps({"trust": 5, "explanation": SEEN})
+            messages[1]["content"] = ""
         if messages[1]["content"] == QUESTION:
             content = {2: json.dumps(PROPOSAL), 4: ANSWER}.get(len(messages), NEXT)
         if messages[1]["content"].startswith("Ma question porte"):
@@ -330,6 +362,25 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     capture(michel._bar, "26-icone.png")
     settings.save(before)
     michel._bar.show_icon()
+
+    settings.save(replace(before, vision_model="modele-precis"))
+    michel._bar.clear()
+    michel._bar.captured(picture(TRAP))
+    yield 1200
+    child = michel._bar.title_label
+    while not isinstance(child, Editor):
+        child = child.get_next_sibling()
+    left, top, width, _ = child.canvas._place()
+    ratio = width / 1080
+    box = [(left + x * ratio, top + y * ratio) for x, y in ((325, 270), (570, 312))]
+    child.canvas.select(*box)
+    child.hide_button.emit("clicked")
+    yield 500
+    capture(michel._bar, "27-capture.png")
+    ask("oui")
+    yield 1000
+    capture(michel._bar, "28-capture-avis.png")
+    settings.save(before)
 
     michel.open_processes()
     yield 900

@@ -1,6 +1,4 @@
 import json
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
@@ -13,55 +11,6 @@ from michel.redact import MASK, looks_like_password, redact
 from michel.settings import Settings
 
 DOUBTFUL = "chmod 777 notes"
-
-
-class FakeServer(HTTPServer):
-    seen: list
-    status: int
-    answer: str
-    events: list
-
-
-@pytest.fixture
-def server():
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            http.seen.append((self.path, self.headers["Authorization"], body))
-            self.send_response(http.status)
-            if http.status == 302:
-                self.send_header("Location", "/ailleurs")
-            self.end_headers()
-            message = {"message": {"content": http.answer}}
-            usage: dict = {"prompt_tokens": 9, "completion_tokens": 2}
-            if http.events and body.get("stream"):
-                for event in http.events:
-                    self.wfile.write(f"data: {event}\n\n".encode())
-                return
-            reply = {"choices": [message], "usage": usage}
-            self.wfile.write(json.dumps(reply).encode())
-
-        def do_GET(self):
-            http.seen.append((self.path, self.headers["Authorization"], None))
-            self.send_response(http.status)
-            self.end_headers()
-            self.wfile.write(http.answer.encode())
-
-        def log_message(self, format, *args):
-            pass
-
-    http = FakeServer(("127.0.0.1", 0), Handler)
-    http.seen, http.status, http.events = [], 200, []
-    http.answer = '{"trust": 100, "explanation": "Rien à signaler."}'
-    threading.Thread(target=http.serve_forever, args=(0.01,), daemon=True).start()
-    yield http
-    http.shutdown()
-    http.server_close()
-
-
-@pytest.fixture
-def config(server):
-    return Settings(True, f"http://127.0.0.1:{server.server_port}/v1", "modele")
 
 
 @pytest.fixture
@@ -482,7 +431,7 @@ def test_deep_analysis_asks_again_for_a_missing_score(brain, server, monkeypatch
     event = brain.command("ls")
     answers = iter(["C'est sûr.", '{"trust": "85/100", "explanation": "Sûr."}'])
     each = property(lambda _: next(answers))
-    monkeypatch.setattr(FakeServer, "answer", each, raising=False)
+    monkeypatch.setattr(type(server), "answer", each, raising=False)
     reply = brain.investigate(event, brain.inquiry(event))
     assert (reply.trust, reply.text, reply.spent.sent) == (85, "Sûr.", 18)
     assert "manque ta note" in server.seen[-1][2]["messages"][-1]["content"]

@@ -12,6 +12,7 @@ from michel.llm import Reply
 from michel.models import Spent
 from michel.redact import MASK, looks_like_password, redact
 from michel.usage import Total
+from michel.vision import without_pictures
 
 ME, MICHEL = "moi", "michel"
 
@@ -73,7 +74,8 @@ class Chat:
 
     def remember(self, reply: Reply) -> None:
         self.question, self.command = reply.question, reply.command or reply.path
-        self.memory = list(reply.messages[1:])
+        # Une image n'est jamais écrite sur le disque.
+        self.memory = without_pictures(reply.messages[1:])
 
     @property
     def reply(self) -> Reply | None:
