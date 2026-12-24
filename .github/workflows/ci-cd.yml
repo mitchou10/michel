@@ -15,7 +15,7 @@ env:
 jobs:
   # Lancer les tests sur chaque push
   tests:
-    runs-on: actions-runner-controller
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
