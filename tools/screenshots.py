@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 from dataclasses import replace
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,6 +27,7 @@ from gi.repository import GLib, Graphene, Gtk  # noqa: E402
 from michel import app, processes, settings  # noqa: E402
 from michel.actions import actions_for  # noqa: E402
 from michel.analysis import score  # noqa: E402
+from michel.usage import Usage  # noqa: E402
 
 OPINION = "Tout le monde pourrait modifier ce dossier. Un droit 755 suffit souvent."
 
@@ -62,6 +64,15 @@ def fake_processes() -> list[processes.Process]:
             )
         )
     return sorted(found, key=lambda p: (p.event.trust, -p.cpu))
+
+
+def fake_history(usage: Usage) -> None:
+    for back in range(28):
+        calls = (back * 7 + 3) % 6  # irrégulier, avec des jours sans appel
+        for _ in range(calls):
+            counts = {"prompt_tokens": 900 + back * 35, "completion_tokens": 240}
+            day = date.today() - timedelta(days=back)
+            usage.record("modele-precis", counts, (2.0, 8.0), day)
 
 
 class FakeService(BaseHTTPRequestHandler):
@@ -150,9 +161,7 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel.open_settings()
     yield 1000
     capture(window, "07-reglages.png")
-    for name, sent, received in (("modele-precis", 18240, 3105), ("demo", 960, 214)):
-        counts = {"prompt_tokens": sent, "completion_tokens": received}
-        michel._usage.record(name, counts)
+    fake_history(michel._usage)
     michel.preferences.close()
     yield 600
     michel.open_settings("usage")

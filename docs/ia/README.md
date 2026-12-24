@@ -19,6 +19,8 @@ Sous chaque nom, Michel affiche ce que le service indique, les plus récents d'a
 | taille de contexte, c'est-à-dire la longueur de texte acceptée | certains services |
 | prix et description | quelques services |
 
+Le prix sert à [estimer ton coût](../consommation/README.md#le-coût).
+
 L'API d'OpenAI ne donne ni prix, ni contexte, ni description : regarde son site pour les
 connaître. Une information absente n'est pas affichée.
 
