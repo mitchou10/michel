@@ -5,6 +5,7 @@ on:
   pull_request:
   push:
     branches: [main, dev]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -36,6 +37,25 @@ jobs:
     with:
       PYTHON_VERSION: "3.13"
 
+  # Ces machines coûtent plus de minutes : seulement avant main, ou à la demande.
+  # Pas de workflow partagé ici : ses étapes sont en bash, absent par défaut de Windows.
+  systems:
+    name: Tests (${{ matrix.os }})
+    if: ${{ github.event_name == 'workflow_dispatch' || github.base_ref == 'main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --group test
+      - run: uv run --no-sync pytest tests
+
   secrets:
     uses: mitchou10/github-workflow/.github/workflows/scan-gitleaks.yml@v0
 
@@ -47,7 +67,7 @@ jobs:
   # Seul contrôle à rendre obligatoire sur la branche main.
   gate:
     if: ${{ always() }}
-    needs: [lint, typecheck, deadcode, coverage, secrets, commits]
+    needs: [lint, typecheck, deadcode, coverage, systems, secrets, commits]
     uses: mitchou10/github-workflow/.github/workflows/status-gate.yml@v0
     with:
       NEEDS: ${{ toJSON(needs) }}
