@@ -1,0 +1,29 @@
+# La barre d'assistance
+
+| Tu tapes | Michel |
+|---|---|
+| une commande, ou `est-ce que ls -la est sûr ?` | l'analyse, sans la lancer |
+| le chemin d'un fichier | l'analyse, sans l'ouvrir |
+| `presse-papier` | analyse ce que tu viens de copier |
+| `historique` | ouvre la fenêtre |
+| `réglages` | ouvre les réglages |
+| `aide` | rappelle ce qu'il sait faire |
+
+Voici sa réponse à une commande piégée classique :
+
+![La barre déconseille une commande qui lance un script venu d'internet](../images/02-barre-danger.png)
+
+La pastille donne le verdict :
+
+| Couleur | Score | Sens |
+|---|---|---|
+| verte | 70 à 100 | aucun signe suspect connu, ce qui ne garantit rien |
+| jaune | 35 à 69 | douteux, à vérifier |
+| rouge | 0 à 34 | dangereux, à éviter |
+
+Si Michel répond « Je n'ai pas compris », c'est qu'il n'a reconnu ni commande ni fichier.
+Avec l'[IA activée](../ia/README.md), il répond aussi aux autres questions.
+
+---
+
+[← Installer et lancer](../installation/README.md) · [Sommaire](../README.md) · [Comprendre le verdict →](../verdict/README.md)

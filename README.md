@@ -3,10 +3,14 @@
 Assistant local pour Linux qui juge la légitimité des commandes, téléchargements et
 contenus du presse-papier, avec un score de confiance.
 
+**[Tutoriel avec captures d'écran](docs/README.md)**
+
+![La barre d'assistance](docs/images/02-barre-danger.png)
+
 ## Ce qui marche
 
 - Vérifier à la demande une commande, un fichier ou le presse-papier, par des règles
-  locales : rien n'est envoyé sur le réseau.
+  locales. Rien n'est envoyé sur le réseau tant que l'IA n'est pas activée.
 - Agir : exécuter la commande, mettre un fichier en quarantaine ou le restaurer,
   vider le presse-papier.
 
@@ -20,8 +24,20 @@ Michel reste en arrière-plan (environ 35 Mo, aucune activité au repos).
 
 `make bar-install` ajoute le raccourci Super+J et le lancement avec la session ;
 `make bar-remove` les retire. La barre comprend des phrases simples par des règles
-locales, ce n'est pas une IA. Elle n'exécute rien : chaque action passe par la demande
+locales ; si l'IA est activée, elle répond aussi aux autres questions. Elle n'exécute rien : chaque action passe par la demande
 d'accord de la fenêtre.
+
+## Réglages et IA
+
+Bouton engrenage, ou « réglages » dans la barre : adresse du service (OpenAI ou toute
+API compatible), modèle, clé et prompts. L'IA est désactivée par défaut.
+
+- La clé est gardée dans le trousseau GNOME, le reste dans `~/.config/michel/config.json`.
+- L'IA reçoit seulement les éléments douteux et les questions posées dans la barre. Les
+  secrets reconnus sont masqués, mais ce filtre peut en manquer.
+- Pour un fichier, elle reçoit son nom et, si c'est un script, son début.
+- Elle ne peut rien exécuter, ne relève un score que de 20 points au plus, et son avis
+  ne dispense jamais de cocher « J'ai compris le risque ».
 
 ## Autorisation
 
@@ -33,13 +49,13 @@ session. Une commande est toujours redemandée.
 
 ## Pas encore fait
 
-Surveillance en arrière-plan, avis d'un LLM, arrêt d'un processus. Les commandes
+Surveillance en arrière-plan, arrêt d'un processus. Les commandes
 `uv run michel history|show|notify` affichent encore des exemples fictifs.
 
 ## Utilisation
 
 La fenêtre utilise le Python et le GTK du système :
-`sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1`.
+`sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1`.
 
 ```bash
 make app        # ouvre la fenêtre

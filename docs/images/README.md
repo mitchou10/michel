@@ -1,0 +1,54 @@
+# Captures d'écran
+
+`make screenshots` les refait toutes en une douzaine de secondes. Michel s'ouvre pendant
+ce temps : n'y touche pas. Les données sont fictives, y compris l'avis de l'IA.
+
+Pour en ajouter une, complète `scenario` dans [screenshots.py](../../tools/screenshots.py).
+
+## 01-barre
+
+Montre la barre à l'ouverture. Voir [le tutoriel](../barre/README.md).
+
+![La barre à l'ouverture](01-barre.png)
+
+## 02-barre-danger
+
+Montre une commande déconseillée. Voir [le tutoriel](../barre/README.md).
+
+![Une commande déconseillée](02-barre-danger.png)
+
+## 03-detail
+
+Montre le détail d'un verdict. Voir [le tutoriel](../verdict/README.md).
+
+![Le détail d'un verdict](03-detail.png)
+
+## 04-autorisation
+
+Montre la demande d'accord. Voir [le tutoriel](../autorisation/README.md).
+
+![La demande d'accord](04-autorisation.png)
+
+## 05-resultat
+
+Montre le résultat d'une commande autorisée. Voir [le tutoriel](../autorisation/README.md).
+
+![Le résultat d'une commande autorisée](05-resultat.png)
+
+## 06-quarantaine
+
+Montre un fichier en quarantaine. Voir [le tutoriel](../quarantaine/README.md).
+
+![Un fichier en quarantaine](06-quarantaine.png)
+
+## 07-reglages
+
+Montre les réglages. Voir [le tutoriel](../ia/README.md).
+
+![Les réglages](07-reglages.png)
+
+## 08-avis-ia
+
+Montre l'avis de l'IA. Voir [le tutoriel](../ia/README.md).
+
+![L'avis de l'IA](08-avis-ia.png)
