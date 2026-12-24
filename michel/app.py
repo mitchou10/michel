@@ -42,7 +42,7 @@ _STYLE = {
 }
 
 _CSS = """
-.subject { padding: 12px; }
+.subject, .chart { padding: 12px; }
 levelbar.success block.filled { background-color: @success_color; }
 levelbar.warning block.filled { background-color: @warning_color; }
 levelbar.error block.filled { background-color: @error_color; }

@@ -17,6 +17,10 @@ from michel.usage import Usage  # noqa: E402
 from michel.usage_page import UsagePage  # noqa: E402
 
 
+def _price_text(value: float) -> str:
+    return f"{value:.6f}".rstrip("0").rstrip(".").replace(".", ",") if value else ""
+
+
 class Preferences(Adw.PreferencesDialog):
     """Les réglages sont enregistrés à la fermeture et avant un test."""
 
@@ -54,6 +58,22 @@ class Preferences(Adw.PreferencesDialog):
         self.model.add_suffix(self.choose)
         for row in (self.enabled, self.url, self.key, self.model):
             service.add(row)
+
+        prices = Adw.ExpanderRow(
+            title="Prix du modèle",
+            subtitle="En dollars par million de tokens, pour estimer le coût",
+        )
+        self.sent = Adw.EntryRow(
+            title="Tokens envoyés", text=_price_text(current.price_sent)
+        )
+        self.received = Adw.EntryRow(
+            title="Tokens reçus", text=_price_text(current.price_received)
+        )
+        for row in (self.sent, self.received):
+            prices.add_row(row)
+        service.add(prices)
+        # L'ancien prix ne vaut plus rien pour un autre modèle.
+        self.model.connect("changed", lambda _row: self._set_price(None))
 
         note = Adw.ActionRow(
             title="Stockage de la clé",
@@ -150,7 +170,11 @@ class Preferences(Adw.PreferencesDialog):
         )
 
         def chosen(_listbox, row):
-            self.model.set_text(models[row.get_index()].name)
+            model = models[row.get_index()]
+            if model.name != self.model.get_text():
+                self.model.set_text(model.name)
+            if model.price:
+                self._set_price(model.price)
             self.pop_subpage()
 
         self.models.connect("row-activated", chosen)
@@ -160,6 +184,11 @@ class Preferences(Adw.PreferencesDialog):
         view.add_top_bar(Adw.HeaderBar())
         view.add_top_bar(self.search)
         self.push_subpage(Adw.NavigationPage(title="Choisir un modèle", child=view))
+
+    def _set_price(self, price: tuple[float, float] | None) -> None:
+        sent, received = price or (0.0, 0.0)
+        self.sent.set_text(_price_text(sent))
+        self.received.set_text(_price_text(received))
 
     def values(self) -> settings.Settings:
         def text(buffer, default):
@@ -172,6 +201,8 @@ class Preferences(Adw.PreferencesDialog):
             model=self.model.get_text().strip(),
             analysis_prompt=text(self.analysis, settings.ANALYSIS_PROMPT),
             chat_prompt=text(self.chat, settings.CHAT_PROMPT),
+            price_sent=settings.read_price(self.sent.get_text()),
+            price_received=settings.read_price(self.received.get_text()),
         )
 
     def save(self, then=None) -> None:
