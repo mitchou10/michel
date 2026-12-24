@@ -13,6 +13,7 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 6. [Analyser les processus](processus/README.md) : voir ce qui tourne, arrêter un programme
 7. [Réglages et IA](ia/README.md) : brancher OpenAI ou un service compatible, changer les prompts
 8. [Suivre ta consommation](consommation/README.md) : tokens utilisés, mémoire et processeur de Michel
-9. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
+9. [Poser une question à l'IA](questions/README.md) : elle propose une commande, tu décides, elle analyse le résultat
+10. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
 
 Pour modifier Michel : [le code](../michel/README.md) et [les captures](images/README.md).

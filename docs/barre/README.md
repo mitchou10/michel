@@ -9,6 +9,7 @@
 | `consommation` | montre les tokens utilisés |
 | `historique` | ouvre la fenêtre |
 | `réglages` ou `options` | ouvre les réglages |
+| une question libre | la pose à l'[IA](../questions/README.md), qui peut te proposer une commande |
 | `aide` | rappelle ce qu'il sait faire |
 
 À droite du champ, quatre boutons :
