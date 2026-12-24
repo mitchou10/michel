@@ -1,0 +1,46 @@
+# Construit Michel.app pour l'essayer. Rien n'est publié : le fichier expire tout seul.
+name: macOS app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - packaging/macos/**
+      - michel/platforms/macos/**
+      - .github/workflows/macos-app.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Build (Apple Silicon)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: packaging/macos/build.sh
+      # L'interface est dessinée à part : c'est elle qui n'a jamais été vue sur un Mac.
+      - name: Draw the bar and the window
+        run: build/macos/venv/bin/python packaging/macos/preview.py dist/preview
+      - name: Open the app
+        run: |
+          dist/Michel.app/Contents/MacOS/Michel --bar >dist/preview/app.log 2>&1 &
+          app=$!
+          sleep 15
+          screencapture -x dist/preview/ecran.png || true
+          cat dist/preview/app.log
+          kill $app  # échoue si l'application s'est déjà arrêtée
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: michel-macos-arm64
+          path: |
+            dist/*.dmg
+            dist/*.sha256
+            dist/preview
+          retention-days: 14
