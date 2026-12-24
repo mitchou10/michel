@@ -18,6 +18,7 @@ from michel.setup import parse_list
         ("processus", ("processes", "")),
         ("analyse les processus qui tournent", ("processes", "")),
         ("réglages", ("settings", "")),
+        ("options", ("settings", "")),
         ("quel temps fait-il demain", ("unknown", "")),
         ("vérifie", ("unknown", "")),
     ],

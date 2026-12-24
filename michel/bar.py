@@ -82,6 +82,16 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         line = Gtk.Box(spacing=10)
         line.append(self.orb)
         line.append(self.entry)
+        self.settings_button = self._icon_button(
+            "emblem-system-symbolic", "Réglages", self._show_settings
+        )
+        self.close_button = self._icon_button(
+            "window-close-symbolic",
+            "Fermer la barre (Échap). Michel reste en arrière-plan.",
+            lambda: self.set_visible(False),
+        )
+        line.append(self.settings_button)
+        line.append(self.close_button)
 
         self.title_label = self._label("heading")
         self.text_label = self._label("dim-label")
@@ -113,6 +123,21 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
         self.connect("notify::is-active", self._on_focus)
+
+    @staticmethod
+    def _icon_button(icon: str, tip: str, callback) -> Gtk.Button:
+        button = Gtk.Button(
+            icon_name=icon,
+            tooltip_text=tip,
+            valign=Gtk.Align.CENTER,
+            css_classes=["flat", "circular"],
+        )
+        button.connect("clicked", lambda _button: callback())
+        return button
+
+    def _show_settings(self) -> None:
+        self.set_visible(False)
+        self._open_settings()
 
     @staticmethod
     def _label(css: str) -> Gtk.Label:
@@ -157,8 +182,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         if intent == "window":
             self._leave()
         elif intent == "settings":
-            self.set_visible(False)
-            self._open_settings()
+            self._show_settings()
         elif intent == "processes":
             self.set_visible(False)
             self._open_processes()
