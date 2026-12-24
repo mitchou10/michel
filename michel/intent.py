@@ -27,7 +27,7 @@ _WINDOW = re.compile(
     re.I,
 )
 _SETTINGS = re.compile(
-    r"^(?:ouvre\s+)?(?:les\s+)?(?:r[ée]glages?|param[èe]tres?|config(?:uration)?)$",
+    r"^(?:ouvre\s+)?(?:les\s+)?(?:r[ée]glages?|param[èe]tres?|options?|config(?:uration)?)$",
     re.I,
 )
 _PROCESSES = re.compile(
