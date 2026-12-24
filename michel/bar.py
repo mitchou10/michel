@@ -13,12 +13,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from michel.actions import actions_for  # noqa: E402
-from michel.analysis import (  # noqa: E402
-    analyse_clipboard,
-    analyse_command,
-    analyse_file,
-)
 from michel.intent import understand  # noqa: E402
+from michel.llm import Brain  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.render import clean  # noqa: E402
 
@@ -45,7 +41,7 @@ _STATES = {
 }
 _HELP = (
     "Colle une commande ou le chemin d'un fichier, et je te dis ce que j'en pense. "
-    "Tu peux aussi écrire « presse-papier » ou « historique »."
+    "Tu peux aussi écrire « presse-papier », « historique » ou « réglages »."
 )
 
 
@@ -54,7 +50,9 @@ def greeting(hour: int) -> str:
 
 
 class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
-    def __init__(self, application: Adw.Application, open_window):
+    def __init__(
+        self, application: Adw.Application, open_window, open_settings, brain: Brain
+    ):
         """`open_window(event, action)` montre un événement, voire demande l'accord."""
         super().__init__(
             application=application,
@@ -67,6 +65,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         # Un titre invisible garde les coins arrondis et l'ombre, sans barre de titre.
         self.set_titlebar(Gtk.Box(visible=False))
         self._open_window = open_window
+        self._open_settings = open_settings
+        self._brain = brain
         self._request = 0
 
         self.orb = Gtk.Box(valign=Gtk.Align.CENTER, css_classes=["orb"])
@@ -149,6 +149,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         intent, content = understand(text)
         if intent == "window":
             self._leave()
+        elif intent == "settings":
+            self.set_visible(False)
+            self._open_settings()
         elif intent == "hello":
             self.say(f"{greeting(datetime.now().hour)} !", _HELP)
         elif intent == "help":
@@ -156,9 +159,11 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         elif intent == "clipboard":
             self._read_clipboard()
         elif intent == "file":
-            self._think(lambda: analyse_file(content))
+            self._think(lambda: self._brain.file(content))
         elif intent == "command":
-            self._think(lambda: analyse_command(content))
+            self._think(lambda: self._brain.command(content))
+        elif self._brain.enabled:
+            self._think(lambda: self._brain.chat(text), self._chatted)
         else:
             self.say("Je n'ai pas compris.", _HELP)
 
@@ -169,13 +174,13 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             except GLib.Error:
                 text = None
             if text:
-                self._think(lambda: analyse_clipboard(text))
+                self._think(lambda: self._brain.clipboard(text))
             else:
                 self.say("Ton presse-papier ne contient pas de texte.")
 
         self.get_clipboard().read_text_async(None, done)
 
-    def _think(self, work) -> None:
+    def _think(self, work, done=None) -> None:
         self._state("thinking")
         request = self._request
 
@@ -185,20 +190,23 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
         def target():
             try:
-                event = work()
-            except (OSError, ValueError) as error:
+                value = work()
+            except Exception as error:  # affiché à l'utilisateur
                 GLib.idle_add(finish, self._failed, str(error))
             else:
-                GLib.idle_add(finish, self.answer, event)
+                GLib.idle_add(finish, done or self.answer, value)
 
         threading.Thread(target=target, daemon=True).start()
 
     def _failed(self, error: str) -> None:
-        self.say("Je n'ai pas réussi à le vérifier.", error)
+        self.say("Je n'y arrive pas.", error)
+
+    def _chatted(self, reply: str) -> None:
+        self.say("Voici ma réponse.", reply[:1200] or "Le service n'a rien répondu.")
 
     def answer(self, event: Event) -> None:
         state, sentence = _STATES[event.level]
-        reasons = " · ".join(event.reasons[:2])
+        reasons = event.opinion or " · ".join(event.reasons[:2])
         buttons = [("Détails", lambda: self._leave(event))]
         for action in actions_for(event):
             buttons.append((f"{action.label}…", lambda a=action: self._leave(event, a)))

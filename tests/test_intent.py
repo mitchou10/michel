@@ -15,6 +15,7 @@ from michel.setup import parse_list
         ("historique", ("window", "")),
         ("Bonjour Michel !", ("hello", "")),
         ("aide", ("help", "")),
+        ("réglages", ("settings", "")),
         ("quel temps fait-il demain", ("unknown", "")),
         ("vérifie", ("unknown", "")),
     ],

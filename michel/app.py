@@ -15,6 +15,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from michel import keyring as system_keyring  # noqa: E402
 from michel.actions import (  # noqa: E402
     REMEMBERABLE,
     Action,
@@ -22,14 +23,11 @@ from michel.actions import (  # noqa: E402
     Gate,
     actions_for,
 )
-from michel.analysis import (  # noqa: E402
-    analyse_clipboard,
-    analyse_command,
-    analyse_file,
-)
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.bar import Bar  # noqa: E402
+from michel.llm import Brain  # noqa: E402
 from michel.models import Event  # noqa: E402
+from michel.preferences import Preferences  # noqa: E402
 from michel.render import clean  # noqa: E402
 
 APP_ID = "io.github.mitchou10.Michel"
@@ -116,6 +114,9 @@ def _detail(event: Event, result: str, on_action) -> Gtk.Widget:
             reasons.append(row)
         page.append(_group("Pourquoi", reasons))
 
+    if event.opinion:
+        page.append(_group("Avis de l'IA", _label(event.opinion)))
+
     if event.advice:
         page.append(_group("Conseil", _label(event.advice)))
 
@@ -141,13 +142,19 @@ def _data_dir() -> Path:
 
 
 class Window(Adw.ApplicationWindow):
-    def __init__(self, application: Adw.Application, data_dir: Path | None = None):
+    def __init__(
+        self,
+        application: Adw.Application,
+        brain: Brain,
+        data_dir: Path | None = None,
+    ):
         super().__init__(
             application=application,
             title="Michel",
             default_width=940,
             default_height=680,
         )
+        self._brain = brain
         self.gate = Gate(data_dir or _data_dir(), self._clear_clipboard)
         self.events: list[Event] = []
         self.results: dict[int, str] = {}
@@ -212,6 +219,13 @@ class Window(Adw.ApplicationWindow):
             button = Gtk.Button(icon_name=icon, tooltip_text=tip)
             button.connect("clicked", callback)
             header.pack_start(button)
+        header.pack_end(
+            Gtk.Button(
+                icon_name="emblem-system-symbolic",
+                tooltip_text="Réglages",
+                action_name="app.settings",
+            )
+        )
         view = Adw.ToolbarView(
             content=Gtk.ScrolledWindow(child=self.listbox, vexpand=True)
         )
@@ -225,7 +239,7 @@ class Window(Adw.ApplicationWindow):
         text = self.entry.get_text().strip()
         if text:
             self.entry.set_text("")
-            self.add(analyse_command(text))
+            self._background(lambda: self._brain.command(text), self.add)
 
     def _on_open(self, _button) -> None:
         def done(dialog, result):
@@ -245,7 +259,7 @@ class Window(Adw.ApplicationWindow):
         if not file.get_path():
             self.toast("Seuls les fichiers locaux peuvent être vérifiés.")
             return
-        self._background(lambda: analyse_file(Path(file.get_path())), self.add)
+        self._background(lambda: self._brain.file(Path(file.get_path())), self.add)
 
     def _on_clipboard(self, _button) -> None:
         def done(clipboard, result):
@@ -254,7 +268,7 @@ class Window(Adw.ApplicationWindow):
             except GLib.Error:
                 text = None
             if text:
-                self.add(analyse_clipboard(text))
+                self._background(lambda: self._brain.clipboard(text), self.add)
             else:
                 self.toast("Le presse-papier ne contient pas de texte.")
 
@@ -389,12 +403,19 @@ class Window(Adw.ApplicationWindow):
 class Michel(Adw.Application):
     """Un seul processus : relancer la commande parle à celui qui tourne déjà."""
 
-    def __init__(self, application_id: str = APP_ID, data_dir: Path | None = None):
+    def __init__(
+        self,
+        application_id: str = APP_ID,
+        data_dir: Path | None = None,
+        keyring=system_keyring,
+    ):
         super().__init__(
             application_id=application_id,
             flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
         self._data_dir = data_dir
+        self._keyring = keyring
+        self._brain = Brain(keyring.get)
         self._window: Window | None = None
         self._bar: Bar | None = None
         self._resident = False
@@ -408,7 +429,11 @@ class Michel(Adw.Application):
             provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
-        for name, callback in (("bar", self.toggle_bar), ("quit", self.quit)):
+        for name, callback in (
+            ("bar", self.toggle_bar),
+            ("settings", self.open_settings),
+            ("quit", self.quit),
+        ):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda *_, run=callback: run())
             self.add_action(action)
@@ -432,18 +457,23 @@ class Michel(Adw.Application):
     def toggle_bar(self) -> None:
         self.stay()
         if self._bar is None:
-            self._bar = Bar(self, self.open_window)
+            self._bar = Bar(self, self.open_window, self.open_settings, self._brain)
         self._bar.toggle()
 
     def open_window(self, event: Event | None = None, action=None) -> None:
         if self._window is None:
-            self._window = Window(self, self._data_dir)
+            self._window = Window(self, self._brain, self._data_dir)
             self._window.connect("close-request", self._on_window_closed)
         self._window.present()
         if event:
             self._window.add(event)
         if action:
             self._window.request(action)
+
+    def open_settings(self) -> None:
+        self.open_window()
+        self.preferences = Preferences(self._brain, self._keyring)
+        self.preferences.present(self._window)
 
     def _on_window_closed(self, window) -> bool:
         if self._resident:  # garde l'historique de la session
