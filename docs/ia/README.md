@@ -27,12 +27,15 @@ Sous chaque nom, Michel affiche ce que le service indique, les plus récents d'a
 |---|---|
 | date de création et propriétaire | OpenAI et la plupart des services |
 | taille de contexte, c'est-à-dire la longueur de texte acceptée | certains services |
-| prix et description | quelques services |
+| prix, description et « lit les images » | quelques services |
 
 Le prix sert à [estimer ton coût](../consommation/README.md#le-coût).
 
 L'API d'OpenAI ne donne ni prix, ni contexte, ni description : regarde son site pour les
 connaître. Une information absente n'est pas affichée.
+
+« Modèle pour les images » sert aux [captures d'écran](../capture/README.md). Laisse-le vide si ton
+modèle lit déjà les images.
 
 « Choisir… » rouvre cette liste. Les modèles qui ne servent pas à converser (images, voix…)
 sont masqués d'après leur nom. S'il en manque un, ou si le service ne donne pas de liste,
@@ -58,6 +61,7 @@ reconnus sont masqués, mais évite d'y coller des données sensibles.
 | résultat d'une commande proposée par l'IA, si tu l'autorises | oui, secrets reconnus masqués |
 | fichier demandé par l'IA | seulement si tu l'acceptes, après l'avoir vu |
 | analyse dont tu veux discuter | seulement si tu l'acceptes, après l'avoir vue |
+| capture d'écran ou image | seulement si tu l'acceptes, après l'avoir vue ; [rien n'y est masqué](../capture/README.md) |
 | processus | seulement si tu le demandes : commande, origine, parent, réseau |
 
 Ton dossier personnel est remplacé par `~`, car il contient souvent ton nom.

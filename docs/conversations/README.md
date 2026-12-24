@@ -40,4 +40,4 @@ règles de Michel ne lui sont pas envoyées.
 
 ---
 
-[← Analyse approfondie](../analyse/README.md) · [Sommaire](../README.md) · [Choisir la langue →](../langue/README.md)
+[← Analyser une capture d'écran](../capture/README.md) · [Sommaire](../README.md) · [Choisir la langue →](../langue/README.md)

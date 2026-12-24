@@ -23,6 +23,8 @@ and English.
   [process](docs/processus/README.md#être-alerté) or [download](docs/fichiers/README.md).
 - **Acts with your consent**: runs a command, quarantines or restores a file, stops a process,
   clears the clipboard.
+- **Reads a screenshot**, with an AI model that sees images: a [fake update or CAPTCHA](docs/capture/README.md)
+  is neither a file nor a command.
 - **Asks an AI**, if you connect one: a [second opinion](docs/ia/README.md), a
   [step-by-step investigation](docs/analyse/README.md), or a
   [conversation](docs/questions/README.md) about a result.
@@ -67,7 +69,8 @@ it understands.
 - **Your choice of service.** Any OpenAI-compatible API works, including one on your machine.
 - **What the AI receives** is limited: doubtful items, your questions, and what you agree to send
   after seeing it. [Full list](docs/ia/README.md). Known secrets are hidden first, but this filter
-  can miss some.
+  can miss some. Nothing is hidden for you in a [screenshot](docs/capture/README.md): you crop it or
+  black out parts before sending.
 - **API key**: kept in the GNOME keyring. Settings are in `~/.config/michel`, and conversations in
   `~/.local/share/michel`.
 

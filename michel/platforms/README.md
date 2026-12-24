@@ -7,7 +7,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 |---|---|
 | [base.py](base.py) | l'interface commune ; par défaut, rien n'est disponible |
 | [posix.py](posix.py) | ce que Linux et macOS partagent : `bash`, signaux, ouverture prudente d'un fichier |
-| [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, raccourcis, lanceur |
+| [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, capture d'écran, raccourcis, lanceur |
 | [macos.py](macos.py) | dossiers de macOS |
 | [windows.py](windows.py) | dossiers de Windows |
 
@@ -21,6 +21,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | Site d'un téléchargement | oui | non | non |
 | Lancer une commande, mettre un fichier en quarantaine | oui | pas encore essayé | non |
 | Lecture d'un fichier par l'IA | oui | non | non |
+| Capture d'écran | oui | non | non |
 | Clé API dans le trousseau | oui | non | non |
 | Lancement avec la session, raccourcis, lanceur | oui | non | non |
 

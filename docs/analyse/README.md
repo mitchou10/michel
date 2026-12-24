@@ -67,4 +67,4 @@ clé ». C'est pour ça que chaque demande passe par toi.
 
 ---
 
-[← Poser une question à l'IA](../questions/README.md) · [Sommaire](../README.md) · [Retrouver une conversation →](../conversations/README.md)
+[← Poser une question à l'IA](../questions/README.md) · [Sommaire](../README.md) · [Analyser une capture d'écran →](../capture/README.md)
