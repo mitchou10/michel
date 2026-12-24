@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Tutorial
+    url: https://github.com/mitchou10/michel/blob/main/docs/README.md
+    about: How to use Michel, step by step (in French).
+  - name: Report a vulnerability
+    url: https://github.com/mitchou10/michel/blob/main/SECURITY.md
+    about: Please do not describe a vulnerability in a public issue.

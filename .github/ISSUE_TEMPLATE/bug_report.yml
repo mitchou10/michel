@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Remove passwords, API keys, names and personal paths before posting.**
+        For a vulnerability, follow the [security policy](https://github.com/mitchou10/michel/blob/main/SECURITY.md) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Michel version
+      description: Shown at the bottom of the bar's menu and of the settings.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Ubuntu 26.04, GNOME on Wayland
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the bar
+        2. Type …
+        3. Click …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Add a screenshot if it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages
+      description: Run `make app` in a terminal and copy what it prints.
+      render: text
