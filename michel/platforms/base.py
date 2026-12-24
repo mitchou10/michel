@@ -131,6 +131,12 @@ class System:
         """Ce que Michel consomme : octets, secondes de processeur, durée."""
         raise self.missing
 
+    # Capture d'écran
+
+    def capture(self) -> Any:
+        """Module qui ouvre l'outil de capture du système."""
+        raise self.missing
+
     # Clé API
 
     def keyring(self) -> Any:

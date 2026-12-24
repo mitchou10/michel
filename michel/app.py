@@ -32,7 +32,15 @@ from michel.actions import (  # noqa: E402
     Gate,
     actions_for,
 )
-from michel.bar import AI_NEEDS, AI_SENDS, Bar, badge_row, badges  # noqa: E402
+from michel.bar import (  # noqa: E402
+    AI_NEEDS,
+    AI_SENDS,
+    Bar,
+    badge_row,
+    badges,
+    is_image,
+    only_image,
+)
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
@@ -316,6 +324,11 @@ class Window(Adw.ApplicationWindow):
         for symbol, tip, callback in (
             ("document-open-symbolic", t("Vérifier un fichier"), self._on_open),
             ("edit-paste-symbolic", t("Vérifier le presse-papier"), self._on_clipboard),
+            (
+                "camera-photo-symbolic",
+                t("Capturer l'écran pour l'analyser"),
+                lambda _button: self.get_application().capture(),
+            ),
         ):
             button = Gtk.Button(icon_name=symbol, tooltip_text=tip)
             button.connect("clicked", callback)
@@ -400,6 +413,11 @@ class Window(Adw.ApplicationWindow):
         self._background(lambda: self._brain.file(Path(file.get_path())), self.add)
 
     def _on_clipboard(self, _button) -> None:
+        if only_image(self.get_clipboard()):
+            # Une image se montre dans la barre.
+            self.get_application().check_clipboard()
+            return
+
         def done(clipboard, result):
             try:
                 text = clipboard.read_text_finish(result)
@@ -628,11 +646,15 @@ class Window(Adw.ApplicationWindow):
         question = self.questions.get(event.id, "")
         answer = self.answers.get(event.id, "")
         extra = []
+        if self._brain.ready and is_image(event):
+            look = partial(self.get_application().look, Path(event.subject))
+            extra.append((t("Montrer l'image à l'IA…"), look))
         if self._brain.can_advise(event):
             extra.append((t("Demander à l'IA…"), partial(self.ask_ai, event, process)))
         if self._brain.ready:
             deep = partial(self._investigate, event, process)
-            extra.append((t("Analyse approfondie…"), deep))
+            if event.kind != "image":
+                extra.append((t("Analyse approfondie…"), deep))
             talk = partial(self._discuss, event, process)
             extra.append((t("En discuter…"), talk))
         self.content.set_content(
@@ -670,6 +692,8 @@ class Michel(Adw.Application):
         self._watch = ClipboardWatch(self._copied)
         self._process_watch = ProcessWatch(self._spotted)
         self._return = False  # fermer les réglages ramène à la barre
+        self._shot = 0  # numéro de la dernière capture demandée
+        self._covered = False  # la fenêtre est cachée le temps d'une capture
 
     def do_startup(self) -> None:
         Adw.Application.do_startup(self)
@@ -791,6 +815,40 @@ class Michel(Adw.Application):
     def investigate(self, event: Event, known, done) -> None:
         self.back_to_bar()
         self._bar.investigate(event, known, done)
+
+    def look(self, path: Path) -> None:
+        self.back_to_bar()
+        self._bar.look(path)
+
+    def capture(self) -> None:
+        """Ouvre l'outil de capture du système, sans les fenêtres de Michel."""
+        bar = self._get_bar()
+        if bar.busy:
+            return
+        try:
+            tool = system().capture()
+        except Unsupported as error:
+            bar.back()
+            bar.captured(b"", error=str(error))
+            return
+        self._shot += 1
+        turn = self._shot
+        if self._window and self._window.get_visible():
+            self._covered = True
+            self._window.set_visible(False)
+        bar.set_visible(False)
+
+        def done(data: bytes, kept: str, error: str) -> None:
+            if turn != self._shot:
+                return  # une autre capture a été demandée depuis
+            if self._covered:
+                self._covered = False
+                self._window.set_visible(True)
+            bar.back()
+            bar.captured(data, kept, error)
+
+        # Le temps que les fenêtres disparaissent de l'écran.
+        GLib.timeout_add(300, lambda: tool.take(done))
 
     def discuss(self, event: Event, known) -> None:
         self.back_to_bar()

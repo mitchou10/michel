@@ -27,6 +27,11 @@ _WINDOW = re.compile(
     r"^(?:ouvre(?:[- ]toi)?|(?:ouvre |montre )?la fen[êe]tre|fen[êe]tre)$",
     re.I,
 )
+_CAPTURE = re.compile(
+    r"^(?:(?:fai[st]|prends?|analyse[rz]?)\s+)?(?:une\s+)?"
+    r"(?:capture(?:\s+d'[ée]cran)?|screenshot)$",
+    re.I,
+)
 _CHATS = re.compile(
     r"^(?:(?:montre|ouvre)\s+)?(?:l'|mes\s+|les\s+)?"
     r"(?:historique|conversations?|sessions?|chats?)$",
@@ -109,6 +114,7 @@ def understand(text: str) -> tuple[str, str | Path]:
         ("hello", _HELLO),
         ("help", _HELP),
         ("window", _WINDOW),
+        ("capture", _CAPTURE),
         ("chats", _CHATS),
         ("settings", _SETTINGS),
         ("processes", _PROCESSES),

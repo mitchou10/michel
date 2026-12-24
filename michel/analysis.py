@@ -9,7 +9,7 @@ from pathlib import Path
 from michel import archives, origin, provenance, rules
 from michel.i18n import N
 from michel.intent import understand
-from michel.models import SAFE_TRUST, Event
+from michel.models import SAFE_TRUST, UNKNOWN_TRUST, Event
 from michel.rules import Finding, check_file, check_text, check_urls
 
 MAX_WATCHED = 100_000  # caractères
@@ -78,6 +78,21 @@ def analyse_clipboard(text: str) -> Event:
     return score(
         N("presse-papier"), text, check_text(text), 90, source=origin.of_command(text)
     )
+
+
+def analyse_picture(name: str) -> Event:
+    """Une image ne se vérifie pas : l'avis de l'IA peut baisser ce score, pas plus."""
+    event = Event(
+        next(_ids),
+        datetime.now().strftime("%H:%M"),
+        N("image"),
+        name,
+        UNKNOWN_TRUST,
+        (N("une image seule ne prouve rien"),),
+        cap=UNKNOWN_TRUST,
+        unknown=True,
+    )
+    return advised(event)
 
 
 def clipboard_alert(text: str, offer: bool = False) -> Event | None:

@@ -25,6 +25,7 @@ class Model:
     description: str = ""
     created: int = 0
     price: tuple[float, float] | None = None  # dollars par million de tokens
+    sees: bool | None = None  # lit les images ; None si le service ne le dit pas
 
 
 def _dict(value) -> dict:
@@ -48,6 +49,15 @@ def _talks(entry: dict) -> bool:
     if isinstance(outputs, list):
         return "text" in outputs
     return not _NOT_CHAT.search(entry["id"])
+
+
+def _sees(entry: dict) -> bool | None:
+    """Seulement ce que le service annonce : le nom d'un modèle trompe trop souvent."""
+    vision = _dict(entry.get("capabilities")).get("vision")
+    if isinstance(vision, bool):
+        return vision
+    inputs = _dict(entry.get("architecture")).get("input_modalities")
+    return "image" in inputs if isinstance(inputs, list) else None
 
 
 def _price(entry: dict) -> tuple[float, float] | None:
@@ -81,11 +91,14 @@ def _model(entry: dict) -> Model:
                 received=received,
             )
         )
+    sees = _sees(entry)
+    if sees:
+        facts.append(t("lit les images"))
     text = entry.get("description")
     text = " ".join(text.split()) if isinstance(text, str) else ""
     if len(text) > 200:
         text = text[:199] + "…"
-    return Model(entry["id"], " · ".join(facts), text, created, price)
+    return Model(entry["id"], " · ".join(facts), text, created, price, sees)
 
 
 def read_models(data: dict) -> list[Model]:

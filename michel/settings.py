@@ -49,6 +49,8 @@ class Settings:
     watch_downloads: bool = False  # alerter si un téléchargement est suspect
     icon: str = ""  # vide : la pastille ; sinon une clé de `icon.ICONS`
     ai_declined: bool = False  # ne plus proposer l'IA à l'ouverture
+    vision_model: str = ""  # pour les images ; vide : le même
+    vision_checked: str = ""  # service et modèle qui ont réussi l'essai
 
     @property
     def price(self) -> tuple[float, float] | None:
