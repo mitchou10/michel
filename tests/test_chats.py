@@ -24,7 +24,7 @@ def talk(text: str) -> Chat:
 def test_conversation_comes_back(tmp_path):
     chats = Chats(tmp_path / "chats")
     chat = talk("combien  de\nplace ?")
-    chat.remember(Reply("question", "", "df -h", MESSAGES))
+    chat.remember(Reply("question", "", "df -h", messages=MESSAGES))
     chats.save(chat)
     [found] = chats.all()
     assert (found, found.title) == (chat, "combien de place ?")

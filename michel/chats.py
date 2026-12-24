@@ -30,7 +30,7 @@ class Chat:
     updated: float = 0.0
     lines: list[Line] = field(default_factory=list)
     # Ce que l'IA doit retrouver pour poursuivre : dernière question, commande
-    # proposée mais pas lancée, et messages échangés, sans le prompt.
+    # (ou fichier) en attente d'accord, et messages échangés, sans le prompt.
     question: str = ""
     command: str = ""
     memory: list[dict] = field(default_factory=list)
@@ -61,7 +61,7 @@ class Chat:
         self.lines.append(Line(who, title, shown, time.time(), spent))
 
     def remember(self, reply: Reply) -> None:
-        self.question, self.command = reply.question, reply.command
+        self.question, self.command = reply.question, reply.command or reply.path
         self.memory = list(reply.messages[1:])
 
     @property
@@ -70,7 +70,7 @@ class Chat:
         if not self.memory:
             return None
         messages = ({"role": "system", "content": ""}, *self.memory)
-        return Reply(self.question, "", self.command, messages)
+        return Reply(self.question, "", self.command, messages=messages)
 
 
 def _spent(data) -> Spent | None:
