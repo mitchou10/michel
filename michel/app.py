@@ -41,7 +41,13 @@ from michel.process_view import ProcessView, details, facts  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
-from michel.watch import Alerts, ClipboardWatch  # noqa: E402
+from michel.watch import (  # noqa: E402
+    Alerts,
+    ClipboardWatch,
+    ProcessWatch,
+    clipboard_message,
+    process_message,
+)
 
 APP_ID = "io.github.mitchou10.Michel"
 _STYLE = {
@@ -349,8 +355,11 @@ class Window(Adw.ApplicationWindow):
     def show_checks(self) -> None:
         self.tabs.set_visible_child_name("checks")
 
-    def show_processes(self) -> None:
+    def show_processes(self, process: Process | None = None) -> None:
         self.tabs.set_visible_child_name("processes")
+        if process:
+            self.processes.open(process)
+            self.split.set_show_content(True)
 
     # Analyse
 
@@ -638,8 +647,9 @@ class Michel(Adw.Application):
         self._bar: Bar | None = None
         self._resident = False
         self._resume: Chat | None = None  # à rouvrir après un changement de langue
-        self._alerts = Alerts(self._open_alert)
-        self._watch = ClipboardWatch(self._alerts.send)
+        self._copy_alerts, self._process_alerts = Alerts(), Alerts()
+        self._watch = ClipboardWatch(self._copied)
+        self._process_watch = ProcessWatch(self._spotted)
         self._return = False  # fermer les réglages ramène à la barre
 
     def do_startup(self) -> None:
@@ -677,19 +687,36 @@ class Michel(Adw.Application):
 
     def _apply_watch(self) -> bool:
         """Suit le réglage. False si le bureau ne permet pas de surveiller."""
-        mode = settings.load().clipboard
+        current = settings.load()
+        if current.watch_processes:
+            self._process_watch.start()
+        else:
+            self._process_watch.stop()
+        mode = current.clipboard
         self._watch.offer = mode == "offer"
         if mode != "off":
             return self._watch.start()
         self._watch.stop()
         return True
 
-    def _open_alert(self, event: Event, token: str) -> None:
-        bar = self._get_bar()
-        if token:
-            bar.set_startup_id(token)
-        bar.back()
-        bar.alert(event)
+    def _copied(self, event: Event) -> None:
+        def show(token: str) -> None:
+            bar = self._get_bar()
+            if token:
+                bar.set_startup_id(token)
+            bar.back()
+            bar.alert(event)
+
+        self._copy_alerts.send(clipboard_message(event), show)
+
+    def _spotted(self, found: list[Process]) -> None:
+        def show(token: str) -> None:
+            window = self._get_window()
+            if token:
+                window.set_startup_id(token)
+            self.open_processes(found[0])
+
+        self._process_alerts.send(process_message(found), show)
 
     def stay(self) -> None:
         """Reste en arrière-plan, sans fenêtre."""
@@ -764,9 +791,9 @@ class Michel(Adw.Application):
         self.open_window(event, action)
         self._window.show_checks()
 
-    def open_processes(self) -> None:
+    def open_processes(self, process: Process | None = None) -> None:
         self.open_window()
-        self._window.show_processes()
+        self._window.show_processes(process)
 
     def open_settings(self, page: str = "", from_bar: bool = False) -> None:
         """Ouverts depuis la barre, les réglages y ramènent quand on les ferme."""

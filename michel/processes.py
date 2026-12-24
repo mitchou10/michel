@@ -192,11 +192,17 @@ def _read(
     )
 
 
-def scan(proc: Path = PROC) -> list[Process]:
-    """Tous les processus, les plus suspects d'abord, puis les plus gourmands."""
+def _folders(proc: Path) -> list[Path]:
+    return [folder for folder in proc.iterdir() if folder.name.isdigit()]
+
+
+def scan(proc: Path = PROC, folders: list[Path] | None = None) -> list[Process]:
+    """Tous les processus, ou ceux de `folders` : les plus suspects d'abord, puis les
+    plus gourmands.
+    """
     uptime = float((proc / "uptime").read_text().split()[0])
     found = []
-    folders = [folder for folder in proc.iterdir() if folder.name.isdigit()]
+    folders = _folders(proc) if folders is None else folders
     _prepare(folders)
     sockets, units = activity.sockets(proc), activity.enabled_units()
     for folder in folders:
@@ -207,3 +213,31 @@ def scan(proc: Path = PROC) -> list[Process]:
         if process:
             found.append(process)
     return sorted(found, key=lambda p: (p.event.trust, -p.cpu, -p.memory))
+
+
+class Sentry:
+    """Repère les processus suspects, déjà là ou nouveaux. Un signalement chacun."""
+
+    def __init__(self) -> None:
+        self._seen: set[str] = set()
+        self._reported: set[tuple] = set()
+
+    def check(self, everything: bool = False) -> list[Process]:
+        """`everything` : relit aussi les anciens, dont les signes ont pu changer."""
+        folders = _folders(PROC)
+        new = [f for f in folders if everything or f.name not in self._seen]
+        self._seen = {folder.name for folder in folders}
+        found = []
+        for process in scan(folders=new) if new else []:
+            # Les commandes que Michel lance ont déjà eu ton accord.
+            own = process.parent.endswith(f"({os.getpid()})")
+            key = (process.program or process.name, process.event.reasons)
+            if (
+                process.event.level in {"douteux", "dangereux"}
+                and not own
+                and process.pid != os.getpid()
+                and key not in self._reported
+            ):
+                self._reported.add(key)
+                found.append(process)
+        return found
