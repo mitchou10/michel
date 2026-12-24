@@ -13,6 +13,8 @@ class Event:
     digest: str = ""  # empreinte du fichier au moment de l'analyse
     opinion: str = ""  # avis du LLM
     rules_trust: int | None = None  # score des règles seules, si le LLM l'a changé
+    pid: int = 0  # processus que l'utilisateur peut arrêter, sinon 0
+    started: str = ""  # démarrage du processus, pour ne pas en viser un autre
     quarantined: str = ""  # emplacement en quarantaine, s'il y est
 
     @property

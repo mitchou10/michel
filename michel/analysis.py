@@ -17,7 +17,7 @@ _ADVICE = {
 }
 
 
-def _event(
+def score(
     kind: str, subject: str, found: list[Finding], base: int, digest: str = ""
 ) -> Event:
     # Une même raison ne compte qu'une fois ; les plus graves d'abord.
@@ -33,15 +33,15 @@ def _event(
 
 
 def analyse_command(command: str) -> Event:
-    return _event("commande", command, check_text(command), 90)
+    return score("commande", command, check_text(command), 90)
 
 
 def analyse_clipboard(text: str) -> Event:
-    return _event("presse-papier", text, check_text(text), 90)
+    return score("presse-papier", text, check_text(text), 90)
 
 
 def analyse_file(path: Path) -> Event:
     path = path.absolute()
     before = rules.digest(path) if path.is_file() and not path.is_symlink() else ""
     # Un fichier venu d'ailleurs part avec moins de confiance.
-    return _event("fichier", str(path), check_file(path), 80, digest=before)
+    return score("fichier", str(path), check_file(path), 80, digest=before)

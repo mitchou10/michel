@@ -1,0 +1,94 @@
+import os
+import subprocess
+import sys
+from dataclasses import replace
+
+import pytest
+
+from michel.actions import ActionError, Gate, actions_for
+from michel.analysis import score
+from michel.processes import check_process, scan
+
+
+@pytest.fixture
+def child():
+    process = subprocess.Popen(
+        [sys.executable, "-c", "print('ok', flush=True); input()"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    )
+    assert process.stdout
+    process.stdout.readline()  # démarré
+    yield process
+    process.kill()
+    process.communicate()
+
+
+@pytest.fixture
+def gate(tmp_path):
+    return Gate(tmp_path, lambda text: None)
+
+
+def find(pid):
+    return next(p for p in scan() if p.pid == pid)
+
+
+@pytest.mark.parametrize(
+    ("command", "program", "reason"),
+    [
+        ("x", "/memfd:x (deleted)", "mémoire"),
+        ("/tmp/x", "/tmp/x", "temporaire"),
+        ("[kworker/0:1]", "/home/u/x", "noyau"),
+        ("xmrig -o pool", "/usr/bin/xmrig", "mineur"),
+        ("vim", "/usr/bin/vim (deleted)", "supprimé"),
+    ],
+)
+def test_suspicious(command, program, reason):
+    assert any(reason in text for _, text in check_process(command, program))
+
+
+def test_same_sign_counts_once():
+    found = check_process("/tmp/x", "/tmp/x")
+    assert score("processus", "/tmp/x", found, 90).trust == 55
+
+
+def test_ordinary():
+    assert check_process("/usr/bin/vim notes.txt", "/usr/bin/vim") == []
+
+
+def test_scan_reads_a_real_process(child):
+    process = find(child.pid)
+    assert process.event.kind == "processus"
+    assert process.program and process.memory > 0
+    assert str(os.getpid()) in process.parent
+
+
+def test_michel_does_not_offer_to_stop_itself():
+    assert actions_for(find(os.getpid()).event) == []
+
+
+def test_stop_needs_consent(child, gate):
+    [action] = actions_for(find(child.pid).event)
+    assert action.risky
+    with pytest.raises(ActionError):
+        gate.execute(action)
+    assert child.poll() is None
+    gate.grant(action, remember=True)
+    assert gate.execute(action)[0] == "Processus arrêté."
+    child.wait(5)
+    assert not gate.allowed(action)
+
+
+def test_reused_number_is_not_stopped(child, gate):
+    [action] = actions_for(find(child.pid).event)
+    other = replace(action, event=replace(action.event, started="1"))
+    gate.grant(other)
+    with pytest.raises(ActionError):
+        gate.execute(other)
+    assert child.poll() is None
+
+
+def test_session_processes_have_their_own_warning(child):
+    [action] = actions_for(find(child.pid).event)
+    shell = replace(action, event=replace(action.event, subject="/usr/bin/gnome-shell"))
+    assert "session" in shell.warning and "session" not in action.warning

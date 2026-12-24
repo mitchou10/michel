@@ -6,14 +6,17 @@ précise, sur une cible précise, et ne sert qu'une fois.
 
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from michel.models import Event
+from michel.processes import PROC, stat_fields
 from michel.render import clean
 from michel.rules import digest
 
@@ -23,7 +26,12 @@ _LABELS = {
     "quarantine": "Mettre en quarantaine",
     "restore": "Restaurer",
     "clear-clipboard": "Vider le presse-papier",
+    "kill": "Arrêter",
 }
+_SESSION = re.compile(
+    r"\S*(?:gnome-shell|gnome-session\S*|systemd|dbus-daemon|dbus-broker\S*|Xwayland"
+    r"|gnome-keyring-daemon|pipewire|wireplumber)(?:\s|$)"
+)
 # Seules actions pour lesquelles un accord peut valoir pour toute la session.
 REMEMBERABLE = {"quarantine", "clear-clipboard"}
 
@@ -47,7 +55,15 @@ class Action:
         event = self.event
         # Un avis favorable du LLM ne dispense jamais de cette confirmation.
         trust = min(event.trust, event.rules_trust or event.trust)
-        return self.name in {"run", "restore"} and trust < 70
+        return self.name == "kill" or (self.name in {"run", "restore"} and trust < 70)
+
+    @property
+    def warning(self) -> str:
+        if self.name != "kill":
+            return self.event.reasons[0]
+        if _SESSION.match(self.event.subject):
+            return "ta session en dépend, elle peut se fermer aussitôt"
+        return "le travail non enregistré dans ce programme sera perdu"
 
 
 def actions_for(event: Event) -> list[Action]:
@@ -58,6 +74,7 @@ def actions_for(event: Event) -> list[Action]:
             "commande": ["run"],
             "fichier": ["quarantine"],
             "presse-papier": ["clear-clipboard"],
+            "processus": ["kill"] if event.pid else [],
         }.get(event.kind, [])
     return [Action(name, event) for name in names]
 
@@ -91,6 +108,8 @@ class Gate:
             return self._quarantine(event)
         if action.name == "restore":
             return self._restore(event)
+        if action.name == "kill":
+            return _kill(event), event
         self._clear_clipboard(event.subject)
         return "Presse-papier vidé.", event
 
@@ -137,6 +156,30 @@ class Gate:
         return "Fichier restauré, sans droit d'exécution.", replace(
             event, quarantined=""
         )
+
+
+def _running(event: Event) -> bool:
+    try:
+        fields = stat_fields(PROC / str(event.pid))
+        # Z : terminé, en attente d'être ramassé par son parent.
+        return fields[19] == event.started and fields[0] != "Z"
+    except (OSError, IndexError):
+        return False
+
+
+def _kill(event: Event) -> str:
+    """Demande au processus de se fermer, comme le ferait `kill`."""
+    if event.pid <= 1 or not _running(event):
+        raise ActionError("ce processus est déjà terminé")
+    try:
+        os.kill(event.pid, signal.SIGTERM)
+    except OSError as error:
+        raise ActionError(f"arrêt impossible : {error.strerror}") from error
+    for _ in range(60):
+        if not _running(event):
+            return "Processus arrêté."
+        time.sleep(0.05)
+    return "Arrêt demandé, mais le processus tourne encore."
 
 
 def _run(command: str) -> str:
