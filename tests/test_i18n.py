@@ -21,12 +21,12 @@ def french():
 
 @pytest.mark.parametrize("code", CODES)
 def test_every_text_is_translated(code):
-    data = json.loads((LOCALES / f"{code}.json").read_text())
+    data = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
     assert translate.problems(data) == []
 
 
 @pytest.mark.parametrize("code", CODES)
-def test_words_suggested_by_the_help_are_understood(code):
+def test_words_suggested_by_the_help_are_understood(code, commands):
     set_language(code)
     [text] = [x for x in translate.texts() if "« historique »" in x]
     words = re.findall(r"[«“]\s?(.+?)\s?[»”]", t(text))
@@ -54,12 +54,14 @@ def test_system_language(monkeypatch):
 
 
 def test_new_language_is_one_file(tmp_path, monkeypatch):
-    (tmp_path / "en.json").write_text((LOCALES / "en.json").read_text())
+    (tmp_path / "en.json").write_text(
+        (LOCALES / "en.json").read_text(encoding="utf-8"), encoding="utf-8"
+    )
     path = tmp_path / "es.json"
     translate.update(path)
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     data |= {"_name": "Español", "Refuser": "Rechazar", "{n} appels": "{x} llamadas"}
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding="utf-8")
     translate.update(path)  # garde ce qui est déjà traduit
     monkeypatch.setattr(i18n, "LOCALES", tmp_path)
     assert available()["es"] == "Español"
@@ -70,7 +72,7 @@ def test_new_language_is_one_file(tmp_path, monkeypatch):
 
 
 def test_broken_file_is_ignored(tmp_path, monkeypatch):
-    (tmp_path / "es.json").write_text("{cassé")
+    (tmp_path / "es.json").write_text("{cassé", encoding="utf-8")
     monkeypatch.setattr(i18n, "LOCALES", tmp_path)
     set_language("es")
     assert t("Refuser") == "Refuser"
@@ -86,7 +88,7 @@ def test_broken_file_is_ignored(tmp_path, monkeypatch):
         ("réglages", ("settings", "")),
     ],
 )
-def test_english_in_the_bar(text, expected):
+def test_english_in_the_bar(text, expected, commands):
     set_language("en")
     assert understand(text) == expected
 
@@ -97,5 +99,7 @@ def test_previous_default_prompts_follow_the_language(tmp_path):
         "Tu es Michel, un assistant de bureau sous Linux, attentif à la sécurité. "
         "Réponds en français, simplement, en trois phrases au plus."
     )
-    path.write_text(json.dumps({"chat_prompt": old, "analysis_prompt": "à moi"}))
+    path.write_text(
+        json.dumps({"chat_prompt": old, "analysis_prompt": "à moi"}), encoding="utf-8"
+    )
     assert settings.load(path) == Settings(analysis_prompt="à moi")

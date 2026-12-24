@@ -11,16 +11,16 @@ ROOT = Path(__file__).parent.parent
 
 
 def test_the_displayed_version_is_the_released_one():
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert __version__ == project["project"]["version"]
 
 
 @pytest.mark.parametrize("suffix", ["", "-rc"])
 def test_each_release_rewrites_the_displayed_version(suffix):
     name = f".github/releases/release-please-config{suffix}.json"
-    package = json.loads((ROOT / name).read_text())["packages"]["."]
+    package = json.loads((ROOT / name).read_text(encoding="utf-8"))["packages"]["."]
     assert "michel/__init__.py" in package["extra-files"]
-    source = (ROOT / "michel/__init__.py").read_text()
+    source = (ROOT / "michel/__init__.py").read_text(encoding="utf-8")
     line = next(x for x in source.splitlines() if x.startswith("__version__"))
     assert line.endswith("# x-release-please-version")
 

@@ -33,7 +33,11 @@ def _autostart() -> Path:
 
 def _gsettings(*args: str) -> str:
     return subprocess.run(
-        ["gsettings", *args], check=True, capture_output=True, text=True
+        ["gsettings", *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     ).stdout.strip()
 
 
@@ -56,7 +60,8 @@ def install() -> None:
     entry.write_text(
         "[Desktop Entry]\nType=Application\nName=Michel\n"
         f"Comment=Assistant de confiance\nExec={_launch('--background')}\n"
-        "Icon=security-medium\n"
+        "Icon=security-medium\n",
+        encoding="utf-8",
     )
     # Parler au processus en cours est immédiat ; sinon on le démarre.
     for path, (name, binding, action) in SHORTCUTS.items():

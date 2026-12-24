@@ -36,7 +36,7 @@ def test_conversation_comes_back(tmp_path):
     [path] = chats.folder.iterdir()
     if system().posix_shell:
         assert path.stat().st_mode & 0o777 == 0o600
-    assert "prompt" not in path.read_text()
+    assert "prompt" not in path.read_text(encoding="utf-8")
 
 
 def test_secrets_are_not_written(tmp_path):
@@ -45,7 +45,7 @@ def test_secrets_are_not_written(tmp_path):
     chat.add(ME, "", "Azerty123!")
     chats.save(chat)
     [path] = tmp_path.iterdir()
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     assert MASK in text and "hunter2" not in text and "Azerty123!" not in text
 
 
@@ -70,13 +70,15 @@ def test_messages_are_timestamped_and_old_files_still_open(tmp_path):
     assert start <= chat.lines[0].when <= chat.lines[1].when <= time.time()
     chats.save(chat)
     path = tmp_path / f"{chat.id}.json"
-    data = json.loads(path.read_text())
-    path.write_text(json.dumps({**data, "lines": [["moi", "", "ancienne"]]}))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(
+        json.dumps({**data, "lines": [["moi", "", "ancienne"]]}), encoding="utf-8"
+    )
     [old] = chats.all()
     assert (old.title, old.lines[0].when) == ("ancienne", 0)
     for when in (1e30, float("nan"), "hier"):
         line = {**data["lines"][0], "when": when}
-        path.write_text(json.dumps({**data, "lines": [line]}))
+        path.write_text(json.dumps({**data, "lines": [line]}), encoding="utf-8")
         assert chats.all() == []
 
 
@@ -85,11 +87,13 @@ def test_empty_or_damaged_files(tmp_path):
     chats.save(Chat())
     assert list(tmp_path.iterdir()) == []
     for number, data in enumerate(("cassé", "[]", "{}", '{"lines": 3}')):
-        (tmp_path / f"{number}.json").write_text(data)
+        (tmp_path / f"{number}.json").write_text(data, encoding="utf-8")
     chat = talk("bonne")
     chats.save(chat)
-    data = json.loads((tmp_path / f"{chat.id}.json").read_text())
-    (tmp_path / "x.json").write_text(json.dumps({**data, "memory": [3]}))
+    data = json.loads((tmp_path / f"{chat.id}.json").read_text(encoding="utf-8"))
+    (tmp_path / "x.json").write_text(
+        json.dumps({**data, "memory": [3]}), encoding="utf-8"
+    )
     assert [c.title for c in chats.all()] == ["bonne"]
 
 

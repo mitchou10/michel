@@ -62,7 +62,7 @@ def config_path() -> Path:
 
 def load(path: Path | None = None) -> Settings:
     try:
-        data = json.loads((path or config_path()).read_text())
+        data = json.loads((path or config_path()).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return Settings()
     if not isinstance(data, dict):
@@ -83,7 +83,9 @@ def save(settings: Settings, path: Path | None = None) -> None:
     path = path or config_path()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(asdict(settings), indent=2, ensure_ascii=False))
+    temporary.write_text(
+        json.dumps(asdict(settings), indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     temporary.chmod(0o600)
     temporary.replace(path)
 

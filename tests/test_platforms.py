@@ -1,3 +1,4 @@
+import ast
 import os
 import subprocess
 import sys
@@ -117,7 +118,7 @@ import ssl
 ssl.SSLContext.load_default_certs = lambda *_: None  # lirait le magasin de Windows
 sys.platform = "win32"
 from michel import actions, analysis, chats, llm, processes, reading, settings, slash
-from michel import cli, setup
+from michel import archives, cli, demo, notify, provenance, setup, usage
 assert setup.main([]) == setup.main(["--launcher"]) == 1
 assert analysis.analyse_command("echo x").level == "inconnu"
 assert not [m for m in sys.modules if m.startswith("michel.platforms.linux")]
@@ -132,3 +133,15 @@ assert not [m for m in sys.modules if m.startswith("michel.platforms.linux")]
     )
     assert done.returncode == 0, done.stderr
     assert "pas encore disponible sur Windows" in done.stderr
+
+
+def test_text_files_do_not_depend_on_the_system_encoding():
+    """Sans `encoding`, Windows lirait et écrirait mal les accents."""
+    for folder in ("michel", "tools", "tests"):
+        for path in (ROOT / folder).rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if not isinstance(node, ast.Call):
+                    continue
+                if getattr(node.func, "attr", "") in {"read_text", "write_text"}:
+                    names = [keyword.arg for keyword in node.keywords]
+                    assert "encoding" in names, f"{path}:{node.lineno}"

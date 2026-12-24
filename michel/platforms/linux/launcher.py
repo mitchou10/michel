@@ -21,7 +21,7 @@ def installed() -> bool:
 def _write(text: str) -> None:
     path().parent.mkdir(parents=True, exist_ok=True)
     temporary = path().with_suffix(".tmp")
-    temporary.write_text(text)
+    temporary.write_text(text, encoding="utf-8")
     temporary.replace(path())
 
 
@@ -37,7 +37,7 @@ def set_icon(icon: Path) -> None:
     """Change seulement l'icône : le reste a pu être modifié à la main."""
     if not installed():
         return
-    before = path().read_text()
+    before = path().read_text(encoding="utf-8")
     line = f"Icon={icon}"
     after = re.sub(r"^Icon=.*$", lambda _: line, before, count=1, flags=re.M)
     if after != before:

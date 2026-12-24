@@ -41,6 +41,7 @@ def _packages(paths: list[str]) -> dict[str, str]:
             [_DPKG, "-S", *safe],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             errors="replace",
             timeout=10,
             env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"},
@@ -59,7 +60,9 @@ def _intact(path: str, package: str) -> bool | None:
     """Le fichier est-il celui du paquet ? None si le paquet ne permet pas de savoir."""
     for name in (package, package.partition(":")[0]):
         try:
-            sums = (_INFO / f"{name}.md5sums").read_text(errors="replace")
+            sums = (_INFO / f"{name}.md5sums").read_text(
+                errors="replace", encoding="utf-8"
+            )
         except OSError:
             continue
         for line in sums.splitlines():
