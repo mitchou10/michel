@@ -38,6 +38,21 @@ Un signe n'est pas une preuve : un installateur légitime peut tourner depuis `/
 fichier « supprimé » est courant après une mise à jour. Regarde aussi le programme et
 « Lancé par » avant de décider.
 
+## Être alerté
+
+Dans les [réglages](../ia/README.md), active « Alerter si un processus est suspect ». C'est
+coupé au départ.
+
+- Michel vérifie d'abord tout ce qui tourne déjà.
+- Il regarde ensuite les nouveaux processus toutes les 5 secondes, et relit tout une fois par
+  minute, car un programme peut ouvrir une connexion plus tard.
+- Tu reçois une notification si un processus est douteux ou dangereux, une seule fois pour un
+  même programme et les mêmes signes. « Voir » ouvre sa fiche ; s'il est déjà terminé, elle
+  s'affiche sans « Arrêter ».
+
+« Inconnu » n'alerte pas, pour ne pas te déranger sans cesse : ces programmes restent
+visibles dans la liste. Michel n'arrête jamais rien tout seul.
+
 ## Arrêter un processus
 
 « Arrêter… » demande au programme de se fermer. Il faut toujours cocher « J'ai compris le
@@ -48,7 +63,8 @@ Si le programme ignore la demande, Michel te dit qu'il tourne encore : il ne for
 
 ## Les limites
 
-- C'est une photo à un instant donné. Un programme très bref peut passer entre deux.
+- C'est une photo à un instant donné. Même avec les alertes, un programme qui dure moins de
+  5 secondes peut passer entre deux.
 - Tu ne peux arrêter que tes propres processus, pas ceux du système.
 - Sans droits administrateur, le chemin des programmes des autres utilisateurs est
   illisible, donc leur analyse est moins complète.

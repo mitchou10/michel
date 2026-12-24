@@ -4,7 +4,7 @@
 |---|---|
 | [app.py](app.py) | fenêtre principale, demande d'accord, processus en arrière-plan |
 | [bar.py](bar.py) | barre d'assistance |
-| [watch.py](watch.py) | surveille le presse-papier et envoie les notifications |
+| [watch.py](watch.py) | surveille le presse-papier et les processus, et envoie les notifications |
 | [preferences.py](preferences.py) | fenêtre des réglages |
 | [process_view.py](process_view.py) | onglet des processus |
 | [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
