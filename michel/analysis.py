@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from michel import origin, rules
+from michel import archives, origin, rules
 from michel.i18n import N
 from michel.intent import understand
 from michel.models import SAFE_TRUST, Event
@@ -100,8 +100,11 @@ def analyse_file(path: Path) -> Event:
     before = rules.digest(path) if path.is_file() and not path.is_symlink() else ""
     source = origin.find([str(path)])[str(path)]
     found, base = check_file(path), 80
+    contents, inside = archives.inspect(path)
+    found += contents
     if source.verified:  # le paquet garantit ce que Michel ne sait pas lire
         found = [finding for finding in found if finding[1] != rules.COMPILED]
         base = 90
     # Un fichier venu d'ailleurs part avec moins de confiance.
-    return score(N("fichier"), str(path), found, base, before, source)
+    event = score(N("fichier"), str(path), found, base, before, source)
+    return replace(event, inside=inside)

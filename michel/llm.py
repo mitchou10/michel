@@ -345,6 +345,15 @@ def _with_opinion(event: Event, trust: int, opinion: str, used: Spent) -> Event:
     )
 
 
+def known(event: Event) -> list[tuple[str, str]]:
+    """Ce que Michel sait d'autre sur l'élément."""
+    rows = [
+        (t("Origine du programme"), event.origin),
+        (t("Fichier en cause dans l'archive"), event.inside),
+    ]
+    return [(name, value) for name, value in rows if value]
+
+
 class Brain:
     """Règles locales d'abord ; le LLM, s'il est activé, pour les cas douteux."""
 
@@ -412,7 +421,7 @@ class Brain:
             content = self._file_text(Path(event.subject))
         if looks_like_password(content):
             raise LLMError(t("ça ressemble à un mot de passe, je ne l'envoie pas"))
-        origins = [(t("Origine du programme"), event.origin)] if event.origin else []
+        origins = known(event)
         lines = [f"{name} : {value}" for name, value in [*origins, *(facts or [])]]
         return self._inquiry(event, "\n".join([content, *lines]))
 

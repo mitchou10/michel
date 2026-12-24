@@ -35,6 +35,7 @@ class Event:
     origin: str = ""  # d'où vient le programme, en toutes lettres
     unknown: bool = False  # pas douteux, mais aucune preuve d'origine
     cap: int = 100  # score maximal que permet cette origine
+    inside: str = ""  # fichier en cause, dans une archive
     quarantined: str = ""  # emplacement en quarantaine, s'il y est
 
     @property

@@ -34,7 +34,7 @@ from michel.bar import AI_NEEDS, AI_SENDS, Bar  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
-from michel.llm import Brain, LLMError  # noqa: E402
+from michel.llm import Brain, LLMError, known  # noqa: E402
 from michel.models import Event  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
 from michel.process_view import ProcessView, details, facts  # noqa: E402
@@ -143,8 +143,7 @@ def _detail(
             reasons.append(row)
         page.append(_group(t("Pourquoi"), reasons))
 
-    source = [(t("Origine du programme"), event.origin)] if event.origin else []
-    facts_shown = [*source, *info]
+    facts_shown = [*known(event), *info]
     if facts_shown:
         facts = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         facts.add_css_class("boxed-list")
