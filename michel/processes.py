@@ -8,7 +8,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
-from michel import origin
+from michel import activity, origin
+from michel.activity import Activity, Socket
 from michel.analysis import score
 from michel.i18n import N, day, t
 from michel.models import Event
@@ -33,6 +34,7 @@ class Process:
     program: str  # vide si le système ne nous laisse pas le lire
     memory: int  # octets
     cpu: float  # pourcentage moyen depuis le démarrage
+    activity: Activity = Activity()
 
 
 def stat_fields(folder: Path) -> list[str]:
@@ -139,7 +141,9 @@ def _prepare(folders: list[Path]) -> None:
     origin.find([path for path in paths if path.startswith("/")])
 
 
-def _read(folder: Path, uptime: float) -> Process | None:
+def _read(
+    folder: Path, uptime: float, sockets: dict[str, Socket], units: set[str]
+) -> Process | None:
     argv = _arguments(folder)
     command = " ".join(argv)
     if not command:
@@ -161,6 +165,11 @@ def _read(folder: Path, uptime: float) -> Process | None:
     pid = int(folder.name)
     found = check_process(command, program)
     source = _origin(folder, argv, program)
+    actions = activity.read(folder, sockets, units)
+    code = _script(folder, argv, program)
+    opened = code is not None and (not code or source.unknown)
+    interactive = code is None and origin.interprets(program or argv[0])
+    found += activity.check(actions, source.unknown, opened or interactive)
     event = score(N("processus"), command, found, 90, source=source)
     started = datetime.fromtimestamp(time.time() - age)
     event = replace(
@@ -179,6 +188,7 @@ def _read(folder: Path, uptime: float) -> Process | None:
         program=program,
         memory=int((folder / "statm").read_text().split()[1]) * _PAGE,
         cpu=100 * (int(fields[11]) + int(fields[12])) / _TICKS / age,
+        activity=actions,
     )
 
 
@@ -188,9 +198,10 @@ def scan(proc: Path = PROC) -> list[Process]:
     found = []
     folders = [folder for folder in proc.iterdir() if folder.name.isdigit()]
     _prepare(folders)
+    sockets, units = activity.sockets(proc), activity.enabled_units()
     for folder in folders:
         try:
-            process = _read(folder, uptime)
+            process = _read(folder, uptime, sockets, units)
         except (OSError, ValueError, IndexError):
             continue  # terminé pendant la lecture
         if process:
