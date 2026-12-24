@@ -76,8 +76,9 @@ Michel reads hostile content and can act on the machine. Every change must keep 
 
 Add a group, a severity, a pattern and a readable reason to `_RULES` in
 [rules.py](michel/rules.py). The group says what the rule reads: `SHARED` (any text), `SHELL`
-(Linux and macOS commands), `LINUX` or `WINDOWS`. Then add two tests in [test_rules.py](tests/test_rules.py): a command
-that must be flagged, and a similar ordinary command that must not.
+(Linux and macOS commands), `LINUX`, `MACOS` or `WINDOWS`. Then add two tests in
+[test_rules.py](tests/test_rules.py) or [test_macos.py](tests/test_macos.py): a command that must
+be flagged, and a similar ordinary command that must not.
 
 ### A translation
 

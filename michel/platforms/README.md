@@ -8,7 +8,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | [base.py](base.py) | l'interface commune ; par défaut, rien n'est disponible |
 | [posix.py](posix.py) | ce que Linux et macOS partagent : `bash`, signaux, ouverture prudente d'un fichier |
 | [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, capture d'écran, raccourcis, lanceur |
-| [macos.py](macos.py) | dossiers de macOS |
+| [macos](macos) | macOS : processus, signatures, téléchargements, Trousseau, lancement avec la session |
 | [windows.py](windows.py) | dossiers de Windows |
 
 ## Ce qui marche
@@ -16,16 +16,33 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | | Linux | macOS | Windows |
 |---|---|---|---|
 | Règles sur une commande, un fichier, une copie | oui | oui | en partie |
-| Origine d'un programme | oui | non | non |
-| Processus en cours | oui | non | non |
-| Site d'un téléchargement | oui | non | non |
-| Lancer une commande, mettre un fichier en quarantaine | oui | pas encore essayé | non |
-| Lecture d'un fichier par l'IA | oui | non | non |
-| Capture d'écran | oui | non | non |
-| Clé API dans le trousseau | oui | non | non |
-| Lancement avec la session, raccourcis, lanceur | oui | non | non |
+| Origine d'un programme | oui | écrit | non |
+| Processus en cours | oui | écrit | non |
+| Site d'un téléchargement | oui | écrit | non |
+| Lancer une commande, mettre un fichier en quarantaine | oui | écrit | non |
+| Lecture d'un fichier par l'IA | oui | écrit | non |
+| Clé API dans le trousseau | oui | écrit | non |
+| Lancement avec la session | oui | écrit | non |
+| Capture d'écran, raccourcis, lanceur | oui | non | non |
+
+« Écrit » : le code et ses tests existent, mais personne ne s'en est servi sur un vrai Mac.
 
 macOS et Windows ne sont pas encore proposés : la fenêtre n'y a jamais été ouverte.
+
+## Origine d'un programme sur macOS
+
+| Ce que Michel trouve | Score maximal |
+|---|---|
+| livré avec macOS, sur son volume protégé, ou signé par Apple | 100 |
+| signé par l'App Store ou par un développeur identifié | 75 |
+| installé par un administrateur, sans signature | 75 |
+| Homebrew : tout programme lancé par toi peut modifier ce dossier | 60, inconnu |
+| signature absente, abîmée ou faite chez soi | 60, inconnu |
+
+Une signature dit qui a fait un programme, pas qu'il est sans danger. Michel ne vérifie ni l'examen
+par Apple (« notarisation ») ni la révocation : il faudrait aller sur Internet.
+
+Michel ne propose jamais de retirer la quarantaine de macOS ni de désactiver Gatekeeper.
 
 ## Règles à respecter
 
