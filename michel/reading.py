@@ -52,7 +52,8 @@ def names_secret(command: str) -> bool:
     """La commande cite-t-elle un emplacement sensible ?"""
     words = re.split(r"[\s'\"=<>|;&()`]+", command)
     home = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=/)")
-    paths = (home.sub(str(Path.home()), word) for word in words)
+    # Une fonction : dans un texte, « \U » de « C:\Users » serait lu comme un code.
+    paths = (home.sub(lambda _: str(Path.home()), word) for word in words)
     return any(sensitive(os.path.join(Path.home(), path)) for path in paths if path)
 
 

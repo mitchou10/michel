@@ -13,7 +13,7 @@ from michel.platforms.base import System, Unsupported
 from michel.platforms.macos import MacOS
 from michel.platforms.windows import Windows
 from michel.processes import Sentry, scan
-from michel.reading import Refused, read
+from michel.reading import Refused, names_secret, read
 from michel.usage import footprint
 
 ROOT = Path(__file__).parent.parent
@@ -133,6 +133,12 @@ assert not [m for m in sys.modules if m.startswith("michel.platforms.linux")]
     )
     assert done.returncode == 0, done.stderr
     assert "pas encore disponible sur Windows" in done.stderr
+
+
+def test_secrets_are_recognised_in_a_windows_home(monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: Path(r"C:\Users\moi"))
+    assert names_secret("cat ~/.ssh/id_rsa") and names_secret("type $HOME/.netrc")
+    assert not names_secret("cat ~/notes.txt")
 
 
 def test_text_files_do_not_depend_on_the_system_encoding():
