@@ -53,7 +53,7 @@ wheels = [
 
 [[package]]
 name = "michel"
-version = "0.3.0"
+version = "0.3.1-rc"
 source = { editable = "." }
 
 [package.dev-dependencies]
