@@ -197,6 +197,7 @@ def _run(command: str) -> str:
         system().kill(process)
         process.communicate()
         raise ActionError(t("commande arrêtée après {n} secondes", n=TIMEOUT)) from None
-    text = output.decode(errors="replace")[-20_000:].strip()
+    # Windows finit ses lignes par « \r\n » : le « \r » s'afficherait comme un « � ».
+    text = output.decode(errors="replace").replace("\r\n", "\n")[-20_000:].strip()
     done = t("Terminé (code {code}).", code=process.returncode)
     return f"{done}\n{text}".strip()

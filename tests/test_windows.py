@@ -1,6 +1,7 @@
 """Windows : règles, secrets et téléchargements. Rien n'est exécuté."""
 
 import base64
+import subprocess
 import sys
 import time
 
@@ -243,6 +244,16 @@ def test_command_needs_consent_and_is_always_risky(gate, monkeypatch):
     assert action.risky  # l'origine n'est pas encore vérifiée
     with pytest.raises(ActionError):
         gate.execute(action)
+
+
+def test_line_ends_of_windows_are_not_shown(gate, monkeypatch):
+    class Here(Windows):
+        def start(self, command):
+            code = r"import sys; sys.stdout.buffer.write(b'un\r\ndeux\r\n')"
+            return subprocess.Popen([sys.executable, "-c", code], stdout=-1)
+
+    monkeypatch.setattr(platforms, "_system", Here())
+    assert run(gate, "echo un") == "Terminé (code 0).\nun\ndeux"
 
 
 @real
