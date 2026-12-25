@@ -6,32 +6,66 @@
 > [l'issue #50](https://github.com/mitchou10/michel/issues/50). Voir
 > [comment obtenir l'application et l'ouvrir](../../packaging/macos/README.md).
 
-Il faut Ubuntu avec GNOME, et ces paquets :
+## Avec le paquet Ubuntu
 
-```bash
-sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
-```
+Il faut Ubuntu 26.04 ou plus, avec GNOME.
 
-Puis, dans le dossier du projet :
+1. Sur la [page des versions](https://github.com/mitchou10/michel/releases), télécharge le fichier
+   `michel_…_all.deb` et sa somme de contrôle `.sha256`.
+2. Dans le dossier où ils sont, vérifie le fichier, puis installe-le :
 
-```bash
-make bar
-```
+   ```bash
+   sha256sum -c michel_*_all.deb.sha256
+   sudo apt install ./michel_*_all.deb
+   ```
+
+Michel est alors dans la liste des applications. Dans un terminal, `michel` ouvre la fenêtre et
+`michel --bar` la barre.
 
 ![La barre vide, qui attend une question](../images/01-barre.png)
 
-Échap ou la croix ferme la barre ; `make bar` la rouvre. Pour l'ouvrir avec
-**Super+J** et lancer Michel avec ta session : `make bar-install` (`make bar-remove`
-annule).
+Échap ou la croix ferme la barre.
 
-## Ajouter Michel au menu des applications
+L'installation ne change rien à ta session : ni raccourci, ni lancement automatique. Il n'y a pas non
+plus de mise à jour automatique : pour changer de version, installe le nouveau paquet de la même
+façon.
+
+## Le raccourci et le lancement avec la session
+
+Dans les réglages, « Lancer Michel avec la session », puis « Ajouter ». Cela ajoute aussi
+**Super+J**, qui ouvre la barre, et **Super+Maj+J**, qui analyse ta dernière copie. « Retirer »
+annule tout.
+
+![Les réglages de Michel](../images/07-reglages.png)
+
+## Retirer Michel
+
+1. Retire d'abord le raccourci, dans les réglages, ou avec `michel --setup --remove`. Sinon Super+J
+   reste réservé et n'ouvre plus rien.
+2. `sudo apt remove michel`.
+
+Tes données restent : les réglages dans `~/.config/michel`, les conversations et les **fichiers en
+quarantaine** dans `~/.local/share/michel`. Restaure ceux que tu veux garder avant de supprimer ce
+dossier. La clé API se supprime dans les réglages.
+
+Si tu avais choisi une autre icône, il reste aussi un petit lanceur dans
+`~/.local/share/applications`. Le bureau l'ignore une fois le paquet retiré.
+
+## Depuis le code
+
+Pour modifier Michel, ou l'essayer sans l'installer :
 
 ```bash
-make shortcut
+sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
+git clone https://github.com/mitchou10/michel.git
+cd michel
+make bar
 ```
 
-Ou, dans les réglages : « Michel dans la liste des applications », puis « Ajouter ». Le lanceur
-suit l'[icône choisie](../icone/README.md).
+`make bar-install` ajoute les raccourcis et le lancement avec la session, `make bar-remove` les
+retire. `make shortcut` ajoute Michel à la liste des applications ; c'est aussi possible dans les
+réglages. Garde ce dossier : ils pointent dessus. Si tu installes ensuite le paquet, clique une fois
+sur « Ajouter » pour qu'ils ouvrent la version installée.
 
 ## Arrêter Michel
 

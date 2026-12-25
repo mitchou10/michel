@@ -7,8 +7,8 @@ classique. Michel peut la vérifier avant que tu la colles, de deux façons.
 
 Copie, puis appuie sur **Super+Maj+J** : la barre s'ouvre avec le verdict.
 
-Il est ajouté par `make bar-install`. Si tu l'avais déjà lancé avant l'arrivée de ce
-raccourci, relance-le une fois. Sans raccourci, écris `presse-papier` dans la barre.
+Il s'[ajoute dans les réglages](../installation/README.md). Si tu avais ajouté Super+J avant l'arrivée de ce
+raccourci, clique une fois sur « Retirer », puis « Ajouter ». Sans raccourci, écris `presse-papier` dans la barre.
 
 ## Avec une notification
 

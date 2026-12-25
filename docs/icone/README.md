@@ -25,8 +25,8 @@ du [verdict](../barre/README.md), et toute l'icône bat pendant que Michel réfl
 
 ## Dans le dock et la liste des applications
 
-GNOME lit cette icône dans un lanceur, un petit fichier de ton dossier personnel. Michel ne le
-crée que si tu le demandes : dans les réglages, « Michel dans la liste des applications », clique
+GNOME lit cette icône dans un lanceur, un petit fichier de ton dossier personnel. Avec le paquet
+Ubuntu, Michel le crée quand tu choisis une autre icône. Depuis le code, il ne le crée que si tu le demandes : dans les réglages, « Michel dans la liste des applications », clique
 sur « Ajouter ». `make shortcut` fait la même chose.
 
 Ensuite, le lanceur suit l'icône choisie quand tu fermes les réglages. GNOME peut mettre un moment

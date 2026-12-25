@@ -26,11 +26,12 @@ ces PR s'en chargent. C'est celle de `michel/__init__.py` que l'application affi
 menu de la barre et des réglages. Garde le commentaire `x-release-please-version` à côté : sans
 lui, elle ne suivrait plus.
 
-## Le fichier pour Mac
+## Les fichiers à installer
 
-Après chaque version, le `.dmg` est construit puis joint à la release, sans rien faire. Compte
+Après chaque version, le `.deb` pour Ubuntu et le `.dmg` pour Mac sont construits puis joints à la
+release, sans rien faire. Le `.deb` est d'abord installé, ouvert et retiré sur Ubuntu 26.04. Compte
 quelques minutes. Si cette étape échoue, la version existe quand même : corrige, puis relance-la
-dans l'onglet Actions, « macOS app », « Run workflow », avec le numéro de la version, par exemple
+dans l'onglet Actions, « Ubuntu package » ou « macOS app », « Run workflow », avec le numéro de la version, par exemple
 `v0.6.0`. Voir [l'application Mac](../../packaging/macos/README.md).
 
 ## Quel numéro ?
