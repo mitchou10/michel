@@ -22,5 +22,6 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 15. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
 16. [Changer l'icône](icone/README.md) : un dessin fourni ou ton image
 17. [Dicter au lieu d'écrire](voix/README.md) : choisir le service qui comprend ta voix, puis parler dans la barre
+18. [Reconnaître ta voix sur ta machine](voix-locale/README.md) : facultatif, pour que le son ne parte pas en ligne
 
 Pour modifier Michel : [le code](../michel/README.md), [publier une version](releases/README.md) et [les captures](images/README.md).

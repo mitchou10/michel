@@ -51,7 +51,7 @@ même clé que l'IA » : il ne reste que le modèle à écrire.
 | le test des réglages | une seconde de son fabriqué par Michel, sans rien de privé |
 
 - Un son ne peut pas être masqué comme un texte : tout ce que capte le micro part, y compris
-  les gens autour de toi. Pour que rien ne quitte ta machine, choisis un service qui y tourne.
+  les gens autour de toi. Pour que rien ne quitte ta machine, suis [ce guide](../voix-locale/README.md).
 - Le son reste en mémoire. Michel ne l'écrit jamais sur le disque.
 - L'adresse doit commencer par `https://`, sauf sur ta machine. Si le service renvoie vers une
   autre adresse, Michel ne la suit pas.
@@ -82,4 +82,4 @@ tokens si le service les donne. Leur coût n'est pas estimé.
 
 ---
 
-[← Changer l'icône](../icone/README.md) · [Sommaire](../README.md)
+[← Changer l'icône](../icone/README.md) · [Sommaire](../README.md) · [Reconnaître ta voix sur ta machine →](../voix-locale/README.md)
