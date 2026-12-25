@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/mitchou10/michel/compare/v0.6.0...v0.7.0) (2026-12-25)
+
+
+### Features
+
+* add the shortcuts from the settings ([df76656](https://github.com/mitchou10/michel/commit/df76656371e839b128377af74a736bf86c15c668))
+* provide a .deb package for Ubuntu ([5b510f3](https://github.com/mitchou10/michel/commit/5b510f357878bb3193b144b4966c875f92182f04))
+
 ## [0.6.0](https://github.com/mitchou10/michel/compare/v0.5.0...v0.6.0) (2026-12-25)
 
 
