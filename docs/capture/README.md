@@ -75,7 +75,8 @@ modèle qui ne la voit pas ne peut pas deviner. Ta capture ne part pas. Un test 
 - Un modèle peut se tromper, ou ne pas voir un petit texte. Recadre sur l'essentiel.
 - Le prix d'une image varie selon le service. Avec un modèle à part, le coût n'est estimé que si le
   service le donne.
-- La capture n'existe pas encore sur Mac.
+- Sur Mac, macOS demande d'abord ton accord : Réglages Système, « Confidentialité et sécurité »,
+  « Enregistrement de l'écran ». Relance ensuite Michel. Sans cet accord, il ne capture rien.
 - Sous Windows, l'outil met l'image dans le presse-papier : elle remplace ce que tu avais copié.
   Il peut aussi en garder une copie dans Images, dossier « Captures d'écran ».
 
