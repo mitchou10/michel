@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/mitchou10/michel/compare/v0.7.0...v0.8.0) (2026-12-25)
+
+
+### Features
+
+* recognise suspicious PowerShell and cmd commands ([fc62871](https://github.com/mitchou10/michel/commit/fc62871877874182059aa94b4130385ff65140e0))
+
+
+### Bug Fixes
+
+* keep the analysis fast on crafted text ([3940883](https://github.com/mitchou10/michel/commit/394088316502f8d0ffd5e015cb40f02671a25f1a))
+
 ## [0.7.0](https://github.com/mitchou10/michel/compare/v0.6.0...v0.7.0) (2026-12-25)
 
 
