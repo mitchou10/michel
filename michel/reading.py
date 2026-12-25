@@ -35,6 +35,11 @@ _SENSITIVE = (
     "*/application support/arc/*", "*/application support/com.operasoftware*/*",
     "*/application support/vivaldi/*", "*/application support/michel/*",
     "*/var/db/dslocal/*",
+    # et sur Windows
+    "*/ntuser.dat*", "*/windows/system32/config/*", "*/windows/ntds/*",
+    "*/microsoft/credentials/*", "*/microsoft/protect/*", "*/microsoft/vault/*",
+    "*/google/chrome/*", "*/microsoft/edge/*", "*/mozilla/firefox/*",
+    "*/opera software/*", "*/psreadline/*", "*/appdata/local/michel/*",
     "/.vol/*",  # désigne un fichier par son numéro, donc sans son nom
     # fichiers
     "*/.env", "*/.env.*", "*/.netrc", "*/.pgpass", "*/.my.cnf", "*/.npmrc", "*/.pypirc",
@@ -53,7 +58,10 @@ class Refused(Exception):
 
 def sensitive(path: str) -> bool:
     # La barre finale : un dossier sensible l'est autant que ce qu'il contient.
-    value = path.casefold().rstrip("/")
+    value = path.casefold().replace("\\", "/")
+    # Windows ouvre le même fichier avec un point, une espace ou « ::$DATA » en plus.
+    value = re.sub(r"(?<=[^/:]{2}):[^/]*$", "", value).rstrip("/")
+    value = re.sub(r"(?<=[^/. ])[. ]+(?=/|$)", "", value)
     return any(
         fnmatch(value, p) or fnmatch(f"{value}/", p) or fnmatch(value, f"{p}/*")
         for p in _SENSITIVE
