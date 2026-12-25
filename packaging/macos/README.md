@@ -10,13 +10,16 @@
   contrôle `.sha256`. Il y arrive quelques minutes après la release.
 - **Pour une branche** : sur GitHub, onglet Actions, « macOS app », « Run workflow », choisir la
   branche. À la fin, ouvrir l'exécution et télécharger `michel-macos-arm64`. À faire après un
-  changement dans ce dossier, car une PR ne construit pas l'application. Il faut un compte GitHub, et le fichier expire après 14 jours. Il contient
-  aussi des images de la barre et de la fenêtre, dans `preview`.
+  changement dans ce dossier, car une PR ne construit pas l'application. Il faut un compte GitHub,
+  et le fichier expire après 14 jours. Il contient aussi des images de la barre et de la fenêtre,
+  dans `preview`.
 - **Sur un Mac**, avec [Homebrew](https://brew.sh) : `packaging/macos/build.sh`. Le `.dmg` arrive
   dans `dist`.
 
 Le fichier construit par GitHub est pour Apple Silicon (M1 et suivants), avec macOS 15 ou plus. Sur
 un Mac Intel, il faut le construire soi-même.
+
+Les alertes et la capture d'écran n'existent pas encore sur Mac.
 
 ## L'ouvrir
 
@@ -58,8 +61,6 @@ Note la version de macOS et le modèle, puis coche. Raconte le résultat dans
 **Autorisations de macOS**
 
 - [ ] Refuser l'accès aux Téléchargements : Michel explique où l'autoriser
-- [ ] Surveiller les copies : macOS affiche-t-il une alerte à chaque lecture ?
-- [ ] Les notifications arrivent, et un clic ouvre le bon élément
 - [ ] Enregistrer une clé API, fermer Michel, le rouvrir : la clé est encore là
 
 **Lancement avec la session**
