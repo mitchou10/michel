@@ -9,6 +9,7 @@ import os
 import struct
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -17,11 +18,15 @@ import pytest
 from michel import origin, platforms, reading
 from michel.actions import ActionError, Gate, actions_for
 from michel.analysis import analyse_file
+from michel.models import Alert
 from michel.origin import Origin
 from michel.platforms.windows import (
     Windows,
+    alerts,
     commands,
     files,
+    launcher,
+    overlay,
     proc,
     resolve,
     shell,
@@ -449,6 +454,91 @@ def test_real_shortcuts(monkeypatch):
     user.PostThreadMessageW(listener.native_id, 0x0012, None, None)  # fin de la boucle
     listener.join(5)
     assert not listener.is_alive()
+
+
+# Bureau
+
+
+ALERT = Alert("Copie dangereuse", "Elle lance un script.", "Voir", True)
+
+
+def test_alert_fits_in_the_structure_of_windows():
+    if ctypes.sizeof(ctypes.c_wchar) == 2:  # une lettre en prend 4 hors de Windows
+        assert ctypes.sizeof(alerts.Notice) == 976
+    long = Alert("é" * 200, "🦉" * 200, "Voir", False)
+    built = alerts.notice(long, 1, 0, None)
+    assert built.title == "é" * 62 + "…"
+    assert built.text.endswith("🦉…") and alerts.short("court", 64) == "court"
+
+
+def test_an_old_alert_never_closes_the_new_one(monkeypatch):
+    monkeypatch.setattr(alerts, "library", lambda _name: Silent())
+    opened: list[str] = []
+    mine = alerts.Alerts()
+    mine._window, mine._open, mine._number = 1, opened.append, 2
+    calm = Alert("Copie", "", "Voir", False)
+    mine._notice = alerts.notice(calm, 2, 1, None)
+    mine._receive(1, alerts._ANSWER, 1, alerts._HIDDEN)
+    assert mine._notice and not opened
+    mine._receive(1, alerts._ANSWER, 2, alerts._CLICKED)
+    mine._receive(1, alerts._ANSWER, 2, alerts._CLICKED)  # une seule réponse
+    assert opened == [""] and not mine._notice
+
+
+class Silent:
+    def Shell_NotifyIconW(self, *_):
+        return 1
+
+
+@real
+def test_real_alert_receives_the_click(monkeypatch):
+    class Shell:
+        """Sans bureau ouvert, Windows refuserait l'icône."""
+
+        Shell_NotifyIconW = Silent.Shell_NotifyIconW
+
+    load = alerts.library
+    monkeypatch.setattr(
+        alerts, "library", lambda name: Shell() if name == "shell32" else load(name)
+    )
+    clicked = threading.Event()
+    mine = alerts.Alerts()
+    mine.send(ALERT, lambda _token: clicked.set())
+    # Comme le fait la barre des tâches, depuis un autre fil.
+    load("user32").SendMessageW(mine._window, alerts._ANSWER, 1, alerts._CLICKED)
+    assert clicked.wait(5)
+
+
+def test_capture_waits_for_the_image_then_gives_up():
+    tool = overlay.Overlay(0)
+    assert not tool.closed("explorer.exe", 50)
+    assert not tool.closed("snippingtool.exe", 55)
+    assert not tool.closed("snippingtool.exe", 900)  # aussi longtemps qu'il faut
+    assert not tool.closed("explorer.exe", 902)
+    assert tool.closed("explorer.exe", 904)
+    assert overlay.Overlay(0).closed("", 61)  # l'outil ne s'est jamais ouvert
+
+
+@real
+def test_real_foreground():
+    assert isinstance(overlay.front(), str)
+
+
+@real
+def test_real_start_menu(monkeypatch, tmp_path):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "été"))
+    assert not launcher.installed()
+    launcher.add()
+    launcher.add()  # remplace le premier
+    assert launcher.installed()
+    data = launcher.path().read_bytes()
+    program, arguments = startup.program_here()
+    assert data.startswith(b"L\0\0\0")
+    assert program.name.encode("utf-16-le") in data
+    assert arguments.encode("utf-16-le") in data
+    launcher.remove()
+    launcher.remove()
+    assert not launcher.installed()
 
 
 def test_icon_of_the_application():

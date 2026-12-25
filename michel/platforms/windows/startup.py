@@ -27,13 +27,19 @@ def _registry() -> Any:
     return winreg
 
 
-def command() -> str:
-    if getattr(sys, "frozen", False):  # dans l'application, tout est déjà dedans
-        return f'"{sys.executable}" --background'
+def program_here() -> tuple[Path, str]:
+    """(programme, arguments) qui ouvrent ce Michel."""
     python = Path(sys.executable)
+    if getattr(sys, "frozen", False):  # dans l'application, tout est déjà dedans
+        return python, ""
     quiet = python.with_name("pythonw.exe")  # sans fenêtre noire
     launch = _ROOT / "packaging" / "windows" / "launch.py"
-    return f'"{quiet if quiet.exists() else python}" "{launch}" --background'
+    return quiet if quiet.exists() else python, f'"{launch}"'
+
+
+def command() -> str:
+    path, arguments = program_here()
+    return " ".join(filter(None, (f'"{path}"', arguments, "--background")))
 
 
 def _read(key: str, name: str) -> Any:
