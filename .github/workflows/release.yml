@@ -29,6 +29,16 @@ jobs:
       PRERELEASE_CONFIG_FILE: .github/releases/release-please-config-rc.json
       PRERELEASE_MANIFEST_FILE: .github/releases/.release-please-manifest-rc.json
 
+  # Ici, car une release créée par un workflow n'en lance pas d'autre.
+  macos-app:
+    needs: release
+    if: ${{ needs.release.outputs.release-created == 'true' }}
+    uses: ./.github/workflows/macos-app.yml
+    permissions:
+      contents: write
+    with:
+      tag: ${{ needs.release.outputs.tag-name }}
+
   # Toujours en dernier : remet dev à jour après une version stable.
   sync-prerelease-branch:
     needs: release
