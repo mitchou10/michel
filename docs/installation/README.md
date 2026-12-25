@@ -13,7 +13,7 @@ contrôle `.sha256`. Il n'y a pas de mise à jour automatique.
 > **« À essayer »** : les tests automatiques passent, mais personne n'a encore utilisé Michel sur un
 > vrai Mac ou un vrai PC Windows. Ne t'y fie pas. Si tu l'essaies, raconte-le dans
 > [l'issue #50](https://github.com/mitchou10/michel/issues/50) pour Mac, ou
-> [l'issue #36](https://github.com/mitchou10/michel/issues/36) pour Windows.
+> [l'issue #68](https://github.com/mitchou10/michel/issues/68) pour Windows.
 
 ## Avec le paquet Ubuntu
 

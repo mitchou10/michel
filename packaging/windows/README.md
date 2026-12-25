@@ -30,7 +30,7 @@ de Michel et de tes données, et les droits administrateur ne servent jamais.
    signée. Continue seulement si tu l'as construite, ou téléchargée depuis ce dépôt et vérifiée.
 
 Ne désactive jamais Microsoft Defender et ne lui ajoute pas d'exception pour Michel. S'il le bloque,
-raconte-le dans [l'issue #36](https://github.com/mitchou10/michel/issues/36).
+raconte-le dans [l'issue #68](https://github.com/mitchou10/michel/issues/68).
 
 **Ctrl+Alt+J** ouvre la barre et **Ctrl+Alt+Maj+J** analyse ta dernière copie, tant que Michel
 tourne. Pour qu'il démarre avec Windows : dans les réglages, « Lancer Michel avec la session ».
@@ -49,7 +49,7 @@ endroit. Si tu déplaces le dossier de Michel, retire puis rajoute les deux.
 ## À essayer sur un vrai PC
 
 Note la version de Windows, puis coche. Raconte le résultat dans
-[l'issue #36](https://github.com/mitchou10/michel/issues/36), sans donnée personnelle.
+[l'issue #68](https://github.com/mitchou10/michel/issues/68), sans donnée personnelle.
 
 **Interface**
 

@@ -51,7 +51,7 @@ and English.
 > **"To be tried"** means that automatic tests pass on GitHub's machines, but nobody has used Michel
 > on a real Mac or Windows PC yet. Do not rely on it there: Michel shows the same warning. If you can
 > try it, please report on [issue #50](https://github.com/mitchou10/michel/issues/50) for macOS or
-> [issue #36](https://github.com/mitchou10/michel/issues/36) for Windows.
+> [issue #68](https://github.com/mitchou10/michel/issues/68) for Windows.
 
 ## Install
 
