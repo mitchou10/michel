@@ -87,9 +87,9 @@ class MacOS(Posix):
     def clipboard_board(self) -> Any:
         return pasteboard
 
-    def prepare_alerts(self) -> None:
+    def prepare_alerts(self, refused: Callable[[str], None]) -> None:
         if self.notifies:
-            alerts.ask()
+            alerts.ask(refused)
 
     def alerts(self) -> Any:
         return alerts.Alerts() if self.notifies else super().alerts()

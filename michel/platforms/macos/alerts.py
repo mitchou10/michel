@@ -2,9 +2,11 @@
 
 import ctypes
 import itertools
+import sys
 from collections.abc import Callable
 from functools import cache
 
+from michel.i18n import t
 from michel.models import Alert
 from michel.platforms.macos import objc
 from michel.platforms.macos.objc import VOID
@@ -13,12 +15,17 @@ _ALERT = 4  # demande : le droit d'afficher, sans le son
 _SHOWN = 1 << 3 | 1 << 4  # dans le centre de notifications, et à l'écran
 _OPENED = "com.apple.UNNotificationDefaultActionIdentifier"
 _numbers = itertools.count(1)
+_refused: list[Callable[[str], None]] = []
 _open: dict[str, Callable[[str], None]] = {}
 
 
 @cache
 def available() -> bool:
-    """Lancé depuis le code, Michel n'est pas une application : macOS l'arrêterait."""
+    """Lancé depuis le code, Michel n'est pas une application : macOS l'arrêterait, ou
+    montrerait ses alertes au nom de Python.
+    """
+    if not getattr(sys, "frozen", False):
+        return False
     try:
         with objc.pool():
             objc.framework("Foundation")
@@ -80,20 +87,34 @@ def _center() -> VOID:
     return center
 
 
+def _decided(granted: bool, error: int | None) -> None:
+    if granted:
+        return
+    with objc.pool():
+        about = objc.call(VOID(error), "localizedDescription") if error else None
+        detail = objc.read(about)
+    text = t("Alertes refusées par macOS : autorise-les dans Réglages Système")
+    for refused in _refused:
+        refused(f"{text} ({detail})" if detail else text)
+
+
 @cache
-def _nothing() -> VOID:
-    """La réponse est sans effet : macOS n'affichera rien si tu refuses."""
-    return objc.block(lambda *_: None, b"v@?B@", ctypes.c_bool, VOID)
+def _decision() -> VOID:
+    return objc.block(_decided, b"v@?B@", ctypes.c_bool, VOID)
 
 
-def ask() -> None:
-    """macOS ne pose la question qu'une fois, puis se souvient de ta réponse."""
+def ask(refused: Callable[[str], None]) -> None:
+    """macOS ne pose la question qu'une fois, puis se souvient de ta réponse.
+
+    `refused` est appelé depuis un autre fil.
+    """
+    _refused[:] = [refused]
     with objc.pool():
         objc.call(
             _center(),
             "requestAuthorizationWithOptions:completionHandler:",
             ctypes.c_ulong(_ALERT),
-            _nothing(),
+            _decision(),
             result=None,
         )
 
