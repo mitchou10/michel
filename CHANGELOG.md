@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.11.0](https://github.com/mitchou10/michel/compare/v0.10.0...v0.11.0) (2026-12-25)
+
+
+### Features
+
+* choose and test a speech recognition service ([42a510c](https://github.com/mitchou10/michel/commit/42a510c5b1c23a8c8f7cea0e63708f89c0bcc760))
+* dictate in the bar on Linux ([1feba46](https://github.com/mitchou10/michel/commit/1feba4634135390d9a29532b54cfb80ee7982d5f))
+* dictate in the bar on macOS ([e5b74a3](https://github.com/mitchou10/michel/commit/e5b74a35c6d36dc9238e8d7fb5edec5b6d6cb1e4))
+* dictate in the bar on Windows ([fd6c154](https://github.com/mitchou10/michel/commit/fd6c1543ba9641663870175e66f32f4244cce537))
+* keep a second key in the keyring ([4a680d3](https://github.com/mitchou10/michel/commit/4a680d3aeb2437b279c110d11d5f040c549c6b19))
+* open the microphone on Linux ([8097cac](https://github.com/mitchou10/michel/commit/8097cac393200f92666c493444589d4ccd738be0))
+
+
+### Bug Fixes
+
+* keep the top of the bar in place on macOS ([33175a0](https://github.com/mitchou10/michel/commit/33175a03ea9d5a94f892fa306f8a9ab7fe30bce5))
+
+
+### Code Refactoring
+
+* share the calls to a service ([99e1f9c](https://github.com/mitchou10/michel/commit/99e1f9cd429c971dbd860884a41308fc10f7d1d0))
+* share the sound format between systems ([69ad5f9](https://github.com/mitchou10/michel/commit/69ad5f9afb833387af7d94bd58bef727b56e9bf3))
+
 ## [0.10.0](https://github.com/mitchou10/michel/compare/v0.9.0...v0.10.0) (2026-12-25)
 
 
