@@ -131,6 +131,8 @@ def test_no_address_is_never_accepted():
         (b"\x00\x80" * 10, True),
         (beep(), True),
     ],
+    # Sans noms, pytest y mettrait tout le son : trop long pour Windows.
+    ids=["vide", "un octet", "zéros", "souffle", "fort", "bip"],
 )
 def test_silence_is_not_sent(sound, expected):
     assert heard(sound) is expected
