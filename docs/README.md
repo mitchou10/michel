@@ -21,5 +21,6 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 14. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
 15. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
 16. [Changer l'icône](icone/README.md) : un dessin fourni ou ton image
+17. [Reconnaissance vocale](voix/README.md) : choisir et tester le service qui comprendra ta voix
 
 Pour modifier Michel : [le code](../michel/README.md), [publier une version](releases/README.md) et [les captures](images/README.md).

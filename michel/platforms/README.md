@@ -21,7 +21,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | Site d'un téléchargement | oui | écrit | écrit |
 | Lancer une commande, mettre un fichier en quarantaine | oui | écrit | écrit |
 | Lecture d'un fichier par l'IA | oui | écrit | écrit |
-| Clé API dans le trousseau | oui | écrit | écrit |
+| Clés API dans le trousseau | oui | écrit | écrit |
 | Lancement avec la session | oui | écrit | écrit |
 | Raccourcis clavier | oui | écrit | écrit |
 | Alertes, surveillance des copies | oui | écrit | écrit |
