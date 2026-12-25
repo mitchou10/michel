@@ -1,14 +1,10 @@
 # Ouvre la barre et la fenêtre sur Windows et en garde des images, pour savoir si GTK y
-# convient. Rien à installer n'est produit : Windows n'est pas encore pris en charge.
+# convient. À lancer à la main, car une minute de Windows compte double. Rien à installer
+# n'est produit : Windows n'est pas encore pris en charge.
 name: Windows preview
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - packaging/preview.py
-      - michel/platforms/windows/**
-      - .github/workflows/windows-preview.yml
 
 permissions:
   contents: read

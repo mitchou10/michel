@@ -37,11 +37,34 @@ jobs:
     with:
       PYTHON_VERSION: "3.13"
 
-  # Ces machines coûtent plus de minutes : seulement avant main, ou à la demande.
+  # Une minute compte double sur Windows et dix fois sur macOS : inutile pour la doc.
+  paths:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.base_ref == 'main' }}
+    uses: mitchou10/github-workflow/.github/workflows/path-filter.yml@v0
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      SKIP_DRAFT: false  # sortir du brouillon ne relance pas la CI
+      FILTERS: |
+        code:
+          - 'michel/**/*.py'
+          - 'michel/**/*.json'
+          - 'michel/icons/**'
+          - 'tests/**'
+          - 'tools/**'
+          - '.github/releases/**'
+          - '.python-version'
+          - 'pyproject.toml'
+          - 'uv.lock'
+          - '.github/workflows/ci.yml'
+
+  # Seulement avant main si le code change, ou à la demande.
   # Pas de workflow partagé ici : ses étapes sont en bash, absent par défaut de Windows.
   systems:
     name: Tests (${{ matrix.os }})
-    if: ${{ github.event_name == 'workflow_dispatch' || github.base_ref == 'main' }}
+    needs: paths
+    if: ${{ needs.paths.outputs.any == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +90,7 @@ jobs:
   # Seul contrôle à rendre obligatoire sur la branche main.
   gate:
     if: ${{ always() }}
-    needs: [lint, typecheck, deadcode, coverage, systems, secrets, commits]
+    needs: [lint, typecheck, deadcode, coverage, paths, systems, secrets, commits]
     uses: mitchou10/github-workflow/.github/workflows/status-gate.yml@v0
     with:
       NEEDS: ${{ toJSON(needs) }}

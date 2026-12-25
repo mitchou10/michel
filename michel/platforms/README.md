@@ -82,7 +82,7 @@ interface. L'essai a été fait sur les machines de GitHub, sans vrai écran ni 
 - **À revoir** si un essai sur une vraie machine montre un problème grave : saisie, accessibilité,
   écrans très fins, raccourcis. Aucune autre bibliothèque n'a été essayée.
 
-Les workflows « macOS app » et « Windows preview » refont ces images.
+Les workflows « macOS app » et « Windows preview » refont ces images, à la demande.
 
 ## Règles à respecter
 
