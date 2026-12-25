@@ -1,0 +1,83 @@
+"""Appels à un service compatible OpenAI, avec les mêmes précautions pour tous."""
+
+import json
+import urllib.error
+import urllib.request
+from contextlib import contextmanager
+from http.client import HTTPException
+from urllib.parse import urlsplit
+
+from michel.i18n import t
+from michel.redact import redact
+
+MAX_RESPONSE = 1_000_000
+
+
+class ServiceError(Exception):
+    def __init__(self, message: str, status: int = 0):
+        super().__init__(message)
+        self.status = status  # code HTTP, s'il y en a un
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None  # la clé suivrait la redirection vers un autre serveur
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+@contextmanager
+def reach(
+    address: str,
+    key: str,
+    path: str,
+    body: bytes | None = None,
+    kind: str = "application/json",
+    seconds: int = 45,
+):
+    """Appelle le service (POST avec `body`, GET sinon) et donne sa réponse à lire."""
+    try:
+        url = urlsplit(address)
+        local = url.hostname in {"localhost", "127.0.0.1", "::1"}
+    except ValueError as error:
+        raise ServiceError(t("adresse du service invalide")) from error
+    if not url.hostname or not (
+        url.scheme == "https" or (url.scheme == "http" and local)
+    ):
+        raise ServiceError(t("l'adresse du service doit commencer par https://"))
+    headers = {"Content-Type": kind, "User-Agent": "michel"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    try:
+        request = urllib.request.Request(
+            f"{address.rstrip('/')}/{path}", data=body, headers=headers
+        )
+        with _opener.open(request, timeout=seconds) as response:
+            yield response
+    except urllib.error.HTTPError as error:
+        raise ServiceError(_http_reason(error), error.code) from error
+    except (OSError, ValueError, HTTPException) as error:
+        reason = getattr(error, "reason", None) or t("réponse inattendue")
+        raise ServiceError(
+            t("service injoignable ou incompatible ({reason})", reason=reason)
+        ) from error
+
+
+def read_object(raw: bytes) -> dict:
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ServiceError(t("service incompatible (réponse inattendue)"))
+    return data
+
+
+def _http_reason(error: urllib.error.HTTPError) -> str:
+    known = {401: t("clé API refusée"), 404: t("adresse ou modèle introuvable")}
+    if error.code in known:
+        return known[error.code]
+    try:
+        detail = json.loads(error.read(10_000))["error"]["message"]
+    except (OSError, ValueError, LookupError, TypeError):
+        detail = ""
+    reason = t("erreur {code} du service.", code=error.code)
+    return f"{reason} {redact(str(detail))[:200]}".strip()
