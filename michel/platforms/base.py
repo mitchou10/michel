@@ -40,19 +40,28 @@ class Running:
     activity: Activity
 
 
+AI_KEY = "api-key"
+VOICE_KEY = "voice-key"
+# Le nom affiché par le trousseau du système.
+KEY_LABELS = {
+    AI_KEY: "Clé API de Michel",
+    VOICE_KEY: "Clé de reconnaissance vocale de Michel",
+}
+
+
 class NoKeyring:
     """Pas de trousseau : aucune clé n'est lue, et surtout aucune n'est écrite."""
 
     def __init__(self, missing: Unsupported):
         self._missing = missing
 
-    def get(self) -> str:
+    def get(self, name: str = AI_KEY) -> str:
         return ""
 
-    def store(self, key: str) -> None:
+    def store(self, key: str, name: str = AI_KEY) -> None:
         raise self._missing
 
-    def delete(self) -> None:
+    def delete(self, name: str = AI_KEY) -> None:
         raise self._missing
 
 
@@ -214,7 +223,7 @@ class System:
         """Module qui ouvre l'outil de capture du système."""
         raise self.missing
 
-    # Clé API
+    # Clés des services
 
     def keyring(self) -> Any:
         return NoKeyring(self.missing)

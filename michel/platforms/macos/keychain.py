@@ -1,4 +1,6 @@
-"""Clé API dans le Trousseau de macOS. Peut bloquer : à appeler hors du fil GTK.
+"""Clés des services dans le Trousseau de macOS.
+
+Peut bloquer : à appeler hors du fil GTK.
 
 La commande `security` n'est pas utilisée : la clé serait visible dans la liste des
 processus, et tout programme pourrait ensuite la relire par cette même commande.
@@ -8,9 +10,9 @@ import ctypes
 from typing import Any
 
 from michel.i18n import t
+from michel.platforms.base import AI_KEY, KEY_LABELS
 
 _SERVICE = "io.github.mitchou10.Michel"
-_ACCOUNT = "api-key"
 _NOT_FOUND = -25300
 _FRAMEWORKS = "/System/Library/Frameworks"
 _UTF8 = 0x08000100
@@ -106,11 +108,6 @@ class _Keychain:
 
 
 _BYTES = ctypes.c_char_p
-_QUERY = {
-    "kSecClass": "kSecClassGenericPassword",
-    "kSecAttrService": _SERVICE,
-    "kSecAttrAccount": _ACCOUNT,
-}
 _keychain: _Keychain | None = None
 
 
@@ -121,29 +118,37 @@ def _open() -> _Keychain:
     return _keychain
 
 
+def _query(name: str) -> dict[str, Any]:
+    return {
+        "kSecClass": "kSecClassGenericPassword",
+        "kSecAttrService": _SERVICE,
+        "kSecAttrAccount": name,
+    }
+
+
 def _check(status: int) -> None:
     if status:
         raise KeyringError(t("trousseau inaccessible : {error}", error=status))
 
 
-def get() -> str:
-    status, data = _open().read(_QUERY | {"kSecReturnData": "kCFBooleanTrue"})
+def get(name: str = AI_KEY) -> str:
+    status, data = _open().read(_query(name) | {"kSecReturnData": "kCFBooleanTrue"})
     if status == _NOT_FOUND:
         return ""
     _check(status)
     return data.decode(errors="replace")
 
 
-def store(key: str) -> None:
+def store(key: str, name: str = AI_KEY) -> None:
     value = {"kSecValueData": key.encode()}
-    status = _open().call("SecItemUpdate", _QUERY, value)
+    status = _open().call("SecItemUpdate", _query(name), value)
     if status == _NOT_FOUND:
-        label = {"kSecAttrLabel": "Clé API de Michel"}
-        status = _open().call("SecItemAdd", _QUERY | label | value)
+        label = {"kSecAttrLabel": KEY_LABELS[name]}
+        status = _open().call("SecItemAdd", _query(name) | label | value)
     _check(status)
 
 
-def delete() -> None:
-    status = _open().call("SecItemDelete", _QUERY)
+def delete(name: str = AI_KEY) -> None:
+    status = _open().call("SecItemDelete", _query(name))
     if status != _NOT_FOUND:
         _check(status)
