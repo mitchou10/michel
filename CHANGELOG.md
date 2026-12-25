@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.0](https://github.com/mitchou10/michel/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* show alerts and take screenshots on macOS ([4da2318](https://github.com/mitchou10/michel/commit/4da231835e4696e87295f4ec6a4b69afdd5dfd7a))
+
+
+### Bug Fixes
+
+* open Michel again from the Dock on macOS ([6354a9a](https://github.com/mitchou10/michel/commit/6354a9a1d62465c77f72ae4b7fda3021b2352cdc))
+* open only the bar after a click on an alert on macOS ([f6ed453](https://github.com/mitchou10/michel/commit/f6ed4536003daffa42b0a5fb6fd9620e017050c3))
+* say when macOS refuses the alerts ([2ed6fe5](https://github.com/mitchou10/michel/commit/2ed6fe5c9f65dc16dcd2df1f6a8e310e0b2723ab))
+
 ## [0.9.0](https://github.com/mitchou10/michel/compare/v0.8.0...v0.9.0) (2026-12-25)
 
 
