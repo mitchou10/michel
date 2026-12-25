@@ -1,4 +1,4 @@
-"""Windows : tout sauf la capture d'écran, et l'interface n'y a pas été essayée."""
+"""Windows. Personne ne s'en est encore servi sur un vrai PC."""
 
 import os
 import re
@@ -11,8 +11,10 @@ from michel.i18n import N, t
 from michel.origin import Origin
 from michel.platforms.base import Running, System
 from michel.platforms.windows import (
+    alerts,
     commands,
     files,
+    launcher,
     proc,
     resolve,
     shortcuts,
@@ -43,6 +45,8 @@ class Windows(System):
         "Gardée dans le Gestionnaire d'identification de Windows, "
         "jamais dans un fichier"
     )
+    notifies = True
+    launcher = launcher
     startup = startup
     session_programs = re.compile(
         r"(?:.*\\)?(?:explorer|csrss|dwm|lsass|services|sihost|smss|svchost|wininit"
@@ -110,6 +114,19 @@ class Windows(System):
 
     def listen(self, actions: dict[str, Callable[[], object]]) -> None:
         shortcuts.listen(actions)
+
+    def clipboard_display(self) -> Any:
+        from gi.repository import Gdk
+
+        return Gdk.Display.get_default()  # Windows prévient de toutes les copies
+
+    def alerts(self) -> Any:
+        return alerts.Alerts()
+
+    def capture(self) -> Any:
+        from michel.platforms.windows import capture
+
+        return capture
 
     def keyring(self) -> Any:
         return vault

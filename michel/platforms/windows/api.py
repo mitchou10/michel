@@ -29,6 +29,7 @@ _KERNEL = {
     "Process32FirstW": (NUMBER, [HANDLE, HANDLE]),
     "Process32NextW": (NUMBER, [HANDLE, HANDLE]),
     "CreateFileW": (HANDLE, [TEXT, NUMBER, NUMBER, HANDLE, NUMBER, NUMBER, HANDLE]),
+    "GetModuleHandleW": (HANDLE, [TEXT]),
     "GetFileType": (NUMBER, [HANDLE]),
     "GetFinalPathNameByHandleW": (NUMBER, [HANDLE, TEXT, NUMBER, NUMBER]),
 }
@@ -40,7 +41,18 @@ _LIBRARIES = {
             [HANDLE, NUMBER, HANDLE, NUMBER, HANDLE],
         ),
     },
-    "shell32": {"CommandLineToArgvW": (HANDLE, [TEXT, HANDLE])},
+    "shell32": {
+        "CommandLineToArgvW": (HANDLE, [TEXT, HANDLE]),
+        "Shell_NotifyIconW": (NUMBER, [NUMBER, HANDLE]),
+    },
+    "ole32": {
+        "CoInitializeEx": (ctypes.c_int32, [HANDLE, NUMBER]),
+        "CoUninitialize": (None, []),
+        "CoCreateInstance": (
+            ctypes.c_int32,
+            [HANDLE, HANDLE, NUMBER, HANDLE, HANDLE],
+        ),
+    },
     "iphlpapi": {
         "GetExtendedTcpTable": (
             NUMBER,
@@ -61,6 +73,18 @@ _LIBRARIES = {
         "RegisterHotKey": (NUMBER, [HANDLE, ctypes.c_int, NUMBER, NUMBER]),
         "UnregisterHotKey": (NUMBER, [HANDLE, ctypes.c_int]),
         "GetMessageW": (ctypes.c_int, [HANDLE, HANDLE, NUMBER, NUMBER]),
+        "GetForegroundWindow": (HANDLE, []),
+        "GetWindowThreadProcessId": (NUMBER, [HANDLE, HANDLE]),
+        "CreateWindowExW": (
+            HANDLE,
+            [NUMBER, TEXT, TEXT, NUMBER, *[ctypes.c_int] * 4, *[HANDLE] * 4],
+        ),
+        "DestroyWindow": (NUMBER, [HANDLE]),
+        "SetWindowLongPtrW": (HANDLE, [HANDLE, ctypes.c_int, HANDLE]),
+        "DefWindowProcW": (ctypes.c_ssize_t, [HANDLE, NUMBER, HANDLE, HANDLE]),
+        "DispatchMessageW": (ctypes.c_ssize_t, [HANDLE]),
+        "LoadIconW": (HANDLE, [HANDLE, HANDLE]),
+        "SendMessageW": (ctypes.c_ssize_t, [HANDLE, NUMBER, HANDLE, HANDLE]),
         "PostThreadMessageW": (NUMBER, [NUMBER, NUMBER, HANDLE, HANDLE]),
     },
 }
