@@ -40,6 +40,9 @@ class Running:
     activity: Activity
 
 
+SOUND_RATE = 16_000  # par seconde, ce qu'attendent les modèles de reconnaissance
+SOUND_LIMIT = 65 * SOUND_RATE * 2  # octets : au cas où personne n'arrêterait le micro
+
 AI_KEY = "api-key"
 VOICE_KEY = "voice-key"
 # Le nom affiché par le trousseau du système.
@@ -225,7 +228,10 @@ class System:
 
     # Micro
 
-    hears = False  # sait ouvrir le micro
+    @property
+    def hears(self) -> bool:
+        """Sait ouvrir le micro."""
+        return False
 
     def microphone(self) -> Any:
         """Classe qui ouvre le micro. À n'appeler qu'en réponse à un clic."""

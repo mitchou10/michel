@@ -6,10 +6,10 @@ from email import message_from_bytes, policy
 import pytest
 
 from michel import i18n
-from michel.platforms.base import AI_KEY, VOICE_KEY
+from michel.platforms.base import AI_KEY, SOUND_RATE, VOICE_KEY
 from michel.service import ServiceError
 from michel.settings import Settings
-from michel.voice import AUTO, MAX_TEXT, RATE, Voice, beep, heard, spoken, wav
+from michel.voice import AUTO, MAX_TEXT, Voice, beep, heard, spoken, wav
 
 KEYS = {AI_KEY: "cle-ia", VOICE_KEY: "cle-voix"}
 
@@ -126,8 +126,8 @@ def test_no_address_is_never_accepted():
     [
         (b"", False),
         (b"\x01", False),
-        (bytes(RATE * 2), False),
-        (b"\x05\x00\xfb\xff" * RATE, False),
+        (bytes(SOUND_RATE * 2), False),
+        (b"\x05\x00\xfb\xff" * SOUND_RATE, False),
         (b"\x00\x80" * 10, True),
         (beep(), True),
     ],

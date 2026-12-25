@@ -5,14 +5,13 @@ from collections.abc import Callable
 import gi
 
 from michel.i18n import t
+from michel.platforms.base import SOUND_LIMIT, SOUND_RATE
 
-RATE = 16_000
-MAX_BYTES = 65 * RATE * 2  # au cas où personne ne l'arrêterait
 _PACKAGES = "gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good"
 _SOURCE = "pulsesrc client-name=Michel"
 _PIPELINE = (
     "{source} name=source ! audioconvert ! audioresample "
-    f"! audio/x-raw,format=S16LE,rate={RATE},channels=1 "
+    f"! audio/x-raw,format=S16LE,rate={SOUND_RATE},channels=1 "
     "! appsink name=sink emit-signals=true sync=false"
 )
 
@@ -55,7 +54,7 @@ class Microphone:
         if not self._data and self._listens_to_speakers():
             self._glib.idle_add(self._stop, t("aucun micro n'est branché"))
             return self._gst.FlowReturn.EOS
-        if len(self._data) < MAX_BYTES:
+        if len(self._data) < SOUND_LIMIT:
             self._data += buffer.extract_dup(0, buffer.get_size())
         return self._gst.FlowReturn.OK
 
@@ -75,7 +74,7 @@ class Microphone:
             self._failed(reason)
 
     def close(self) -> bytes:
-        """Coupe le micro et rend le son : 16 bits, une voie, `RATE` par seconde."""
+        """Coupe le micro et rend le son : 16 bits, une voie."""
         if self._open:
             self._open = False
             self._bus.remove_signal_watch()

@@ -17,13 +17,12 @@ from urllib.parse import urlsplit
 from michel import i18n, settings
 from michel.i18n import t
 from michel.llm import Recorder
-from michel.platforms.base import AI_KEY, VOICE_KEY
+from michel.platforms.base import AI_KEY, SOUND_RATE, VOICE_KEY
 from michel.render import clean
 from michel.service import MAX_RESPONSE, ServiceError, reach, read_object
 from michel.settings import Settings
 
 MAX_TEXT = 4000  # une minute de parole en fait environ 1000
-RATE = 16_000  # ce qu'attendent ces modèles
 _SILENCE = 100  # sur 32 768 : un micro coupé ne donne presque que des zéros
 AUTO = "auto"
 # Écrites dans leur propre langue, comme dans le choix de la langue de Michel.
@@ -94,10 +93,10 @@ def _points(sound: bytes) -> array.array:
 def beep() -> bytes:
     """Une seconde de son fabriqué, qui ne contient rien de privé."""
     return b"".join(
-        round(6000 * math.sin(2 * math.pi * 440 * n / RATE)).to_bytes(
+        round(6000 * math.sin(2 * math.pi * 440 * n / SOUND_RATE)).to_bytes(
             2, "little", signed=True
         )
-        for n in range(RATE)
+        for n in range(SOUND_RATE)
     )
 
 
@@ -107,7 +106,7 @@ def wav(data: bytes) -> bytes:
     with wave.open(output, "wb") as sound:
         sound.setnchannels(1)
         sound.setsampwidth(2)
-        sound.setframerate(RATE)
+        sound.setframerate(SOUND_RATE)
         sound.writeframes(data)
     return output.getvalue()
 
