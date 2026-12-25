@@ -24,9 +24,10 @@ def use(monkeypatch, system: System) -> System:
     return system
 
 
-@pytest.fixture(params=[System, Windows])
-def other(request, monkeypatch):
-    return use(monkeypatch, request.param())
+@pytest.fixture
+def other(monkeypatch):
+    """Un système dont Michel ne connaît rien."""
+    return use(monkeypatch, System())
 
 
 @pytest.mark.parametrize(
@@ -49,20 +50,17 @@ def test_linux_has_no_warning():
 
 
 @pytest.mark.parametrize("command", ["ls", "echo bonjour", "cd C:/x", "git status"])
-def test_no_command_looks_safe_when_its_language_is_unknown(monkeypatch, command):
-    use(monkeypatch, Windows())
+def test_no_command_looks_safe_when_its_language_is_unknown(other, command):
     event = analyse_command(command)
     assert event.level == "inconnu" and event.trust <= 60
-    assert "pas encore disponible sur Windows" in event.origin
+    assert f"pas encore disponible sur {other.name}" in event.origin
 
 
 def test_no_file_looks_safe_without_a_proof(other, tmp_path):
     path = tmp_path / "notes.txt"
     path.write_text("bonjour", encoding="utf-8")
     event = analyse_file(path)
-    assert event.level == "inconnu"
-    # Windows sait vérifier une signature : il nomme le fichier qui n'en a pas.
-    assert (path.name if isinstance(other, Windows) else other.name) in event.origin
+    assert event.level == "inconnu" and other.name in event.origin
 
 
 def test_common_signs_are_found_everywhere(other):
@@ -85,21 +83,16 @@ def test_what_is_missing_is_said_clearly(other, tmp_path):
         read(str(tmp_path))
 
 
-@pytest.mark.parametrize("here", [Windows(), System()])
-def test_a_file_that_cannot_be_isolated_stays_in_place(monkeypatch, tmp_path, here):
-    use(monkeypatch, here)
+def test_a_file_that_cannot_be_isolated_stays_in_place(other, tmp_path):
     path = tmp_path / "x.txt"
     path.write_text("bonjour", encoding="utf-8")
     gate = Gate(tmp_path / "data", lambda text: None)
-    events = [analyse_file(path)]
-    if not isinstance(here, Windows):  # lui sait lancer une commande
-        events.append(analyse_command("echo un"))
-    for event in events:
+    for event in (analyse_file(path), analyse_command("echo un")):
         [action] = actions_for(event)
         with pytest.raises(ActionError, match="non autorisée"):
             gate.execute(action)
         gate.grant(action)
-        with pytest.raises(ActionError, match=f"sur {here.name}"):
+        with pytest.raises(ActionError, match=f"sur {other.name}"):
             gate.execute(action)
         assert not gate.allowed(action)  # l'accord a servi
     assert path.exists() and not (tmp_path / "data").exists()
@@ -136,7 +129,7 @@ ssl.SSLContext.load_default_certs = lambda *_: None  # lirait le magasin de Wind
 sys.platform = "win32"
 from michel import actions, analysis, chats, llm, processes, reading, settings, slash
 from michel import archives, cli, demo, notify, provenance, setup, usage
-assert setup.main([]) == setup.main(["--launcher"]) == 1
+assert setup.main(["--launcher"]) == 1  # sans option, il s'installerait vraiment
 assert analysis.analyse_command("echo x").level == "inconnu"
 assert not [m for m in sys.modules if m.startswith("michel.platforms.linux")]
 """

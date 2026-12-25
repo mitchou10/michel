@@ -105,12 +105,28 @@ class System:
         """Origine de chaque fichier. Sans preuve, elle est toujours inconnue."""
         return dict.fromkeys(paths, self.unverified)
 
+    def command_origin(self, command: str) -> Origin:
+        """Origine la moins sûre parmi les programmes que lancerait la commande."""
+        return self.unverified
+
     def download_address(self, path: Path) -> str:
         """Adresse notée par le navigateur, ou « » si elle est inconnue."""
         return ""
 
+    def complete(self, path: str) -> bool:
+        """Ce chemin désigne-t-il un seul endroit, sur cette machine ?"""
+        return path.startswith("/")
+
     def open_file(self, path: str) -> int:
         """Ouvre en lecture, sans suivre un lien ni attendre un tube."""
+        raise self.missing
+
+    def isolate(self, source: Path, target: Path) -> None:
+        """Déplace un fichier là où il ne peut plus servir par accident."""
+        raise self.missing
+
+    def release(self, source: Path, destination: Path) -> str:
+        """Le remet en place, et dit dans quel état."""
         raise self.missing
 
     def why(self, error: OSError) -> str:

@@ -82,7 +82,7 @@ def find(paths: list[str]) -> dict[str, Origin]:
 
 _INTERPRETER = re.compile(
     r"(?:[Pp]ython[\d.]*|osascript|(?:ba|da|z|k|fi)?sh|perl[\d.]*|ruby[\d.]*|node|php[\d.]*|gjs"
-    r"|java|lua[\d.]*)$"
+    r"|java|lua[\d.]*)(?:\.exe)?$|(?i:powershell|pwsh|cmd|[cw]script|mshta)(?:\.exe)?$"
 )
 _BUILTINS = set(
     "alias bg break cd command continue declare dirs disown echo enable eval exec exit "
@@ -178,7 +178,7 @@ def _programs(command: str, depth: int = 0) -> list[Origin | str]:
 def of_command(command: str) -> Origin:
     """Origine la moins sûre parmi les programmes que lancerait la commande."""
     if not system().posix_shell:
-        return system().unverified
+        return system().command_origin(command)
     try:
         programs = _programs(command)
     except ValueError:  # guillemets non fermés

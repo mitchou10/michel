@@ -5,7 +5,6 @@ précise, sur une cible précise, et ne sert qu'une fois.
 """
 
 import json
-import shutil
 import subprocess
 import time
 from collections.abc import Callable
@@ -142,8 +141,12 @@ class Gate:
             target.with_suffix(".json").write_text(
                 json.dumps(vars(moved)), encoding="utf-8"
             )
-            shutil.move(source, target)
-            target.chmod(0o400)
+            try:
+                system().isolate(source, target)
+            except OSError:
+                if not target.exists():  # rien n'est parti : la note mentirait
+                    target.with_suffix(".json").unlink(missing_ok=True)
+                raise
         except OSError as error:
             raise ActionError(
                 t("quarantaine impossible : {error}", error=system().why(error))
@@ -155,16 +158,13 @@ class Gate:
         if destination.exists() or destination.is_symlink():
             raise ActionError(t("{path} existe déjà", path=destination))
         try:
-            shutil.move(source, destination)
-            destination.chmod(0o600)  # jamais exécutable après restauration
+            done = system().release(source, destination)
             source.with_suffix(".json").unlink(missing_ok=True)
         except OSError as error:
             raise ActionError(
                 t("restauration impossible : {error}", error=system().why(error))
             ) from error
-        return t("Fichier restauré, sans droit d'exécution."), replace(
-            event, quarantined=""
-        )
+        return done, replace(event, quarantined="")
 
 
 def _kill(event: Event) -> str:

@@ -39,7 +39,10 @@ _SENSITIVE = (
     "*/ntuser.dat*", "*/windows/system32/config/*", "*/windows/ntds/*",
     "*/microsoft/credentials/*", "*/microsoft/protect/*", "*/microsoft/vault/*",
     "*/google/chrome/*", "*/microsoft/edge/*", "*/mozilla/firefox/*",
-    "*/opera software/*", "*/psreadline/*", "*/appdata/local/michel/*",
+    "*/opera software/*", "*/vivaldi/*", "*/thunderbird/profiles/*", "*/gnupg/*",
+    "*/github cli/*", "*/gcloud/*", "*/appdata/local/packages/*", "*/unattend.xml",
+    "*/microsoft/outlook/*", "*/microsoft/crypto/*", "*/config/regback/*",
+    "*/psreadline/*", "*/appdata/local/michel/*",
     "/.vol/*",  # désigne un fichier par son numéro, donc sans son nom
     # fichiers
     "*/.env", "*/.env.*", "*/.netrc", "*/.pgpass", "*/.my.cnf", "*/.npmrc", "*/.pypirc",
@@ -113,7 +116,7 @@ def read(asked: str) -> str:
     if not system().reads_files:
         raise Refused(str(system().missing))
     path = os.path.normpath(os.path.expanduser(asked))
-    if not path.startswith("/") or "\0" in path:
+    if "\0" in path or not system().complete(path):
         raise Refused(t("il faut un chemin complet"))
     try:
         real = os.path.realpath(path)
@@ -133,4 +136,4 @@ def read(asked: str) -> str:
 
 
 def short(path: str) -> str:
-    return path.replace(f"{Path.home()}/", "~/")
+    return path.replace(f"{Path.home()}{os.sep}", f"~{os.sep}")
