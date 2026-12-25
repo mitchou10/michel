@@ -9,6 +9,7 @@ import re
 
 from michel.i18n import N
 from michel.models import CRITICAL, HIGH, LOW, MEDIUM
+from michel.patterns import Pattern
 
 _NET = (
     r"(?:\b(?:iwr|irm|curl|wget|invoke-webrequest|invoke-restmethod|start-bitstransfer)"
@@ -25,8 +26,7 @@ _ROOT = (
 _END = r"(?=\s|[;&|]|$)"
 _AUTORUN = r"currentversion[\\/]+run(?:once)?\b"
 
-# « … » sépare des morceaux à trouver dans l'ordre sur une même ligne, « ¶ » dans tout
-# le texte. Un seul grand motif avec `.*` prendrait des minutes sur un texte piégé.
+# « … » et « ¶ » séparent des morceaux à trouver dans l'ordre : voir `patterns.py`.
 _RULES: list[tuple[int, str, list[str]]] = [
     (
         HIGH,
@@ -184,39 +184,10 @@ _RULES: list[tuple[int, str, list[str]]] = [
 ]
 
 
-def _compiled(rule: str) -> tuple[list[re.Pattern[str]], bool]:
-    parts = re.split("[…¶]", rule)
-    return [re.compile(part, re.I | re.M) for part in parts], "¶" in rule
-
-
 _COMPILED = [
-    (penalty, reason, [_compiled(rule) for rule in rules])
+    (penalty, reason, [Pattern(rule, re.I | re.M) for rule in rules])
     for penalty, reason, rules in _RULES
 ]
-
-
-def _matches(text: str, parts: list[re.Pattern[str]], anywhere: bool) -> bool:
-    """Cherche les morceaux dans l'ordre, en lisant chaque ligne une seule fois."""
-    first, *others = parts
-    start = 0
-    while match := first.search(text, start):
-        if not others:
-            return True
-        end = -1 if anywhere else text.find("\n", match.end())
-        end = len(text) if end < 0 else end
-        position = match.end()
-        for part in others:
-            following = part.search(text, position, end)
-            if following is None:
-                break
-            position = following.end()
-        else:
-            return True
-        start = end + 1
-        if start > len(text):
-            break
-    return False
-
 
 # Noms que personne n'a de raison honnête de couper en morceaux.
 _NAMES = re.compile(
@@ -265,8 +236,8 @@ def check(text: str, depth: int = 0) -> list[tuple[int, str]]:
     simple = plain(text)
     found = [
         (penalty, reason)
-        for penalty, reason, rules in _COMPILED
-        if any(_matches(simple, parts, anywhere) for parts, anywhere in rules)
+        for penalty, reason, patterns in _COMPILED
+        if any(pattern.search(simple) for pattern in patterns)
     ]
     count = len(_NAMES.findall(text))
     if len(_NAMES.findall(simple)) > count:

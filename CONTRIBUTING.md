@@ -77,9 +77,11 @@ Michel reads hostile content and can act on the machine. Every change must keep 
 Add a group, a severity, a pattern and a readable reason to `_RULES` in
 [rules.py](michel/rules.py). The group says what the rule reads: `SHARED` (any text), `SHELL`
 (Linux and macOS commands), `LINUX` or `MACOS`. PowerShell and `cmd` patterns go in
-[windows_rules.py](michel/windows_rules.py), without a group. Then add two tests in
-[test_rules.py](tests/test_rules.py), [test_macos.py](tests/test_macos.py) or
-[test_windows.py](tests/test_windows.py): a command that must be flagged, and a similar ordinary command that must not.
+[windows_rules.py](michel/windows_rules.py), without a group. To say "then, later on the line",
+write `…` instead of `.*`: [patterns.py](michel/patterns.py) keeps the analysis fast on crafted
+text. Then add two tests in [test_rules.py](tests/test_rules.py),
+[test_macos.py](tests/test_macos.py) or [test_windows.py](tests/test_windows.py): a command that
+must be flagged, and a similar ordinary command that must not.
 
 ### A translation
 
