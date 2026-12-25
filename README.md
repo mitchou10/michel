@@ -25,7 +25,7 @@ and English.
   clears the clipboard.
 - **Reads a screenshot**, with an AI model that sees images: a [fake update or CAPTCHA](docs/capture/README.md)
   is neither a file nor a command.
-- **Listens to you**, on Linux and macOS, if you choose a service: [dictate](docs/voix/README.md) in the bar, then
+- **Listens to you**, if you choose a service: [dictate](docs/voix/README.md) in the bar, then
   read the text before sending it.
 - **Asks an AI**, if you connect one: a [second opinion](docs/ia/README.md), a
   [step-by-step investigation](docs/analyse/README.md), or a
