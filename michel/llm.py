@@ -7,12 +7,8 @@ import json
 import re
 import secrets
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable
-from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -22,12 +18,13 @@ from michel.i18n import meta, t
 from michel.models import Event, Spent
 from michel.platforms import system
 from michel.redact import looks_like_password, redact
+from michel.service import MAX_RESPONSE, reach, read_object
+from michel.service import ServiceError as LLMError
 from michel.settings import Settings
 from michel.usage import spent
 from michel.vision import Picture
 
 MAX_PROMPT = 8000
-MAX_RESPONSE = 1_000_000
 # Le contenu analysé peut manipuler le LLM : il ne relève le score que d'un peu.
 MAX_RAISE = 20
 MAX_TRUST = 90  # personne ne garantit rien, l'IA non plus
@@ -104,12 +101,6 @@ MAX_HISTORY = 20_000  # caractères des échanges précédents renvoyés à l'IA
 MAX_COMMAND = 1000
 
 
-class LLMError(Exception):
-    def __init__(self, message: str, status: int = 0):
-        super().__init__(message)
-        self.status = status  # code HTTP, s'il y en a un
-
-
 @dataclass(frozen=True)
 class Reply:
     """Réponse de l'IA, ou ce qu'elle demande pour pouvoir répondre."""
@@ -149,59 +140,17 @@ def _ignore(_model: str, _usage: object, _price: tuple[float, float] | None) -> 
     pass
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None  # la clé suivrait la redirection vers un autre serveur
-
-
-_opener = urllib.request.build_opener(_NoRedirect)
-
-
-@contextmanager
 def _open(config: Settings, key: str, path: str, body: dict | None = None):
-    """Appelle le service (POST avec `body`, GET sinon) et donne sa réponse à lire."""
-    try:
-        url = urlsplit(config.base_url)
-        local = url.hostname in {"localhost", "127.0.0.1", "::1"}
-    except ValueError as error:
-        raise LLMError(t("adresse du service invalide")) from error
-    if not url.hostname or not (
-        url.scheme == "https" or (url.scheme == "http" and local)
-    ):
-        raise LLMError(t("l'adresse du service doit commencer par https://"))
-    headers = {"Content-Type": "application/json", "User-Agent": "michel"}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    try:
-        request = urllib.request.Request(
-            f"{config.base_url.rstrip('/')}/{path}",
-            data=json.dumps(body).encode() if body else None,
-            headers=headers,
-        )
-        # Une image demande plus de temps, surtout à un modèle local.
-        seen = body and vision.pictured(body["messages"])
-        limit = 120 if seen else 45 if body else 15
-        with _opener.open(request, timeout=limit) as response:
-            yield response
-    except urllib.error.HTTPError as error:
-        raise LLMError(_http_reason(error), error.code) from error
-    except (OSError, ValueError, HTTPException) as error:
-        reason = getattr(error, "reason", None) or t("réponse inattendue")
-        raise LLMError(
-            t("service injoignable ou incompatible ({reason})", reason=reason)
-        ) from error
-
-
-def _load(raw: bytes) -> dict:
-    data = json.loads(raw)
-    if not isinstance(data, dict):
-        raise LLMError(t("service incompatible (réponse inattendue)"))
-    return data
+    # Une image demande plus de temps, surtout à un modèle local.
+    seen = body and vision.pictured(body["messages"])
+    seconds = 120 if seen else 45 if body else 15
+    data = json.dumps(body).encode() if body else None
+    return reach(config.base_url, key, path, data, seconds=seconds)
 
 
 def _call(config: Settings, key: str, path: str, body: dict | None = None) -> dict:
     with _open(config, key, path, body) as response:
-        return _load(response.read(MAX_RESPONSE))
+        return read_object(response.read(MAX_RESPONSE))
 
 
 def _whole(data: dict) -> tuple[str, object, object]:
@@ -216,7 +165,7 @@ def _pieces(response, on_text: OnText) -> tuple[str, object, object]:
     """Lit une réponse envoyée morceau par morceau (« server-sent events »)."""
     line = response.readline(MAX_RESPONSE)
     if line.lstrip().startswith(b"{"):  # le service a tout envoyé d'un coup
-        return _whole(_load(line + response.read(MAX_RESPONSE)))
+        return _whole(read_object(line + response.read(MAX_RESPONSE)))
     text, usage, model, size, finished = "", None, None, 0, False
     while line and size < MAX_RESPONSE:
         size += len(line)
@@ -225,7 +174,7 @@ def _pieces(response, on_text: OnText) -> tuple[str, object, object]:
             finished = True
             break
         if line.startswith(b"data:") and value:
-            data = _load(value)
+            data = read_object(value)
             if data.get("error"):
                 reason = redact(str(data["error"]))[:200]
                 raise LLMError(t("le service a échoué : {reason}", reason=reason))
@@ -340,18 +289,6 @@ def _shorten(text: str, limit: int = MAX_PROMPT) -> str:
         return text
     half = limit // 2
     return f"{text[:half]}\n[…]\n{text[-half:]}"
-
-
-def _http_reason(error: urllib.error.HTTPError) -> str:
-    known = {401: t("clé API refusée"), 404: t("adresse ou modèle introuvable")}
-    if error.code in known:
-        return known[error.code]
-    try:
-        detail = json.loads(error.read(10_000))["error"]["message"]
-    except (OSError, ValueError, LookupError, TypeError):
-        detail = ""
-    reason = t("erreur {code} du service.", code=error.code)
-    return f"{reason} {redact(str(detail))[:200]}".strip()
 
 
 def _messages(system: str, user: str) -> list[dict]:
