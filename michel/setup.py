@@ -13,7 +13,7 @@ def main(argv: list[str]) -> int:
         print(system().missing, file=sys.stderr)
         return 1
     if "--launcher" in argv:
-        part.add()
+        part.remove() if "--remove" in argv else part.add()
     elif "--remove" in argv:
         part.uninstall()
     else:

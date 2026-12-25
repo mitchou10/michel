@@ -255,11 +255,7 @@ class Preferences(Adw.PreferencesDialog):
             return
         present = launcher.installed()
         self.launch_button.set_label(t("Retirer") if present else t("Ajouter"))
-        self.launcher.set_subtitle(
-            t("Le dock et Alt+Tab montrent aussi cette icône")
-            if present
-            else t("Ajoute un lanceur, avec cette icône, dans ton dossier personnel")
-        )
+        self.launcher.set_subtitle(t(launcher.PRESENT if present else launcher.ABSENT))
 
     def _toggle_launcher(self, _button) -> None:
         launcher = system().launcher
