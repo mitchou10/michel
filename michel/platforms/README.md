@@ -16,7 +16,8 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | | Linux | macOS | Windows |
 |---|---|---|---|
 | Règles sur une commande, un fichier, une copie | oui | oui | écrit |
-| Origine d'un programme | oui | écrit | non |
+| Origine d'un fichier | oui | écrit | écrit |
+| Origine des programmes d'une commande | oui | écrit | non |
 | Processus en cours | oui | écrit | non |
 | Site d'un téléchargement | oui | écrit | écrit |
 | Lancer une commande | oui | écrit | écrit |
@@ -43,8 +44,20 @@ fixe : ce que Michel a jugé est exactement ce qui tourne. Pour une commande pro
 écrire `cmd /c "…"`. La protection de PowerShell contre les scripts inconnus reste active. Au
 bout de 5 minutes, la commande et tout ce qu'elle a lancé sont arrêtés.
 
-L'origine des programmes n'y est pas encore vérifiée : chaque commande reste « inconnue » et
-demande la confirmation renforcée.
+L'origine des programmes d'une commande n'y est pas encore vérifiée : chaque commande reste
+« inconnue » et demande la confirmation renforcée.
+
+## Origine d'un fichier sur Windows
+
+| Ce que Michel trouve | Score maximal |
+|---|---|
+| livré avec Windows, signé par Microsoft | 100 |
+| signature valide d'un autre auteur, ou d'un autre logiciel de Microsoft | 75 |
+| signature absente ou abîmée | 60, inconnu |
+
+PowerShell relit le fichier sans l'exécuter, et connaît aussi les fichiers de Windows signés dans
+un catalogue. Une signature dit qui a fait un programme, pas qu'il est sans danger. Michel ne
+vérifie pas si elle a été révoquée : il faudrait Internet.
 
 ## Origine d'un programme sur macOS
 

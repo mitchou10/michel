@@ -1,12 +1,13 @@
-"""Windows : les règles, les commandes et le site d'un téléchargement."""
+"""Windows : règles, commandes, signatures et site d'un téléchargement."""
 
 import os
 import subprocess
 from pathlib import Path
 
 from michel.i18n import N
+from michel.origin import Origin
 from michel.platforms.base import System
-from michel.platforms.windows import commands
+from michel.platforms.windows import commands, signatures
 
 MAX_NOTE = 65_536
 
@@ -30,6 +31,9 @@ class Windows(System):
 
     def data_dir(self) -> Path:
         return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+
+    def origins(self, paths: list[str]) -> dict[str, Origin]:
+        return signatures.find(paths)
 
     def download_address(self, path: Path) -> str:
         try:

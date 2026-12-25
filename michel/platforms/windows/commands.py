@@ -6,13 +6,16 @@ from pathlib import Path
 from typing import Any
 
 _HANDLE = ctypes.c_void_p
-_NO_WINDOW = 0x08000000
+NO_WINDOW = 0x08000000
 # Sans cela, les accents arrivent dans l'ancien codage de la console.
 _UTF8 = "try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }\n"
 
 
 def _kernel() -> Any:
-    kernel: Any = getattr(ctypes, "WinDLL")("kernel32", use_last_error=True)  # noqa: B009
+    library = getattr(ctypes, "WinDLL", None)
+    if library is None:
+        raise OSError("Windows")  # simulé sur un autre système, pour les tests
+    kernel: Any = library("kernel32", use_last_error=True)
     kernel.GetSystemDirectoryW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint]
     kernel.CreateJobObjectW.argtypes = [_HANDLE, ctypes.c_wchar_p]
     kernel.CreateJobObjectW.restype = _HANDLE
@@ -77,7 +80,7 @@ class Command(subprocess.Popen[bytes]):
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             cwd=Path.home(),
-            creationflags=_NO_WINDOW,
+            creationflags=NO_WINDOW,
         )
         try:
             self.job.add(self)

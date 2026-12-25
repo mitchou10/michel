@@ -315,6 +315,8 @@
   "{tool} ne répond pas": "{tool} is not responding",
   "livré avec macOS, sur son volume protégé": "shipped with macOS, on its protected volume",
   "signé par Apple": "signed by Apple",
+  "livré avec Windows, signé par Microsoft": "shipped with Windows, signed by Microsoft",
+  "signé par {name}": "signed by {name}",
   "signé par l'App Store": "signed by the App Store",
   "signé par {name}, développeur identifié par Apple": "signed by {name}, a developer identified by Apple",
   "Homebrew {name}, dans un dossier que tout programme peut modifier": "Homebrew {name}, in a folder any program can change",

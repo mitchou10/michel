@@ -25,6 +25,8 @@ _KINDS = {
     "apple": (100, N("signé par Apple")),
     "store": (75, N("signé par l'App Store")),
     "signed": (75, N("signé par {name}, développeur identifié par Apple")),
+    "windows": (100, N("livré avec Windows, signé par Microsoft")),
+    "publisher": (75, N("signé par {name}")),
     "homebrew": (
         UNKNOWN_TRUST,
         N("Homebrew {name}, dans un dossier que tout programme peut modifier"),
@@ -55,8 +57,8 @@ class Origin:
 
     @property
     def verified(self) -> bool:
-        """Contenu garanti par le paquet dont il vient, ou par Apple."""
-        return self.kind in {"package", "snap", "sealed", "apple"}
+        """Contenu garanti par le paquet dont il vient, par Apple ou par Microsoft."""
+        return self.kind in {"package", "snap", "sealed", "apple", "windows"}
 
     def __str__(self) -> str:
         name = self.name
