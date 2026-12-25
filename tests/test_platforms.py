@@ -130,6 +130,8 @@ sys.platform = "win32"
 from michel import actions, analysis, chats, llm, processes, reading, settings, slash
 from michel import archives, cli, demo, notify, provenance, setup, usage
 assert setup.main(["--launcher"]) == 1  # sans option, il s'installerait vraiment
+from michel.platforms.windows import shell
+shell.ask = lambda *_: ""  # sans réponse de PowerShell, même sur un vrai Windows
 assert analysis.analyse_command("echo x").level == "inconnu"
 assert not [m for m in sys.modules if m.startswith("michel.platforms.linux")]
 """

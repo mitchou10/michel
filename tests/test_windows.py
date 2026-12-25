@@ -16,7 +16,7 @@ from michel.analysis import analyse_clipboard, analyse_command, analyse_file
 from michel.intent import understand
 from michel.origin import Origin
 from michel.platforms import windows
-from michel.platforms.windows import Windows, commands, shell, signatures
+from michel.platforms.windows import Windows, commands, resolve, shell, signatures
 from michel.reading import names_secret, sensitive
 
 
@@ -238,14 +238,17 @@ def test_command_keeps_the_protections_of_powershell():
     assert not any("policy" in option.casefold() for option in options)
 
 
-def test_command_needs_consent_and_is_always_risky(gate, monkeypatch):
+@pytest.mark.parametrize("known", [True, False])
+def test_command_always_needs_consent(gate, monkeypatch, known):
     def refuse(command):
         raise AssertionError(command)
 
     monkeypatch.setattr(platforms, "_system", Windows())
     monkeypatch.setattr(commands, "Command", refuse)
+    source = Origin("builtin" if known else "unknown", "Get-Date")
+    monkeypatch.setattr(resolve, "of_command", lambda _command: source)
     [action] = actions_for(analyse_command("Get-Date"))
-    assert action.risky  # l'origine n'est pas encore vérifiée
+    assert action.risky is not known  # confirmation renforcée dans le doute
     with pytest.raises(ActionError):
         gate.execute(action)
 
