@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 import zlib
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from michel.platforms.windows import (
     copied,
     files,
     launcher,
+    microphone,
     overlay,
     proc,
     resolve,
@@ -602,3 +604,99 @@ def test_icon_of_the_application():
     for index, (image, side) in enumerate(zip(images, (16, 0), strict=True)):
         width, *_, length, start = struct.unpack_from("<4B2H2I", icon, 6 + 16 * index)
         assert width == side and icon[start : start + length] == image
+
+
+# Micro
+
+
+class Winmm:
+    """`winmm` de façade : rend un son à la fermeture, et note les appels."""
+
+    def __init__(self):
+        self.calls, self.wrong, self.count = [], "", 1
+
+    def waveInGetNumDevs(self):
+        return self.count
+
+    def waveInOpen(self, handle, _device, _sound, *_):
+        handle._obj.value = 1
+        return self._called("Open")
+
+    def waveInAddBuffer(self, _handle, piece, _size):
+        self.piece = piece._obj
+        return self._called("AddBuffer")
+
+    def waveInReset(self, _handle):
+        ctypes.memmove(self.piece.data, b"abcd", 4)
+        self.piece.recorded = 4
+        return self._called("Reset")
+
+    def _called(self, name):
+        self.calls.append(name)
+        return int(name == self.wrong)
+
+    def __getattr__(self, name):
+        return lambda *_: self._called(name.removeprefix("waveIn"))
+
+
+@pytest.fixture
+def winmm(monkeypatch):
+    fake = Winmm()
+    monkeypatch.setattr(microphone, "library", lambda _name: fake)
+    monkeypatch.setattr(microphone, "_choices", lambda: ["Allow"])
+    return fake
+
+
+def refuse(reason):
+    raise AssertionError(reason)
+
+
+def test_sound_comes_back_once_the_microphone_is_closed(winmm):
+    mic = microphone.Microphone(refuse)
+    assert winmm.calls == ["Open", "PrepareHeader", "AddBuffer", "Start"]
+    assert mic.close() == b"abcd"
+    assert winmm.calls[4:] == ["Stop", "Reset", "UnprepareHeader", "Close"]
+    assert mic.close() == b"" and len(winmm.calls) == 8  # fermé une seule fois
+
+
+@pytest.mark.parametrize("wrong", ["PrepareHeader", "Start"])
+def test_a_microphone_that_does_not_start_is_released(winmm, wrong):
+    winmm.piece = microphone._Piece()
+    winmm.piece.data = ctypes.addressof(room := ctypes.create_string_buffer(4))
+    winmm.wrong = wrong
+    with pytest.raises(OSError, match="introuvable"):
+        microphone.Microphone(refuse)
+    assert winmm.calls[-1] == "Close" and room
+
+
+def test_a_blocked_or_missing_microphone_is_said(winmm, monkeypatch):
+    winmm.count = 0
+    with pytest.raises(OSError, match="branché"):
+        microphone.Microphone(refuse)
+    monkeypatch.setattr(microphone, "_choices", lambda: ["Allow", "Deny"])
+    with pytest.raises(OSError, match="Paramètres"):
+        microphone.Microphone(refuse)
+    assert winmm.calls == []
+
+
+@real
+def test_real_privacy_choice_is_read():
+    assert set(microphone._choices()) <= {"Allow", "Deny", "Prompt"}
+
+
+@real
+@pytest.mark.skipif(
+    "CI" not in os.environ, reason="n'ouvre jamais le micro de quelqu'un"
+)
+def test_real_microphone():
+    """Les machines de GitHub n'ont pas toutes un micro : le refus doit être clair."""
+    try:
+        mic = microphone.Microphone(refuse)
+    except OSError as error:
+        assert str(error)
+        warnings.warn(f"micro : {error}", stacklevel=1)  # visible dans la CI
+        return
+    time.sleep(1.5)
+    sound = mic.close()
+    warnings.warn(f"micro : {len(sound)} octets", stacklevel=1)
+    assert 16_000 < len(sound) < 64_000

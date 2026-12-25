@@ -504,6 +504,7 @@
   "aucun micro n'est branché": "no microphone is plugged in",
   "Choisis d'abord le service dans les réglages.": "Choose the service in the settings first.",
   "macOS te demande ton accord : réponds, puis reclique sur le micro": "macOS is asking for your consent: answer, then click the microphone again",
+  "Windows refuse l'accès au micro. Pour l'autoriser : Paramètres, Confidentialité et sécurité, puis Microphone": "Windows refuses access to the microphone. To allow it: Settings, Privacy & security, then Microphone",
   "macOS refuse l'accès au micro. Pour l'autoriser : Réglages Système, Confidentialité et sécurité, puis Micro": "macOS refuses access to the microphone. To allow it: System Settings, Privacy & Security, then Microphone",
   "Finir de dicter": "Finish dictating",
   "Dicter": "Dictate",
