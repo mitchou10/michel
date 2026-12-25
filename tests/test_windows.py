@@ -16,7 +16,7 @@ from michel.analysis import analyse_clipboard, analyse_command, analyse_file
 from michel.intent import understand
 from michel.origin import Origin
 from michel.platforms import windows
-from michel.platforms.windows import Windows, commands, signatures
+from michel.platforms.windows import Windows, commands, shell, signatures
 from michel.reading import names_secret, sensitive
 
 
@@ -317,9 +317,9 @@ def test_a_signature_is_not_always_a_perfect_score():
 def test_a_file_without_an_answer_is_unknown(monkeypatch, tmp_path):
     path = tmp_path / "x.exe"
     path.write_bytes(b"MZ")
-    monkeypatch.setattr(signatures, "_ask", lambda _paths: "")
+    monkeypatch.setattr(shell, "ask", lambda *_: "")
     assert signatures.find([str(path)])[str(path)].unknown
-    monkeypatch.setattr(signatures, "_ask", lambda _paths: 1 / 0)
+    monkeypatch.setattr(shell, "ask", lambda *_: 1 / 0)
     absent = str(tmp_path / "absent.exe")
     assert signatures.find([absent])[absent].unknown  # sans rien demander
 
