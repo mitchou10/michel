@@ -1,8 +1,12 @@
 """Point d'entrée de Michel.app."""
 
+import os
 import sys
 
-from michel import app, setup
+# Sinon la fenêtre reste noire : vu sur macOS 15, avec GTK de Homebrew.
+os.environ.setdefault("GSK_RENDERER", "cairo")
+
+from michel import app, setup  # noqa: E402
 
 if __name__ == "__main__":
     if "--setup" in sys.argv:  # lancement avec la session ; « --remove » l'annule
