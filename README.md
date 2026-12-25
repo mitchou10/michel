@@ -121,17 +121,18 @@ it understands.
 
 ## Your data
 
-- **Local by default.** Nothing goes over the network until you turn on the AI.
+- **Local by default.** Nothing goes over the network until you turn on the AI or
+  [speech recognition](docs/voix/README.md). Michel does not use the microphone yet.
 - **Your choice of service.** Any OpenAI-compatible API works, including one on your machine.
 - **What the AI receives** is limited: doubtful items, your questions, and what you agree to send
   after seeing it. [Full list](docs/ia/README.md). Known secrets are hidden first, but this filter
   can miss some. Nothing is hidden for you in a [screenshot](docs/capture/README.md): you crop it or
   black out parts before sending.
-- **API key**: kept in the keyring of your system, never in a file.
+- **API keys**: kept in the keyring of your system, never in a file.
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
-| API key | GNOME keyring | Keychain | Credential Manager |
+| API keys | GNOME keyring | Keychain | Credential Manager |
 | Settings | `~/.config/michel` | `~/Library/Application Support/michel` | `%APPDATA%\michel` |
 | Conversations and quarantine | `~/.local/share/michel` | same folder | `%LOCALAPPDATA%\michel` |
 

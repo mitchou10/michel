@@ -85,7 +85,7 @@ Sous Ubuntu :
 
 Tes données restent : les réglages dans `~/.config/michel`, les conversations et les **fichiers en
 quarantaine** dans `~/.local/share/michel`. Restaure ceux que tu veux garder avant de supprimer ce
-dossier. La clé API se supprime dans les réglages.
+dossier. Les clés API se suppriment dans les réglages.
 
 Si tu avais choisi une autre icône, il reste aussi un petit lanceur dans
 `~/.local/share/applications`. Le bureau l'ignore une fois le paquet retiré.
