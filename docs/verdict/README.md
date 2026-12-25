@@ -17,6 +17,10 @@ points, une seule fois :
 | haute | 65 | script d'internet lancé directement |
 | critique | 90 | effacement du dossier personnel, clés envoyées ailleurs |
 
+Michel reconnaît aussi les commandes PowerShell et `cmd` suspectes, même sous Linux : un script
+Windows peut arriver dans un téléchargement ou une copie. Il lit celles qui sont cachées en
+base64 ou coupées en morceaux.
+
 ## D'où vient le programme
 
 Ne rien trouver de suspect ne suffit pas pour un bon score. Michel cherche aussi une preuve
