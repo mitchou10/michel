@@ -5,7 +5,8 @@ classique. Michel peut la vérifier avant que tu la colles, de deux façons.
 
 ## Avec le raccourci
 
-Copie, puis appuie sur **Super+Maj+J** : la barre s'ouvre avec le verdict.
+Copie, puis appuie sur **Super+Maj+J** : la barre s'ouvre avec le verdict. Sous Windows et sur Mac,
+c'est [un autre raccourci](../installation/README.md).
 
 Il s'[ajoute dans les réglages](../installation/README.md). Si tu avais ajouté Super+J avant l'arrivée de ce
 raccourci, clique une fois sur « Retirer », puis « Ajouter ». Sans raccourci, écris `presse-papier` dans la barre.
