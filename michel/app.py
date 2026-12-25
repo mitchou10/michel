@@ -741,6 +741,16 @@ class Michel(Adw.Application):
             self.open_window()
         return 0
 
+    def do_activate(self) -> None:
+        """Icône du Dock de macOS, ou alerte : celle-ci ouvre déjà la barre."""
+
+        def look() -> bool:
+            if not any(window.get_visible() for window in self.get_windows()):
+                self.open_window()
+            return GLib.SOURCE_REMOVE
+
+        GLib.timeout_add(500, look)
+
     def _apply_watch(self) -> str:
         """Suit les réglages. Renvoie ce qui empêche une surveillance, ou « »."""
         current = settings.load()

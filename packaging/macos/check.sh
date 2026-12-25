@@ -66,7 +66,15 @@ cliclick m:800,90 w:300 c:836,80
 check "le clic ouvre la barre" bar_opens
 cat "$out/alerte.log"
 sleep 2
+check "et rien d'autre" [ "$(windows)" = 1 ]
 picture 3-clic
+cliclick kp:esc
+sleep 1
+check "Échap ferme la barre" [ "$(windows)" = 0 ]
+open "$app"
+sleep 3
+check "l'icône rouvre la fenêtre" [ "$(windows)" = 1 ]
+picture 3-icone
 stop
 
 echo "== Capture, lancée d'ici : ce terminal a déjà le droit de voir l'écran"
