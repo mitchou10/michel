@@ -2,6 +2,8 @@ from dataclasses import dataclass
 
 from michel.i18n import N
 
+# Points retirés par un signe, du plus léger au plus grave.
+LOW, MEDIUM, HIGH, CRITICAL = 10, 35, 65, 90
 SAFE_TRUST = 70
 UNKNOWN_TRUST = 60  # score maximal sans preuve d'origine
 

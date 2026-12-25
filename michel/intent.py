@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
 from michel.i18n import meta
+from michel.platforms import system
 from michel.rules import LOW, check_text
 
 _POLITE = re.compile(
@@ -53,6 +54,13 @@ _PROCESSES = re.compile(
 )
 _HELLO = re.compile(r"^(?:bonjour|bonsoir|salut|coucou|hello)(?:\s+michel)?\W*$", re.I)
 _HELP = re.compile(r"^(?:aide|help|\?|que sais[- ]tu faire\s*\??)$", re.I)
+# Ni `cmd` ni PowerShell ne gardent ces commandes dans des fichiers.
+_WINDOWS = re.compile(
+    r"(?:(?:add|clear|copy|get|install|invoke|move|new|out|remove|rename|set|start|stop"
+    r"|test|uninstall|write)-[a-z]{3,}|(?:dir|type|copy|move|del|ren|md|rd|cls|set|start"
+    r"|ver|vol|assoc))(?:\s|$)",
+    re.I,
+)
 _BUILTINS = {"cd", "eval", "exec", "export", "history", "source", "unset", "alias"}
 
 
@@ -78,6 +86,8 @@ def _is_command(text: str) -> bool:
     if not words:
         return False
     if words[0] in _BUILTINS or shutil.which(words[0]):
+        return True
+    if not system().posix_shell and _WINDOWS.match(text):
         return True
     return any(penalty > LOW for penalty, _ in check_text(text))
 

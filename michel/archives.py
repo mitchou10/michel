@@ -21,6 +21,7 @@ from michel.rules import (
     SCRIPTS,
     Finding,
     check_text,
+    script_text,
 )
 
 MAX_MEMBERS = 5000
@@ -78,7 +79,7 @@ class _Report:
         if self._scripts > MAX_SCRIPTS:
             self.found.append((LOW, _PARTIAL))
             return
-        text = (start + file.read(MAX_SCRIPT)).decode(errors="replace")
+        text = script_text(start + file.read(MAX_SCRIPT))
         # Un paquet a le droit de s'installer : seul le plus grave y est anormal.
         # Un gros projet contient beaucoup de scripts : seul le pire signe compte,
         # sinon la somme rendrait toute archive dangereuse.

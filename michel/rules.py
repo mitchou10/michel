@@ -6,11 +6,12 @@ import stat
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from michel import windows_rules
 from michel.i18n import N, t
+from michel.models import CRITICAL, HIGH, LOW, MEDIUM
 from michel.platforms import system
 from michel.render import clean
 
-LOW, MEDIUM, HIGH, CRITICAL = 10, 35, 65, 90
 MAX_CONTENT = 1_000_000
 
 _SH = r"(?:\S*/)?(?:(?:ba|z|da|k|fi)?sh|python[\d.]*|perl|ruby|node)\b"
@@ -180,13 +181,6 @@ _RULES = [
         r"|\blaunchctl\s+(?:load|bootstrap|submit|enable)\b",
         N("s'installe pour se relancer automatiquement"),
     ),
-    (
-        WINDOWS,
-        HIGH,
-        r"(?i)\bpowershell(?:\.exe)?\b[^\n]*\s-e\w*\s+[a-z0-9+/=]{20,}"
-        r"|\bmshta(?:\.exe)?\s+https?://",
-        N("commande Windows masquée, typique des faux CAPTCHA"),
-    ),
     (SHELL, LOW, r"(?:^|[;&|]\s*)sudo\s", N("demande les droits administrateur")),
 ]
 _COMPILED = [(group, p, re.compile(rx, re.M), text) for group, p, rx, text in _RULES]
@@ -195,12 +189,16 @@ _LOCAL = re.compile(r"localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.
 
 PROGRAMS = set(
     ".exe .scr .bat .cmd .msi .ps1 .vbs .js .jar .sh .run .appimage .desktop .deb "
-    ".rpm .lnk .hta .pkg .dmg .command .scpt".split()
+    ".rpm .lnk .hta .pkg .dmg .command .scpt .vbe .jse .wsf .wsh .cpl .pif .reg "
+    ".chm .msix .appx .appinstaller".split()
 )
 _DOCUMENTS = set(
     ".pdf .doc .docx .xls .xlsx .odt .txt .jpg .jpeg .png .gif .mp3 .mp4 .csv".split()
 )
-SCRIPTS = set(".sh .bash .zsh .command .py .pl .rb .ps1 .bat .run .desktop".split())
+SCRIPTS = set(
+    ".sh .bash .zsh .command .py .pl .rb .ps1 .psm1 .bat .cmd .vbs .hta .run "
+    ".desktop".split()
+)
 
 Finding = tuple[int, str]
 COMPILED = N("programme exécutable, contenu non vérifiable ici")
@@ -237,9 +235,23 @@ def check_text(text: str) -> list[Finding]:
         for group, penalty, pattern, reason in _COMPILED
         if group in groups and pattern.search(text)
     ]
+    if WINDOWS in groups:
+        found += windows_rules.check(text)
     if clean(text) != text:
         found.append((HIGH, N("contient des caractères invisibles ou de contrôle")))
     return found + check_urls(text)
+
+
+def script_text(content: bytes) -> str:
+    """Windows enregistre souvent ses scripts en UTF-16, avec une marque au début."""
+    for mark, name in (
+        (b"\xff\xfe", "utf-16-le"),
+        (b"\xfe\xff", "utf-16-be"),
+        (b"\xef\xbb\xbf", "utf-8"),
+    ):
+        if content.startswith(mark):
+            return content[len(mark) :].decode(name, errors="replace")
+    return content.decode(errors="replace")
 
 
 def digest(path: Path) -> str:
@@ -283,7 +295,7 @@ def check_file(path: Path) -> list[Finding]:
         )
     if content.startswith(b"#!") or ext in SCRIPTS:
         found.append((LOW, N("script exécutable")))
-        found += check_text(content.decode(errors="replace").replace("Exec=", "\n"))
+        found += check_text(script_text(content).replace("Exec=", "\n"))
     if content.startswith(b"%PDF") and re.search(rb"/(?:JavaScript|Launch)\b", content):
         found.append((MEDIUM, N("PDF contenant du code")))
     return found
