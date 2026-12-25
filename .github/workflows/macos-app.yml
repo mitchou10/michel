@@ -1,5 +1,6 @@
-# Construit Michel.app. Sur une PR, c'est un essai qui expire tout seul. Avec une version,
-# le .dmg est joint à sa release et y reste.
+# Construit Michel.app pour chaque version : le .dmg est joint à sa release et y reste.
+# Pas sur une PR, car une minute de macOS compte dix fois. Après un changement dans
+# `packaging/macos`, le lancer à la main sur la branche : l'essai expire tout seul.
 name: macOS app
 
 on:
@@ -15,12 +16,6 @@ on:
         description: Existing release to attach the .dmg to, such as v0.6.0 (empty = trial only)
         type: string
         required: false
-  pull_request:
-    paths:
-      - packaging/macos/**
-      - packaging/preview.py
-      - michel/platforms/macos/**
-      - .github/workflows/macos-app.yml
 
 permissions:
   contents: read
