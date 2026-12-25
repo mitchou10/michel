@@ -18,6 +18,7 @@ on:
   pull_request:
     paths:
       - packaging/macos/**
+      - packaging/preview.py
       - michel/platforms/macos/**
       - .github/workflows/macos-app.yml
 
@@ -43,7 +44,7 @@ jobs:
       - name: Draw the bar and the window
         env:
           GSK_RENDERER: cairo
-        run: build/macos/venv/bin/python packaging/macos/preview.py dist/preview
+        run: build/macos/venv/bin/python packaging/preview.py dist/preview
       - name: Open the app
         if: ${{ !cancelled() }}
         run: |

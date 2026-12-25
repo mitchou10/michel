@@ -30,6 +30,15 @@ jobs:
       PRERELEASE_MANIFEST_FILE: .github/releases/.release-please-manifest-rc.json
 
   # Ici, car une release créée par un workflow n'en lance pas d'autre.
+  deb:
+    needs: release
+    if: ${{ needs.release.outputs.release-created == 'true' }}
+    uses: ./.github/workflows/deb.yml
+    permissions:
+      contents: write
+    with:
+      tag: ${{ needs.release.outputs.tag-name }}
+
   macos-app:
     needs: release
     if: ${{ needs.release.outputs.release-created == 'true' }}

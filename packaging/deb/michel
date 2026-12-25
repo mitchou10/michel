@@ -1,0 +1,22 @@
+#!/usr/bin/python3 -I
+"""Ouvre Michel. `-I` : rien n'est chargé depuis le dossier courant ou personnel."""
+
+import os
+import sys
+
+sys.dont_write_bytecode = True  # rien à laisser derrière si le paquet est retiré
+sys.path.insert(0, "/usr/share/michel")
+os.environ.setdefault("GSK_RENDERER", "cairo")
+
+if "--version" in sys.argv:
+    from michel import __version__
+
+    print(f"Michel {__version__}")
+elif "--setup" in sys.argv:  # raccourcis et lancement avec la session ; « --remove »
+    from michel import setup
+
+    sys.exit(setup.main(sys.argv[1:]))
+else:
+    from michel import app
+
+    sys.exit(app.main())
