@@ -220,6 +220,11 @@ class System:
         """De quoi montrer une alerte. La nouvelle remplace la précédente."""
         return NoAlerts()
 
+    # Fenêtres
+
+    def keep_top(self, width: int, height: int, grown: int) -> None:
+        """Remet à sa place le haut d'une fenêtre qui a grandi de `grown`, si besoin."""
+
     # Capture d'écran
 
     def capture(self) -> Any:

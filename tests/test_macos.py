@@ -31,6 +31,7 @@ from michel.platforms.macos import (
     pasteboard,
     proc,
     signatures,
+    windows,
 )
 from michel.processes import scan
 from michel.reading import Refused, read, sensitive
@@ -527,6 +528,28 @@ def test_real_keychain(monkeypatch):
         keychain.delete()
         keychain.delete(VOICE_KEY)
     assert keychain.get() == ""
+
+
+@pytest.mark.parametrize(
+    ("bottom", "height", "grown", "top"),
+    [
+        (400, 100, 46, 454),  # elle grandit vers le bas : son haut revient en place
+        (400, 54, -46, 500),  # elle rétrécit : de même
+        (50, 300, 200, 320),  # le bas de l'écran l'arrête
+        (10, 300, 200, 310),  # déjà plus bas : elle ne bouge pas
+    ],
+)
+def test_the_top_of_the_bar_stays_in_place(bottom, height, grown, top):
+    assert windows.lowered(bottom, height, grown, floor=20) == top
+
+
+@pytest.mark.macos
+def test_real_screen_is_read():
+    objc.framework("AppKit")
+    with objc.pool():
+        screen = objc.call(objc.named("NSScreen"), "mainScreen")
+        frame = windows._rect(screen, "frame")
+    assert frame.width > 0 and frame.height > 0
 
 
 class Toolbox:

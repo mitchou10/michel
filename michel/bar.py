@@ -330,7 +330,19 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
         self.connect("hide", self._on_hide)
+        self._height = 0
+        self.connect("realize", self._on_realize)
         self.clear()
+
+    def _on_realize(self, _window) -> None:
+        self._height = 0
+        self.get_surface().connect("layout", self._on_layout)
+
+    def _on_layout(self, _surface, width: int, height: int) -> None:
+        """Le haut ne bouge pas : le bouton visé reste sous la souris."""
+        before, self._height = self._height, height
+        if before and before != height:
+            system().keep_top(width, height, height - before)
 
     def _menu_entry(self, icon: str, title: str, callback) -> Gtk.Button:
         content = Gtk.Box(spacing=12)

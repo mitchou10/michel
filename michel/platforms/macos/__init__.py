@@ -22,6 +22,7 @@ from michel.platforms.macos import (
     shortcuts,
     signatures,
     startup,
+    windows,
 )
 from michel.platforms.posix import Posix
 from michel.rules import Finding
@@ -94,6 +95,9 @@ class MacOS(Posix):
 
     def alerts(self) -> Any:
         return alerts.Alerts() if self.notifies else super().alerts()
+
+    def keep_top(self, width: int, height: int, grown: int) -> None:
+        windows.keep_top(width, height, grown)
 
     def capture(self) -> Any:
         return capture

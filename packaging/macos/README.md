@@ -42,6 +42,7 @@ Note la version de macOS et le modèle, puis coche. Raconte le résultat dans
 - [ ] Ctrl+Option+J ouvre puis ferme la barre depuis une autre application
 - [ ] Ctrl+Option+Maj+J analyse la dernière copie
 - [ ] Échap ferme la barre, et Michel reste ouvert
+- [ ] Quand une réponse s'affiche, la barre grandit vers le bas et ses boutons ne bougent pas
 
 **Vérifier**
 
