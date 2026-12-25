@@ -1,5 +1,6 @@
 """Fenêtre des réglages."""
 
+import subprocess
 import threading
 from dataclasses import replace
 from pathlib import Path
@@ -66,9 +67,14 @@ class Preferences(Adw.PreferencesDialog):
         self.launch_button = Gtk.Button(valign=Gtk.Align.CENTER)
         self.launch_button.connect("clicked", self._toggle_launcher)
         self.launcher.add_suffix(self.launch_button)
-        self.launcher.set_visible(system().launcher is not None)
         self._show_launcher()
         general.add(self.launcher)
+        self.startup = Adw.ActionRow(title=t("Lancer Michel avec la session"))
+        self.startup_button = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.startup_button.connect("clicked", self._toggle_startup)
+        self.startup.add_suffix(self.startup_button)
+        self._show_startup()
+        general.add(self.startup)
         general.add(self.keep)
         self.copies = Adw.ComboRow(
             title=t("Quand je copie une commande ou un lien"),
@@ -243,7 +249,9 @@ class Preferences(Adw.PreferencesDialog):
         )
 
     def _show_launcher(self) -> None:
-        if not (launcher := system().launcher):
+        launcher = system().launcher
+        self.launcher.set_visible(bool(launcher and launcher.offered()))
+        if not launcher:
             return
         present = launcher.installed()
         self.launch_button.set_label(t("Retirer") if present else t("Ajouter"))
@@ -263,6 +271,25 @@ class Preferences(Adw.PreferencesDialog):
         except OSError as error:
             self._toast(t("Échec : {error}", error=error))
         self._show_launcher()
+
+    def _show_startup(self) -> None:
+        startup = system().startup
+        self.startup.set_visible(startup is not None)
+        if startup:
+            self.startup.set_subtitle(t(startup.ABOUT))
+            present = startup.installed()
+            self.startup_button.set_label(t("Retirer") if present else t("Ajouter"))
+
+    def _toggle_startup(self, _button) -> None:
+        startup = system().startup
+        try:
+            if startup.installed():
+                startup.uninstall()
+            else:
+                startup.install()
+        except (OSError, subprocess.SubprocessError) as error:
+            self._toast(t("Échec : {error}", error=error))
+        self._show_startup()
 
     def _icon_chosen(self, button: Gtk.ToggleButton, name: str) -> None:
         if button.get_active():

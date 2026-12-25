@@ -4,9 +4,10 @@ import os
 import re
 from pathlib import Path
 
+from michel.platforms.linux.place import PROGRAM, ROOT, packaged, required
+
 _ID = "io.github.mitchou10.Michel"
-_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_ICON = _ROOT / "michel/icons/dot.svg"
+DEFAULT_ICON = ROOT / "michel/icons/dot.svg"
 
 
 def path() -> Path:
@@ -18,6 +19,11 @@ def installed() -> bool:
     return path().is_file()
 
 
+def offered() -> bool:
+    """Le paquet fournit déjà un lanceur : seul le tien, qui le cache, se retire."""
+    return installed() or not packaged()
+
+
 def _write(text: str) -> None:
     path().parent.mkdir(parents=True, exist_ok=True)
     temporary = path().with_suffix(".tmp")
@@ -26,16 +32,20 @@ def _write(text: str) -> None:
 
 
 def add(icon: Path = DEFAULT_ICON) -> None:
+    run = f"{PROGRAM}\n{required()}"
+    if not packaged():
+        run = f"/usr/bin/python3 -m michel.app\nPath={ROOT}\n"
     _write(
         "[Desktop Entry]\nType=Application\nName=Michel\n"
-        "Comment=Assistant de confiance\nExec=/usr/bin/python3 -m michel.app\n"
-        f"Path={_ROOT}\nIcon={icon}\nCategories=Utility;\n"
+        f"Comment=Assistant de confiance\nExec={run}Icon={icon}\nCategories=Utility;\n"
     )
 
 
 def set_icon(icon: Path) -> None:
     """Change seulement l'icône : le reste a pu être modifié à la main."""
     if not installed():
+        if packaged() and icon != DEFAULT_ICON:
+            add(icon)  # à la place de celui du paquet, qu'on ne peut pas modifier
         return
     before = path().read_text(encoding="utf-8")
     line = f"Icon={icon}"

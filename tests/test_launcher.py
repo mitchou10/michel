@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pytest
 
+from michel.platforms.linux import place
+
 launcher = pytest.importorskip("michel.platforms.linux.launcher")
 startup = pytest.importorskip("michel.platforms.linux.startup")
 
@@ -32,6 +34,58 @@ def test_add_then_change_then_remove(home):
     launcher.remove()
     launcher.remove()
     assert not launcher.installed()
+
+
+@pytest.fixture
+def packaged(monkeypatch):
+    monkeypatch.setattr(place, "ROOT", Path("/usr/share/michel"))
+
+
+def test_the_package_has_its_own_launcher(home, packaged):
+    assert not launcher.offered()
+    launcher.set_icon(launcher.DEFAULT_ICON)
+    assert not launcher.installed()
+    launcher.set_icon(Path("/x.svg"))  # celui du paquet ne peut pas être modifié
+    text = launcher.path().read_text(encoding="utf-8")
+    assert "\nExec=/usr/bin/michel\nTryExec=/usr/bin/michel\nIcon=/x.svg\n" in text
+    assert "python3" not in text and launcher.offered()
+
+
+@pytest.fixture
+def desktop(tmp_path, monkeypatch):
+    """Les raccourcis du bureau, en mémoire : ceux de la vraie session restent là."""
+    known = {"custom-keybindings": "['/perso/']"}
+
+    def gsettings(verb, *args):
+        if verb == "get":
+            return known[args[-1]]
+        if verb == "set":
+            known[args[-2]] = args[-1]
+        return ""
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr(startup, "_gsettings", gsettings)
+    return known
+
+
+def test_startup_is_added_then_removed(desktop, monkeypatch):
+    assert not startup.installed()
+    startup.install()
+    assert startup.installed() and "python3" in startup._autostart().read_text(
+        encoding="utf-8"
+    )
+    assert len(startup.parse_list(desktop["custom-keybindings"])) == 3
+    # Installé depuis le projet, puis par le paquet : à refaire.
+    monkeypatch.setattr(place, "ROOT", Path("/usr/share/michel"))
+    assert not startup.installed()
+    startup.install()
+    assert "\nExec=/usr/bin/michel --background\nTryExec=" in (
+        startup._autostart().read_text(encoding="utf-8")
+    )
+    assert "exec /usr/bin/michel --" in desktop["command"]
+    startup.uninstall()
+    assert not startup.installed()
+    assert startup.parse_list(desktop["custom-keybindings"]) == ["/perso/"]
 
 
 def test_gsettings_list():
