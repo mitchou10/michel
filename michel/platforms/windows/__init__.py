@@ -2,12 +2,21 @@
 
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from michel.i18n import N
 from michel.origin import Origin
 from michel.platforms.base import System
-from michel.platforms.windows import commands, resolve, signatures
+from michel.platforms.windows import (
+    commands,
+    resolve,
+    shortcuts,
+    signatures,
+    startup,
+    vault,
+)
 
 MAX_NOTE = 65_536
 
@@ -24,7 +33,11 @@ def address(note: str) -> str:
 class Windows(System):
     name = "Windows"
     shell = "PowerShell"
-    key_place = N("Pas encore de trousseau sur ce système : aucune clé n'est gardée")
+    key_place = N(
+        "Gardée dans le Gestionnaire d'identification de Windows, "
+        "jamais dans un fichier"
+    )
+    startup = startup
 
     def config_dir(self) -> Path:
         return Path(os.environ.get("APPDATA") or Path.home() / "AppData/Roaming")
@@ -51,3 +64,9 @@ class Windows(System):
     def kill(self, process: subprocess.Popen[bytes]) -> None:
         if isinstance(process, commands.Command):
             process.job.stop()
+
+    def listen(self, actions: dict[str, Callable[[], object]]) -> None:
+        shortcuts.listen(actions)
+
+    def keyring(self) -> Any:
+        return vault
