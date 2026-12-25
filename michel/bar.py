@@ -1043,6 +1043,11 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _copied_image(self, asked: bool = False) -> None:
         """`asked` : la demande est déjà dans la conversation."""
+        name = t("Image copiée")
+        mine = "" if asked else name
+        if data := system().copied_image():
+            self.captured(data, name=name, mine=mine)
+            return
 
         def done(clipboard, result) -> None:
             try:
@@ -1050,8 +1055,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             except (GLib.Error, AttributeError):
                 self._failed(t("je n'arrive pas à lire cette image"))
                 return
-            name = t("Image copiée")
-            self.captured(data.get_data(), name=name, mine="" if asked else name)
+            self.captured(data.get_data(), name=name, mine=mine)
 
         self.get_clipboard().read_texture_async(None, done)
 

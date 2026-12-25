@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,7 @@ from michel.platforms.windows import (
     Windows,
     alerts,
     commands,
+    copied,
     files,
     launcher,
     overlay,
@@ -517,6 +519,47 @@ def test_capture_waits_for_the_image_then_gives_up():
     assert not tool.closed("explorer.exe", 902)
     assert tool.closed("explorer.exe", 904)
     assert overlay.Overlay(0).closed("", 61)  # l'outil ne s'est jamais ouvert
+
+
+def bitmap(width, height, bits, rows, kind=0, extra=b"", head=40):
+    fields = (head, width, height, 1, bits, kind, 0, 0, 0, 0, 0)
+    return struct.pack("<IiiHHIIiiII", *fields) + extra + rows
+
+
+def pixels(data):
+    """Les lignes d'un PNG fabriqué par Michel."""
+    assert data.startswith(b"\x89PNG")
+    begin = data.index(b"IDAT")
+    size = int.from_bytes(data[begin - 4 : begin])
+    return zlib.decompress(data[begin + 4 : begin + 4 + size])
+
+
+def test_image_of_the_clipboard():
+    # Deux lignes d'un pixel, la dernière d'abord : bleu en bas, rouge en haut.
+    rows = b"\xff\0\0\0" + b"\0\0\xff\0"
+    wanted = b"\0\xff\0\0" + b"\0\0\0\xff"
+    assert pixels(copied.png(bitmap(1, 2, 32, rows))) == wanted
+    assert pixels(copied.png(bitmap(1, 2, 24, rows))) == wanted  # avec son remplissage
+    masks = copied._COLORS
+    assert pixels(copied.png(bitmap(1, 2, 32, rows, 3, masks))) == wanted
+    long = bitmap(1, -2, 32, rows, 3, masks + bytes(72), head=124)
+    assert pixels(copied.png(long)) == wanted[4:] + wanted[:4]
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"",
+        bitmap(1, 2, 32, b"1234"),  # coupée
+        bitmap(1, 2, 8, bytes(99)),
+        bitmap(0, 2, 32, bytes(99)),
+        bitmap(-1, 2, 32, bytes(99)),
+        bitmap(2**30, 2**30, 32, bytes(99)),
+        bitmap(1, 2, 32, bytes(99), 3, b"\1" * 12),
+    ],
+)
+def test_a_bad_image_is_refused(data):
+    assert copied.png(data) == b""
 
 
 @real

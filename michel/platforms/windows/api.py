@@ -30,6 +30,9 @@ _KERNEL = {
     "Process32NextW": (NUMBER, [HANDLE, HANDLE]),
     "CreateFileW": (HANDLE, [TEXT, NUMBER, NUMBER, HANDLE, NUMBER, NUMBER, HANDLE]),
     "GetModuleHandleW": (HANDLE, [TEXT]),
+    "GlobalLock": (HANDLE, [HANDLE]),
+    "GlobalUnlock": (NUMBER, [HANDLE]),
+    "GlobalSize": (ctypes.c_size_t, [HANDLE]),
     "GetFileType": (NUMBER, [HANDLE]),
     "GetFinalPathNameByHandleW": (NUMBER, [HANDLE, TEXT, NUMBER, NUMBER]),
 }
@@ -73,6 +76,10 @@ _LIBRARIES = {
         "RegisterHotKey": (NUMBER, [HANDLE, ctypes.c_int, NUMBER, NUMBER]),
         "UnregisterHotKey": (NUMBER, [HANDLE, ctypes.c_int]),
         "GetMessageW": (ctypes.c_int, [HANDLE, HANDLE, NUMBER, NUMBER]),
+        "OpenClipboard": (NUMBER, [HANDLE]),
+        "CloseClipboard": (NUMBER, []),
+        "GetClipboardData": (HANDLE, [NUMBER]),
+        "RegisterClipboardFormatW": (NUMBER, [TEXT]),
         "GetForegroundWindow": (HANDLE, []),
         "GetWindowThreadProcessId": (NUMBER, [HANDLE, HANDLE]),
         "CreateWindowExW": (

@@ -10,6 +10,7 @@ from collections.abc import Callable
 from gi.repository import Gdk, GLib
 
 from michel.i18n import t
+from michel.platforms.windows import copied
 from michel.platforms.windows.overlay import Overlay, front
 
 _PERIOD = 250  # ms
@@ -38,18 +39,11 @@ def take(done: Done) -> None:
         handler = timer = 0
         return True
 
-    def read(source, result) -> None:
-        try:
-            data = source.read_texture_finish(result).save_to_png_bytes().get_data()
-        except (GLib.Error, AttributeError):
-            done(b"", "", t("je n'arrive pas à lire cette image"))
-        else:
-            done(data, "", "")
-
     def changed(source) -> None:
         names = source.get_formats().get_mime_types() or []
         if any(name.startswith("image/") for name in names) and stop():
-            source.read_texture_async(None, read)
+            data = copied.image()
+            done(data, "", "" if data else t("je n'arrive pas à lire cette image"))
 
     def look() -> bool:
         if overlay.closed(front(), time.monotonic()) and stop():
