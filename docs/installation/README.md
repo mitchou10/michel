@@ -3,7 +3,7 @@
 > [!WARNING]
 > **Sur Mac, Michel reste à essayer.** Le code existe, mais personne ne l'a encore lancé sur un vrai
 > Mac : ne t'y fie pas. Si tu en as un, raconte ton essai dans
-> [l'issue #35](https://github.com/mitchou10/michel/issues/35).
+> [l'issue #50](https://github.com/mitchou10/michel/issues/50).
 
 Il faut Ubuntu avec GNOME, et ces paquets :
 

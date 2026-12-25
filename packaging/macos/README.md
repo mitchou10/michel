@@ -28,7 +28,7 @@ protection utile contre de vrais logiciels malveillants.
 ## À essayer sur un vrai Mac
 
 Note la version de macOS et le modèle, puis coche. Raconte le résultat dans
-[l'issue #35](https://github.com/mitchou10/michel/issues/35), sans donnée personnelle.
+[l'issue #50](https://github.com/mitchou10/michel/issues/50), sans donnée personnelle.
 
 **Interface**
 

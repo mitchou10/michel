@@ -36,7 +36,7 @@ and English.
 > [!WARNING]
 > **macOS is untested.** The code for it exists, but nobody has run Michel on a real Mac yet: do not
 > rely on it there. If you have a Mac, trying it and reporting on
-> [issue #35](https://github.com/mitchou10/michel/issues/35) would help a lot.
+> [issue #50](https://github.com/mitchou10/michel/issues/50) would help a lot.
 
 ## Quick start
 
