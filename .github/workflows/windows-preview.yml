@@ -1,6 +1,6 @@
 # Ouvre la barre et la fenêtre sur Windows et en garde des images, pour savoir si GTK y
-# convient. À lancer à la main, car une minute de Windows compte double. Rien à installer
-# n'est produit : Windows n'est pas encore pris en charge.
+# convient. Essaie aussi les alertes et la capture, qui demandent un bureau ouvert.
+# À lancer à la main, car une minute de Windows compte double. Voir aussi windows-app.yml.
 name: Windows preview
 
 on:
@@ -80,6 +80,9 @@ jobs:
           export GSK_RENDERER=cairo
           open_app barre-cairo --bar
           open_app fenetre-cairo
+      - name: Try the alerts, the clipboard and the screenshot tool
+        if: ${{ !cancelled() }}
+        run: python packaging/windows/check.py preview/bureau
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ always() }}
         with:
