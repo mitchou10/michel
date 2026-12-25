@@ -695,6 +695,8 @@ class Michel(Adw.Application):
         self._watch = ClipboardWatch(self._copied)
         self._process_watch = ProcessWatch(self._spotted)
         self._return = False  # fermer les réglages ramène à la barre
+        self._alerted = False  # une alerte attend peut-être un clic
+        self._reopening = 0  # ouverture prévue par `do_activate`
         self._shot = 0  # numéro de la dernière capture demandée
         self._covered = False  # la fenêtre est cachée le temps d'une capture
 
@@ -742,14 +744,21 @@ class Michel(Adw.Application):
         return 0
 
     def do_activate(self) -> None:
-        """Icône du Dock de macOS, ou alerte : celle-ci ouvre déjà la barre."""
+        """Clic sur l'icône du Dock.
 
-        def look() -> bool:
-            if not any(window.get_visible() for window in self.get_windows()):
-                self.open_window()
-            return GLib.SOURCE_REMOVE
+        macOS le dit aussi avant un clic sur une alerte, qui ouvre déjà ce qu'il faut :
+        s'il y en a une, on lui laisse le temps d'arriver.
+        """
+        if self._reopening:
+            GLib.source_remove(self._reopening)
+        wait = 2000 if self._alerted else 0
+        self._reopening = GLib.timeout_add(wait, self._reopen)
 
-        GLib.timeout_add(500, look)
+    def _reopen(self) -> bool:
+        self._reopening = 0
+        if not any(window.get_visible() for window in self.get_windows()):
+            self.open_window()
+        return GLib.SOURCE_REMOVE
 
     def _apply_watch(self) -> str:
         """Suit les réglages. Renvoie ce qui empêche une surveillance, ou « »."""
@@ -782,8 +791,17 @@ class Michel(Adw.Application):
 
     def _send(self, alerts, alert: Alert, show) -> None:
         """`show` ouvre ce qu'il faut. Le clic peut arriver d'un autre fil."""
+
+        def opened(token: str) -> None:
+            self._alerted = False
+            if self._reopening:
+                GLib.source_remove(self._reopening)
+                self._reopening = 0
+            show(token)
+
+        self._alerted = True
         try:
-            alerts.send(alert, lambda token: GLib.idle_add(show, token))
+            alerts.send(alert, lambda token: GLib.idle_add(opened, token))
         except (OSError, GLib.Error) as error:
             print(error, file=sys.stderr)  # l'alerte ne doit rien arrêter
 
