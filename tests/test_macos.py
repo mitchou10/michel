@@ -8,7 +8,9 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,6 +26,7 @@ from michel.platforms.macos import (
     capture,
     downloads,
     keychain,
+    microphone,
     objc,
     pasteboard,
     proc,
@@ -524,3 +527,119 @@ def test_real_keychain(monkeypatch):
         keychain.delete()
         keychain.delete(VOICE_KEY)
     assert keychain.get() == ""
+
+
+class Toolbox:
+    """AudioToolbox de façade : livre un morceau de son, et note les appels."""
+
+    def __init__(self, wrong: str = ""):
+        self.wrong, self.calls = wrong, []
+        self.received: Any = None
+
+    def __getattr__(self, name):
+        def called(*arguments):
+            self.calls.append(name.removeprefix("AudioQueue"))
+            if name == "AudioQueueNewInput":
+                self.received = arguments[1]
+                arguments[-1]._obj.value = 1
+            return int(name.endswith(self.wrong)) if self.wrong else 0
+
+        return called
+
+    def deliver(self, sound: bytes) -> None:
+        data = ctypes.create_string_buffer(sound, len(sound))
+        piece = microphone._Buffer(len(sound), ctypes.addressof(data), len(sound))
+        self.received(None, None, ctypes.pointer(piece), None, 0, None)
+
+
+@pytest.fixture
+def toolbox(monkeypatch):
+    fake = Toolbox()
+    monkeypatch.setattr(microphone, "_toolbox", lambda: fake)
+    monkeypatch.setattr(microphone, "permission", lambda: 3)
+    monkeypatch.setattr(microphone, "_plugged", lambda: True)
+    return fake
+
+
+def refuse(reason: str) -> None:
+    raise AssertionError(reason)
+
+
+def test_sound_stays_in_memory_until_closed(toolbox):
+    mic = microphone.Microphone(refuse)
+    toolbox.deliver(b"ab")
+    toolbox.deliver(b"cd")
+    assert mic.close() == b"abcd"
+    assert toolbox.calls[-2:] == ["Stop", "Dispose"]
+    count = len(toolbox.calls)
+    toolbox.deliver(b"ef")  # morceau arrivé trop tard : macOS ne le remplira plus
+    assert len(toolbox.calls) == count
+    mic.close()
+    assert len(toolbox.calls) == count  # fermé une seule fois
+
+
+def test_an_endless_recording_is_cut(toolbox, monkeypatch):
+    monkeypatch.setattr(microphone, "SOUND_LIMIT", 4)
+    mic = microphone.Microphone(refuse)
+    for _ in range(5):
+        toolbox.deliver(b"abc")
+    assert mic.close() == b"abcabc"
+
+
+@pytest.mark.parametrize("wrong", ["NewInput", "AllocateBuffer", "Start"])
+def test_a_microphone_that_does_not_open_is_released(toolbox, wrong):
+    toolbox.wrong = wrong
+    with pytest.raises(OSError, match="introuvable"):
+        microphone.Microphone(refuse)
+    assert toolbox.calls[-2:] == ["Stop", "Dispose"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "message", "asked"),
+    [(0, "réponds", 1), (1, "Réglages Système", 0), (2, "Réglages Système", 0)],
+)
+def test_nothing_opens_without_permission(toolbox, monkeypatch, answer, message, asked):
+    questions = []
+    monkeypatch.setattr(microphone, "permission", lambda: answer)
+    monkeypatch.setattr(microphone, "available", lambda: True)
+    monkeypatch.setattr(microphone, "_ask", lambda: questions.append(1))
+    with pytest.raises(OSError, match=message):
+        microphone.Microphone(refuse)
+    assert len(questions) == asked and toolbox.calls == []
+
+
+def test_no_microphone_is_said(toolbox, monkeypatch):
+    monkeypatch.setattr(microphone, "_plugged", lambda: False)
+    with pytest.raises(OSError, match="branché"):
+        microphone.Microphone(refuse)
+    assert toolbox.calls == []
+
+
+def test_the_app_says_why_it_listens():
+    # Sans cette phrase, macOS arrête l'application au premier clic.
+    recipe = Path(__file__).parents[1] / "packaging/macos/michel.spec"
+    assert microphone._REASON in recipe.read_text(encoding="utf-8")
+
+
+@pytest.mark.macos
+def test_real_permission_is_read():
+    assert microphone.permission() in range(4)
+    assert not microphone.available()  # lancé depuis le code
+
+
+@pytest.mark.macos
+@pytest.mark.skipif(
+    "CI" not in os.environ, reason="n'ouvre jamais le micro de quelqu'un"
+)
+def test_real_microphone():
+    """Les machines de GitHub n'ont pas toutes un micro : le refus doit être clair."""
+    try:
+        mic = microphone.Microphone(refuse)
+    except OSError as error:
+        print("micro :", error)
+        assert str(error)
+        return
+    time.sleep(1.5)
+    sound = mic.close()
+    print("micro :", len(sound), "octets")
+    assert 16_000 < len(sound) < 64_000

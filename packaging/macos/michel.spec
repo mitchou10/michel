@@ -45,6 +45,9 @@ app = BUNDLE(
         # Celle de la machine qui construit : GTK vient de Homebrew.
         "LSMinimumSystemVersion": platform.mac_ver()[0].split(".")[0] + ".0",
         "NSHighResolutionCapable": True,
+        "NSMicrophoneUsageDescription": (
+            "Pour écrire ce que tu dictes, seulement quand tu cliques sur le micro."
+        ),
         "NSDownloadsFolderUsageDescription": (
             "Pour vérifier les fichiers que tu télécharges, si tu l'as demandé."
         ),

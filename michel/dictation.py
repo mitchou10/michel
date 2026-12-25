@@ -119,7 +119,7 @@ class Dictation:
             return GLib.SOURCE_REMOVE
         self.tell(
             t(
-                "● Micro ouvert, {n} s. Clique pour finir, Échap pour annuler.",
+                "Micro ouvert, {n} s. Clique pour finir, Échap pour annuler.",
                 n=seconds,
             )
         )

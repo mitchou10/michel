@@ -16,6 +16,7 @@ from michel.platforms.macos import (
     capture,
     downloads,
     keychain,
+    microphone,
     pasteboard,
     proc,
     shortcuts,
@@ -96,6 +97,13 @@ class MacOS(Posix):
 
     def capture(self) -> Any:
         return capture
+
+    @property
+    def hears(self) -> bool:
+        return microphone.available()
+
+    def microphone(self) -> Any:
+        return microphone.Microphone
 
     def keyring(self) -> Any:
         return keychain

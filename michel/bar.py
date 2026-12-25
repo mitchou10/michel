@@ -536,7 +536,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             except OSError as error:
                 self._failed(str(error))
                 return
-            self.say("", t("D'accord, je t'écoute."), keep=False)
+            self.say("", t("D'accord, ta voix ira à cette adresse."), keep=False)
             self._passing = True
             self.dictation.listen()
 
