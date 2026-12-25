@@ -9,16 +9,16 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | [posix.py](posix.py) | ce que Linux et macOS partagent : `bash`, signaux, ouverture prudente d'un fichier |
 | [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, capture d'écran, raccourcis, lanceur |
 | [macos](macos) | macOS : processus, signatures, téléchargements, Trousseau, lancement avec la session |
-| [windows.py](windows.py) | dossiers de Windows |
+| [windows.py](windows.py) | Windows : dossiers et site d'un téléchargement |
 
 ## Ce qui marche
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
-| Règles sur une commande, un fichier, une copie | oui | oui | en partie |
+| Règles sur une commande, un fichier, une copie | oui | oui | écrit |
 | Origine d'un programme | oui | écrit | non |
 | Processus en cours | oui | écrit | non |
-| Site d'un téléchargement | oui | écrit | non |
+| Site d'un téléchargement | oui | écrit | écrit |
 | Lancer une commande, mettre un fichier en quarantaine | oui | écrit | non |
 | Lecture d'un fichier par l'IA | oui | écrit | non |
 | Clé API dans le trousseau | oui | écrit | non |
@@ -27,7 +27,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | Capture d'écran, lanceur | oui | non | non |
 
 > [!WARNING]
-> « Écrit » : le code et ses tests existent, mais il faut encore essayer Michel sur un vrai Mac.
+> « Écrit » : le code et ses tests existent, mais il faut encore essayer Michel sur un vrai Mac ou un vrai PC Windows.
 > D'ici là, il affiche un avertissement. Voir
 > [l'application et la liste d'essais](../../packaging/macos/README.md). Une fois l'essai réussi, mettre `tried = True` dans
 > [macos](macos/__init__.py).
@@ -85,6 +85,7 @@ Les workflows « macOS app » et « Windows preview » refont ces images.
 ## Ajouter une fonction à un système
 
 1. Redéfinir la méthode de `System` dans la classe du système, et mettre à jour le tableau.
-2. Placer les règles propres à ce système dans leur groupe, dans [rules.py](../rules.py).
+2. Placer les règles propres à ce système dans leur groupe, dans [rules.py](../rules.py), ou dans
+   [windows_rules.py](../windows_rules.py) pour PowerShell et `cmd`.
 3. Ajouter les tests, puis lancer la CI à la main sur la branche : onglet Actions, « CI »,
    « Run workflow ». Elle essaie aussi macOS et Windows, ce qu'une PR vers `dev` ne fait pas.

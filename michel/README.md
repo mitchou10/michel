@@ -11,6 +11,7 @@
 | [intent.py](intent.py) | comprend ce qui est tapé dans la barre |
 | [slash.py](slash.py) | commandes « / » de la barre |
 | [rules.py](rules.py) | règles qui repèrent les signes suspects |
+| [windows_rules.py](windows_rules.py) | règles pour les commandes PowerShell et `cmd` |
 | [origin.py](origin.py) | d'où vient un programme : paquet, snap, inconnu… |
 | [archives.py](archives.py) | regarde dans les archives et les paquets, sans rien extraire |
 | [provenance.py](provenance.py) | site d'où un fichier a été téléchargé |
@@ -55,7 +56,9 @@
 
 Dans `rules.py`, ajoute à `_RULES` une gravité, un motif et une raison lisible. Ajoute
 ensuite dans `tests/test_rules.py` une commande à repérer et une commande ordinaire
-proche, qui ne doit pas l'être. Puis :
+proche, qui ne doit pas l'être. Pour PowerShell et `cmd`, c'est `windows_rules.py` et
+`tests/test_windows.py` : « … » y sépare des morceaux à trouver dans l'ordre sur une ligne, ce
+qui reste rapide même sur un texte piégé. Puis :
 
 ```bash
 make tests
