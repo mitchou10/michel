@@ -3,12 +3,10 @@
 Tout reste sur la machine : seules les règles locales servent, et rien n'est gardé.
 """
 
-import html
 import os
 import stat
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 import gi
@@ -18,20 +16,15 @@ from gi.repository import Gdk, Gio, GLib  # noqa: E402
 
 from michel.analysis import clipboard_alert, file_alert  # noqa: E402
 from michel.i18n import t  # noqa: E402
-from michel.models import Event  # noqa: E402
+from michel.models import Alert, Event  # noqa: E402
 from michel.platforms import system  # noqa: E402
 from michel.platforms.base import Unsupported  # noqa: E402
 from michel.processes import Process, Sentry  # noqa: E402
 from michel.render import clean  # noqa: E402
 
-_SERVICE = "org.freedesktop.Notifications"
-_PATH = "/org/freedesktop/Notifications"
-
 
 class ClipboardWatch:
-    """Sous Wayland, seule la fenêtre active peut lire le presse-papier. GNOME le
-    partage aussi avec les programmes X11, sans cette limite : on passe par là.
-    """
+    """Prévenu par le système à chaque copie, même faite dans une autre application."""
 
     def __init__(self, on_alert: Callable[[Event], None]):
         self._on_alert = on_alert
@@ -50,8 +43,7 @@ class ClipboardWatch:
         if self.active:
             return True
         if self._clipboard is None:
-            name = os.environ.get("DISPLAY")
-            display = Gdk.Display.open(name) if name else None
+            display = system().clipboard_display()
             if display is None:
                 return False
             self._clipboard = display.get_clipboard()
@@ -238,14 +230,6 @@ class DownloadWatch:
             self._on_alert(event)
 
 
-@dataclass(frozen=True)
-class Alert:
-    title: str
-    body: str
-    action: str
-    dangerous: bool
-
-
 def clipboard_message(event: Event) -> Alert:
     dangerous = event.level == "dangereux"
     # Le contenu copié n'est pas montré : l'écran peut être verrouillé ou partagé.
@@ -279,74 +263,3 @@ def process_message(found: list[Process]) -> Alert:
 
 def _reasons(event: Event) -> str:
     return " · ".join(t(reason) for reason in event.reasons[:2])
-
-
-class Alerts:
-    """Notifications du bureau. La nouvelle remplace la précédente."""
-
-    def __init__(self) -> None:
-        self._bus: Gio.DBusConnection | None = None
-        self._id = 0
-        self._open: Callable[[str], None] | None = None
-        self._token = ""
-
-    def send(self, alert: Alert, on_open: Callable[[str], None]) -> None:
-        """`on_open` reçoit de quoi faire passer une fenêtre devant."""
-        if self._bus is None:
-            self._bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-            self._bus.signal_subscribe(
-                _SERVICE,
-                _SERVICE,
-                None,
-                _PATH,
-                None,
-                Gio.DBusSignalFlags.NONE,
-                self._signal,
-            )
-        actions = ["default", alert.action, "open", alert.action]
-        hints = {
-            "urgency": GLib.Variant("y", 2 if alert.dangerous else 1),
-            "transient": GLib.Variant("b", not alert.dangerous),
-        }
-        self._open = on_open
-        self._bus.call(
-            _SERVICE,
-            _PATH,
-            _SERVICE,
-            "Notify",
-            GLib.Variant(
-                "(susssasa{sv}i)",
-                (
-                    "Michel",
-                    self._id,
-                    "security-medium",
-                    alert.title,
-                    html.escape(alert.body),
-                    actions,
-                    hints,
-                    -1,
-                ),
-            ),
-            GLib.VariantType("(u)"),
-            Gio.DBusCallFlags.NONE,
-            -1,
-            None,
-            self._sent,
-        )
-
-    def _sent(self, bus: Gio.DBusConnection, result: Gio.AsyncResult) -> None:
-        try:
-            self._id = bus.call_finish(result).unpack()[0]
-        except GLib.Error:
-            self._id = 0  # aucun service de notification
-
-    def _signal(self, _bus, _sender, _path, _interface, name, values) -> None:
-        number, *rest = values.unpack()
-        if not self._id or number != self._id:
-            return
-        if name == "ActivationToken":
-            self._token = rest[0]  # permet à la barre de passer devant
-        elif name == "ActionInvoked" and self._open:
-            self._open(self._token)
-        elif name == "NotificationClosed":
-            self._id, self._open, self._token = 0, None, ""

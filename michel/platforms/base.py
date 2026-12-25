@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Any
 from michel import rules
 from michel.activity import Activity
 from michel.i18n import N, t
+from michel.models import Alert
 from michel.origin import Origin
 from michel.rules import Finding
 
@@ -54,6 +56,13 @@ class NoKeyring:
         raise self._missing
 
 
+class NoAlerts:
+    """Aucune notification : l'alerte reste au moins dans le journal."""
+
+    def send(self, alert: Alert, on_open: Callable[[str], None]) -> None:
+        print(alert.title, file=sys.stderr)
+
+
 class System:
     name = N("ce système")
     tried = False  # quelqu'un s'en est servi sur une vraie machine
@@ -64,6 +73,7 @@ class System:
     session_programs = re.compile(r"(?!)")  # les arrêter ferme la session
     quarantines = False  # sait empêcher l'exécution d'un fichier isolé
     reads_files = False  # ses emplacements secrets sont connus de `reading`
+    notifies = False  # sait montrer une alerte par-dessus les autres programmes
     key_place = N("Gardée dans le trousseau GNOME, jamais dans un fichier")
     launcher: Any = None  # modules facultatifs
     startup: Any = None
@@ -169,6 +179,16 @@ class System:
 
     def listen(self, actions: dict[str, Callable[[], object]]) -> None:
         """Pour un système où c'est l'application qui écoute ses raccourcis."""
+
+    # Alertes
+
+    def clipboard_display(self) -> Any:
+        """L'écran GTK qui voit les copies des autres applications, ou None."""
+        return None
+
+    def alerts(self) -> Any:
+        """De quoi montrer une alerte. La nouvelle remplace la précédente."""
+        return NoAlerts()
 
     # Capture d'écran
 

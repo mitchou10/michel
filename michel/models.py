@@ -51,3 +51,11 @@ class Event:
         if self.trust >= 35:
             return N("douteux")
         return N("dangereux")
+
+
+@dataclass(frozen=True)
+class Alert:
+    title: str
+    body: str
+    action: str
+    dangerous: bool

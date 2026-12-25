@@ -4,8 +4,11 @@ import os
 import re
 from pathlib import Path
 
+from michel.i18n import N
 from michel.platforms.linux.place import PROGRAM, ROOT, packaged, required
 
+PRESENT = N("Le dock et Alt+Tab montrent aussi cette icône")
+ABSENT = N("Ajoute un lanceur, avec cette icône, dans ton dossier personnel")
 _ID = "io.github.mitchou10.Michel"
 DEFAULT_ICON = ROOT / "michel/icons/dot.svg"
 

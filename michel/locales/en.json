@@ -343,6 +343,7 @@
   "un programme s'en sert encore : ferme-le, puis réessaie": "a program is still using it: close it, then try again",
   "le fichier isolé est abîmé": "the isolated file is damaged",
   "raccourci clavier refusé par Windows ({code})": "keyboard shortcut refused by Windows ({code})",
+  "Alertes : {error}": "Alerts: {error}",
   "{n} processus : {watch} à regarder, {unknown} d'origine inconnue": "{n} processes: {watch} to look at, {unknown} of unknown origin",
   "tourne uniquement en mémoire, sans fichier sur le disque": "runs only in memory, with no file on disk",
   "exécute un programme depuis un dossier temporaire": "runs a program from a temporary folder",

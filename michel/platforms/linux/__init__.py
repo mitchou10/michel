@@ -17,6 +17,7 @@ from michel.rules import Finding
 class Linux(Posix):
     name = "Linux"
     tried = True
+    notifies = True
     rule_sets = Posix.rule_sets | {rules.LINUX}
     reads_files = True
     launcher = launcher
@@ -57,6 +58,20 @@ class Linux(Posix):
         from michel.platforms.linux import capture
 
         return capture
+
+    def clipboard_display(self) -> Any:
+        """Sous Wayland, seule la fenêtre active peut lire le presse-papier. GNOME le
+        partage aussi avec les programmes X11, sans cette limite : on passe par là.
+        """
+        from gi.repository import Gdk
+
+        name = os.environ.get("DISPLAY")
+        return Gdk.Display.open(name) if name else None
+
+    def alerts(self) -> Any:
+        from michel.platforms.linux import alerts
+
+        return alerts.Alerts()
 
     def keyring(self) -> Any:
         # Importé ici : la bibliothèque GTK du trousseau manque pendant les tests.

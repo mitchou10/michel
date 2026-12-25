@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from michel import platforms, settings
+from michel import platforms, settings, setup
 from michel.actions import ActionError, Gate, actions_for
 from michel.analysis import analyse_clipboard, analyse_command, analyse_file
+from michel.models import Alert
 from michel.platforms.base import System, Unsupported
 from michel.platforms.macos import MacOS
 from michel.platforms.windows import Windows
@@ -74,6 +75,13 @@ def test_rules_of_one_system_stay_there(monkeypatch):
     assert "protection" not in analyse_command(command).reasons[0]
 
 
+def test_nothing_is_installed_when_it_is_missing(other, capsys):
+    assert setup.main([]) == setup.main(["--launcher"]) == 1
+    other.alerts().send(Alert("Copie dangereuse", "", "", True), print)
+    assert other.name in (said := capsys.readouterr().err)
+    assert "Copie dangereuse" in said and not other.notifies
+
+
 def test_what_is_missing_is_said_clearly(other, tmp_path):
     message = f"pas encore disponible sur {other.name}"
     for work in (scan, Sentry().check, lambda: footprint(tmp_path)):
@@ -129,7 +137,6 @@ ssl.SSLContext.load_default_certs = lambda *_: None  # lirait le magasin de Wind
 sys.platform = "win32"
 from michel import actions, analysis, chats, llm, processes, reading, settings, slash
 from michel import archives, cli, demo, notify, provenance, setup, usage
-assert setup.main(["--launcher"]) == 1  # sans option, il s'installerait vraiment
 from michel.platforms.windows import shell
 shell.ask = lambda *_: ""  # sans réponse de PowerShell, même sur un vrai Windows
 assert analysis.analyse_command("echo x").level == "inconnu"
@@ -144,7 +151,6 @@ assert not [m for m in sys.modules if m.startswith("michel.platforms.linux")]
         encoding="utf-8",
     )
     assert done.returncode == 0, done.stderr
-    assert "pas encore disponible sur Windows" in done.stderr
 
 
 def test_secrets_are_recognised_in_a_windows_home(monkeypatch):

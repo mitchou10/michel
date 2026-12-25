@@ -45,7 +45,7 @@ from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
 from michel.llm import Brain, LLMError, known, note  # noqa: E402
-from michel.models import Event  # noqa: E402
+from michel.models import Alert, Event  # noqa: E402
 from michel.platforms import system  # noqa: E402
 from michel.platforms.base import Unsupported  # noqa: E402
 from michel.preferences import Preferences  # noqa: E402
@@ -54,7 +54,6 @@ from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 from michel.watch import (  # noqa: E402
-    Alerts,
     ClipboardWatch,
     DownloadWatch,
     ProcessWatch,
@@ -689,8 +688,9 @@ class Michel(Adw.Application):
         self._bar: Bar | None = None
         self._resident = False
         self._resume: Chat | None = None  # à rouvrir après un changement de langue
-        self._copy_alerts, self._process_alerts = Alerts(), Alerts()
-        self._file_alerts = Alerts()
+        here = system()
+        self._copy_alerts, self._process_alerts = here.alerts(), here.alerts()
+        self._file_alerts = here.alerts()
         self._download_watch = DownloadWatch(self._downloaded)
         self._watch = ClipboardWatch(self._copied)
         self._process_watch = ProcessWatch(self._spotted)
@@ -758,7 +758,17 @@ class Michel(Adw.Application):
             self._watch.stop()
         elif not self._watch.start():
             problem = t("Ce bureau ne permet pas de surveiller les copies.")
+        watching = (self._process_watch, self._download_watch, self._watch)
+        if any(watch.active for watch in watching) and not system().notifies:
+            problem = t("Alertes : {error}", error=system().missing)
         return problem
+
+    def _send(self, alerts, alert: Alert, show) -> None:
+        """`show` ouvre ce qu'il faut. Le clic peut arriver d'un autre fil."""
+        try:
+            alerts.send(alert, lambda token: GLib.idle_add(show, token))
+        except (OSError, GLib.Error) as error:
+            print(error, file=sys.stderr)  # l'alerte ne doit rien arrêter
 
     def _copied(self, event: Event) -> None:
         def show(token: str) -> None:
@@ -768,7 +778,7 @@ class Michel(Adw.Application):
             bar.back()
             bar.alert(event)
 
-        self._copy_alerts.send(clipboard_message(event), show)
+        self._send(self._copy_alerts, clipboard_message(event), show)
 
     def _downloaded(self, event: Event) -> None:
         def show(token: str) -> None:
@@ -777,7 +787,7 @@ class Michel(Adw.Application):
                 window.set_startup_id(token)
             self.open_checks(event)
 
-        self._file_alerts.send(file_message(event), show)
+        self._send(self._file_alerts, file_message(event), show)
 
     def _spotted(self, found: list[Process]) -> None:
         def show(token: str) -> None:
@@ -786,7 +796,7 @@ class Michel(Adw.Application):
                 window.set_startup_id(token)
             self.open_processes(found[0])
 
-        self._process_alerts.send(process_message(found), show)
+        self._send(self._process_alerts, process_message(found), show)
 
     def stay(self) -> None:
         """Reste en arrière-plan, sans fenêtre."""
