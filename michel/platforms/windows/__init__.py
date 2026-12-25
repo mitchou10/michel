@@ -1,22 +1,25 @@
 """Windows : ce que Michel sait y faire."""
 
 import os
+import re
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
 from michel.i18n import N
 from michel.origin import Origin
-from michel.platforms.base import System
+from michel.platforms.base import Running, System
 from michel.platforms.windows import (
     commands,
+    proc,
     resolve,
     shortcuts,
     signatures,
     startup,
     vault,
 )
+from michel.rules import Finding
 
 MAX_NOTE = 65_536
 
@@ -38,6 +41,11 @@ class Windows(System):
         "jamais dans un fichier"
     )
     startup = startup
+    session_programs = re.compile(
+        r"(?:.*\\)?(?:explorer|csrss|dwm|lsass|services|sihost|smss|svchost|wininit"
+        r"|winlogon)(?:\.exe)?(?:\s|$)",
+        re.I,
+    )
 
     def config_dir(self) -> Path:
         return Path(os.environ.get("APPDATA") or Path.home() / "AppData/Roaming")
@@ -64,6 +72,24 @@ class Windows(System):
     def kill(self, process: subprocess.Popen[bytes]) -> None:
         if isinstance(process, commands.Command):
             process.job.stop()
+
+    def pids(self) -> set[int]:
+        return proc.pids()
+
+    def processes(self, only: Iterable[int] | None = None) -> list[Running]:
+        return proc.processes(only)
+
+    def process_signs(self, command: str, program: str) -> list[Finding]:
+        return proc.signs(program)
+
+    def still_running(self, pid: int, started: str) -> bool:
+        return proc.still_running(pid, started)
+
+    def stop(self, pid: int) -> None:
+        proc.stop(pid)
+
+    def own_use(self) -> tuple[int, float, float]:
+        return proc.own_use()
 
     def listen(self, actions: dict[str, Callable[[], object]]) -> None:
         shortcuts.listen(actions)
