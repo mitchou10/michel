@@ -1,8 +1,9 @@
 # Dicter au lieu d'écrire
 
 Tu parles, un service transforme ta voix en texte, et le texte arrive dans la barre. Tu le
-relis, puis tu l'envoies toi-même. **La dictée marche sous Linux** ; sur Mac et sous
-Windows, tu peux seulement choisir le service et le tester.
+relis, puis tu l'envoies toi-même. **La dictée marche sous Linux.** Elle est
+écrite pour Mac, mais personne ne l'a encore essayée avec un vrai micro. Sous Windows, tu peux
+seulement choisir le service et le tester.
 
 ![La barre pendant une dictée : le bouton du micro est rouge](../images/32-dictee.png)
 
@@ -37,6 +38,10 @@ même clé que l'IA » : il ne reste que le modèle à écrire.
    Il se coupe tout seul après une minute.
 3. Clique à nouveau, ou appuie sur Entrée, pour finir. Le texte s'ajoute là où était le curseur.
 4. Relis, corrige, puis appuie sur Entrée pour l'envoyer.
+
+Sur Mac, macOS demande aussi son propre accord au premier clic. Réponds, puis clique à nouveau : le
+micro ne s'ouvre jamais tout seul. La dictée n'y marche que dans l'application Michel, pas depuis le
+code. macOS peut reposer la question après une mise à jour.
 
 Échap annule : le micro se coupe et le son est oublié. Fermer la barre fait pareil.
 
@@ -73,6 +78,7 @@ tokens si le service les donne. Leur coût n'est pas estimé.
 | Je n'ai rien entendu | le micro est-il coupé, dans les réglages de son du système ? |
 | aucun micro n'est branché | le micro est-il choisi dans les réglages de son du système ? |
 | micro introuvable, ou accès refusé | le son du système marche-t-il ? |
+| macOS refuse l'accès au micro | sur Mac : Réglages Système, « Confidentialité et sécurité », « Micro » |
 | il manque des paquets pour le micro | installe les paquets nommés dans le message |
 | clé API refusée | la clé |
 | adresse ou modèle introuvable | l'adresse, souvent terminée par `/v1`, et le nom du modèle |
