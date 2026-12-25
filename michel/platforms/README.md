@@ -9,7 +9,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | [posix.py](posix.py) | ce que Linux et macOS partagent : `bash`, signaux, ouverture prudente d'un fichier |
 | [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, capture d'écran, micro, raccourcis, alertes, lanceur |
 | [macos](macos) | macOS : processus, signatures, téléchargements, Trousseau, alertes, capture d'écran, micro |
-| [windows](windows) | Windows : processus, signatures, commandes PowerShell, quarantaine, clé, capture d'écran, alertes, menu Démarrer |
+| [windows](windows) | Windows : processus, signatures, commandes PowerShell, quarantaine, clé, capture d'écran, micro, alertes, menu Démarrer |
 
 ## Ce qui marche
 
@@ -26,7 +26,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | Raccourcis clavier | oui | écrit | écrit |
 | Alertes, surveillance des copies | oui | écrit | écrit |
 | Capture d'écran | oui | écrit | écrit |
-| Micro, pour dicter dans la barre | oui | écrit | non |
+| Micro, pour dicter dans la barre | oui | écrit | écrit |
 | Dans la liste des applications | oui | à la main | écrit |
 
 > [!WARNING]

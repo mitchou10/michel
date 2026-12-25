@@ -2,8 +2,7 @@
 
 Tu parles, un service transforme ta voix en texte, et le texte arrive dans la barre. Tu le
 relis, puis tu l'envoies toi-même. **La dictée marche sous Linux.** Elle est
-écrite pour Mac, mais personne ne l'a encore essayée avec un vrai micro. Sous Windows, tu peux
-seulement choisir le service et le tester.
+écrite pour Mac et Windows, mais personne ne l'y a encore essayée avec un vrai micro.
 
 ![La barre pendant une dictée : le bouton du micro est rouge](../images/32-dictee.png)
 
@@ -43,6 +42,10 @@ Sur Mac, macOS demande aussi son propre accord au premier clic. Réponds, puis c
 micro ne s'ouvre jamais tout seul. La dictée n'y marche que dans l'application Michel, pas depuis le
 code. macOS peut reposer la question après une mise à jour.
 
+Sous Windows, rien n'est demandé, mais le micro peut être bloqué pour toutes les applications de
+bureau : Michel te dit alors où l'autoriser. L'icône de micro de Windows, près de l'horloge, montre
+aussi quand il est ouvert.
+
 Échap annule : le micro se coupe et le son est oublié. Fermer la barre fait pareil.
 
 ## Ce qui part vers le service
@@ -79,6 +82,7 @@ tokens si le service les donne. Leur coût n'est pas estimé.
 | aucun micro n'est branché | le micro est-il choisi dans les réglages de son du système ? |
 | micro introuvable, ou accès refusé | le son du système marche-t-il ? |
 | macOS refuse l'accès au micro | sur Mac : Réglages Système, « Confidentialité et sécurité », « Micro » |
+| Windows refuse l'accès au micro | Paramètres, « Confidentialité et sécurité », « Microphone » : l'accès, et celui des applications de bureau |
 | il manque des paquets pour le micro | installe les paquets nommés dans le message |
 | clé API refusée | la clé |
 | adresse ou modèle introuvable | l'adresse, souvent terminée par `/v1`, et le nom du modèle |
