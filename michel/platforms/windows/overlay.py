@@ -6,7 +6,7 @@ from ctypes import byref
 from michel.platforms.windows import proc
 from michel.platforms.windows.api import NUMBER, library
 
-_PROGRAMS = {"snippingtool.exe", "screenclippinghost.exe"}
+PROGRAMS = {"snippingtool.exe", "screenclippinghost.exe"}
 _OPENING = 60  # secondes sans jamais voir l'outil
 _CLOSING = 3  # secondes pour recevoir l'image une fois l'outil fermé
 
@@ -28,7 +28,7 @@ class Overlay:
 
     def closed(self, name: str, now: float) -> bool:
         """`name` : le programme au premier plan. Vrai : plus rien à attendre."""
-        if name in _PROGRAMS:
+        if name in PROGRAMS:
             self._seen, self._since = True, now
             return False
         return now - self._since > (_CLOSING if self._seen else _OPENING)

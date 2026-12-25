@@ -13,6 +13,7 @@ from michel.platforms.base import Running, System
 from michel.platforms.windows import (
     alerts,
     commands,
+    copied,
     files,
     launcher,
     proc,
@@ -119,6 +120,9 @@ class Windows(System):
         from gi.repository import Gdk
 
         return Gdk.Display.get_default()  # Windows prévient de toutes les copies
+
+    def copied_image(self) -> bytes:
+        return copied.image()
 
     def alerts(self) -> Any:
         return alerts.Alerts()

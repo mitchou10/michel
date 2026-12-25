@@ -186,6 +186,10 @@ class System:
         """L'écran GTK qui voit les copies des autres applications, ou None."""
         return None
 
+    def copied_image(self) -> bytes:
+        """L'image copiée, en PNG, si le système la lit mieux que GTK."""
+        return b""
+
     def alerts(self) -> Any:
         """De quoi montrer une alerte. La nouvelle remplace la précédente."""
         return NoAlerts()

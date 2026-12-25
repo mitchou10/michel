@@ -51,6 +51,23 @@ def picture(path: Path) -> None:
     until(lambda: shot.poll() is not None, 20)
 
 
+def select() -> None:
+    """Trace un rectangle de 300 sur 200 à la souris."""
+    mouse = library("user32")
+    for x, y, what in ((200, 200, 2), (300, 300, 0), (500, 400, 0), (500, 400, 4)):
+        mouse.SetCursorPos(x, y)
+        until(lambda: False, 0.3)
+        if what:
+            mouse.mouse_event(what, 0, 0, 0, 0)
+        until(lambda: False, 0.3)
+
+
+def escape() -> None:
+    keys = library("user32")
+    for up in (0, 2):
+        keys.keybd_event(0x1B, 0, up, 0)
+
+
 def main(folder: Path) -> int:
     folder.mkdir(parents=True, exist_ok=True)
     Gtk.init()
@@ -82,25 +99,36 @@ def main(folder: Path) -> int:
         )
         check("le clic est reçu", until(lambda: opened, 5))
 
-    results: list = []
-    seen: set = set()
     tool = system().capture()
-    tool.take(lambda *answer: results.append(answer))
-    until(lambda: seen.add(overlay.front()) or bool(results), 6)
-    # Ce poste n'a peut-être pas l'outil : on note ce qui est venu devant.
-    print("au premier plan :", sorted(seen), flush=True)
-    picture(folder / "capture.png")
-    if not results:
-        powershell(_IMAGE)
+
+    def shoot(act, name: str) -> list:
+        """Ouvre l'outil, joue l'utilisateur avec `act`, et attend la réponse."""
+        results: list = []
+        tool.take(lambda *answer: results.append(answer))
+        shown = until(lambda: overlay.front() in overlay.PROGRAMS, 20)
+        check(f"{name} : l'outil s'ouvre", shown, overlay.front())
+        until(lambda: False, 2)
+        picture(folder / f"{name}.png")
+        act()
         until(lambda: results, 20)
-    data = results[0][0] if results else b""
-    check("l'image arrive", data.startswith(b"\x89PNG"), results and results[0][1:])
+        until(lambda: False, 1)
+        check(f"{name} : une seule réponse", len(results) == 1, len(results))
+        return list(results[0]) if results else [b"", "", "rien"]
+
+    data, _, error = shoot(select, "choix")
+    check("choix : l'image arrive", bool(data), error)
     if data:
         image = decode(data)
         size = image.get_width(), image.get_height()
-        check("elle se lit", min(size) > 1, size)
-    until(lambda: False, 1)
-    check("une seule réponse", len(results) == 1, len(results))
+        check("choix : c'est la zone", max(size) < 400 and min(size) > 90, size)
+    check("annulation : rien", shoot(escape, "annulation") == [b"", "", ""])
+
+    # Une image que les programmes copient sans PNG, à coller dans la barre.
+    kid = powershell(_IMAGE)
+    until(lambda: kid.poll() is not None, 20)
+    pasted = system().copied_image()
+    size = decode(pasted).get_width() if pasted else 0
+    check("une image copiée se lit", size == 40, size)
     return 1 if failed else 0
 
 
