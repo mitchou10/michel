@@ -19,6 +19,7 @@ class Linux(Posix):
     tried = True
     rule_sets = Posix.rule_sets | {rules.LINUX}
     reads_files = True
+    hears = True
     launcher = launcher
     startup = startup
     session_programs = re.compile(
@@ -57,6 +58,11 @@ class Linux(Posix):
         from michel.platforms.linux import capture
 
         return capture
+
+    def microphone(self) -> Any:
+        from michel.platforms.linux.microphone import Microphone
+
+        return Microphone
 
     def clipboard_display(self) -> Any:
         """Sous Wayland, seule la fenêtre active peut lire le presse-papier. GNOME le

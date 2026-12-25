@@ -223,6 +223,14 @@ class System:
         """Module qui ouvre l'outil de capture du système."""
         raise self.missing
 
+    # Micro
+
+    hears = False  # sait ouvrir le micro
+
+    def microphone(self) -> Any:
+        """Classe qui ouvre le micro. À n'appeler qu'en réponse à un clic."""
+        raise self.missing
+
     # Clés des services
 
     def keyring(self) -> Any:
