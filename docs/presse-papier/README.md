@@ -34,6 +34,7 @@ déclenche rien.
   « Demander à l'IA… » ou « Analyse approfondie… » et que tu acceptes.
 - Les copies ne sont pas écrites sur le disque. En mémoire, Michel n'en garde qu'une
   empreinte, et le texte de la dernière alerte.
+- Sur Mac, Michel ignore ce qu'un gestionnaire de mots de passe a marqué comme secret.
 - La notification dit pourquoi c'est suspect, sans montrer le texte copié.
 
 ## Les limites

@@ -42,8 +42,8 @@ and English.
 | Download | `.deb` | `.dmg` | `.zip`, nothing to install |
 | Check commands, files, copies and processes | yes | yes | yes |
 | Run a command, quarantine a file, stop a process | yes | yes | yes |
-| Alerts for copies, processes and downloads | yes | not yet | yes |
-| Screenshot | yes | not yet | yes |
+| Alerts for copies, processes and downloads | yes | yes | yes |
+| Screenshot | yes | yes | yes |
 | Open the bar | Super+J | Ctrl+Option+J | Ctrl+Alt+J |
 | Check the last copy | Super+Shift+J | Ctrl+Option+Shift+J | Ctrl+Alt+Shift+J |
 
@@ -149,6 +149,8 @@ it understands.
 
 - On macOS and Windows, Michel [still has to be tried](#supported-systems) on a real machine.
 - On macOS and Windows, the shortcuts only work while Michel is running.
+- On macOS, alerts and screenshots need your permission. macOS may ask again after an update, because
+  the app is not signed with an Apple developer account.
 - On Windows, a screenshot replaces what you had copied: the system tool puts it in the clipboard.
 - Allowed commands run without a terminal, so those that ask for input, such as a `sudo` password,
   fail. They stop after 5 minutes.

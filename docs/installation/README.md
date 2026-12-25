@@ -45,7 +45,8 @@ version, installe le nouveau paquet de la même façon.
 3. Ouvre Michel. macOS le bloque, car il n'est pas signé avec un compte développeur Apple.
    [Comment l'autoriser, lui seul](../../packaging/macos/README.md#louvrir).
 
-Les alertes et la capture d'écran n'existent pas encore sur Mac.
+La première alerte et la première capture demandent chacune ton accord dans macOS. Il peut le
+redemander après une mise à jour.
 
 ## Sous Windows
 
