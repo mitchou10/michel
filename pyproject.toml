@@ -1,6 +1,6 @@
 [project]
 name = "michel"
-version = "0.9.0"
+version = "0.10.0"
 description = "Desktop assistant that tells whether a command, file or process looks legitimate"
 readme = "README.md"
 license = "MIT"
