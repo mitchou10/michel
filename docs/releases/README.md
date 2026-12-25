@@ -28,11 +28,13 @@ lui, elle ne suivrait plus.
 
 ## Les fichiers à installer
 
-Après chaque version, le `.deb` pour Ubuntu et le `.dmg` pour Mac sont construits puis joints à la
-release, sans rien faire. Le `.deb` est d'abord installé, ouvert et retiré sur Ubuntu 26.04. Compte
-quelques minutes. Si cette étape échoue, la version existe quand même : corrige, puis relance-la
-dans l'onglet Actions, « Ubuntu package » ou « macOS app », « Run workflow », avec le numéro de la version, par exemple
-`v0.6.0`. Voir [l'application Mac](../../packaging/macos/README.md).
+Après chaque version, le `.deb` pour Ubuntu, le `.dmg` pour Mac et le `.zip` pour Windows sont
+construits puis joints à la release, sans rien faire. Le `.deb` est d'abord installé, ouvert et
+retiré sur Ubuntu 26.04. Compte quelques minutes. Si cette étape échoue, la version existe quand
+même : corrige, puis relance-la dans l'onglet Actions, « Ubuntu package », « macOS app » ou
+« Windows app », « Run workflow », avec le numéro de la version, par exemple `v0.6.0`. Voir
+[l'application Mac](../../packaging/macos/README.md) et
+[l'application Windows](../../packaging/windows/README.md).
 
 ## Quel numéro ?
 
