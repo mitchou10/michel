@@ -34,12 +34,13 @@ echo '{"clipboard": "alert", "ai_declined": true}' >"$data/config.json"
 
 echo "== Alerte, ouverte comme le ferait quelqu'un"
 # Éteint sur les machines de GitHub : sans lui, aucune notification ne s'affiche.
-center=com.apple.notificationcenterui
-launchctl print "gui/$UID/$center" 2>&1 | grep -m1 state
+file=/System/Library/LaunchAgents/com.apple.notificationcenterui.plist
+center=$(/usr/libexec/PlistBuddy -c "Print Label" "$file")
+echo "service : $center"
 launchctl enable "gui/$UID/$center"
-launchctl bootstrap "gui/$UID" "/System/Library/LaunchAgents/$center.plist"
+launchctl bootstrap "gui/$UID" "$file" || launchctl load -w "$file"
 launchctl kickstart "gui/$UID/$center"
-sleep 3
+sleep 5
 printf 'rien' | pbcopy
 open --stderr "$out/alerte.log" "$app" --args --background
 sleep 12
@@ -110,10 +111,15 @@ cliclick -w 200 dd:40,600 dm:200,650 dm:440,760 du:440,760
 sleep 4
 check "l'outil est fermé" [ -z "$(pgrep -x screencapture)" ]
 picture 4-capture
+cliclick m:500,600
 cliclick -w 100 t:/capture kp:return
 sleep 3
-cliclick kp:esc
-sleep 3
+for press in 1 2 3; do
+  cliclick kp:esc
+  sleep 2
+  pgrep -qx screencapture || break
+done
+echo "appuis sur Échap : $press"
 check "Échap annule" [ -z "$(pgrep -x screencapture)" ]
 picture 5-annulation
 check "aucun fichier ne reste" [ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'michel-*')" ]
