@@ -24,23 +24,33 @@ from michel.render import clean  # noqa: E402
 
 
 class ClipboardWatch:
-    """Prévenu par le système à chaque copie, même faite dans une autre application."""
+    """Prévenu par le système à chaque copie, même faite dans une autre application.
+
+    macOS ne prévient pas : on regarde chaque seconde si son compteur a changé.
+    """
+
+    PERIOD = 1  # seconde
 
     def __init__(self, on_alert: Callable[[Event], None]):
         self._on_alert = on_alert
         self._clipboard: Gdk.Clipboard | None = None
-        self._handler = 0
+        self._handler = self._timer = self._mark = 0
         # Une empreinte, pas le texte : c'est parfois un mot de passe.
         self._last: int | None = None
         self.offer = False  # proposer aussi ce qui n'est pas suspect
 
     @property
     def active(self) -> bool:
-        return self._handler != 0
+        return bool(self._handler or self._timer)
 
     def start(self) -> bool:
         """False si ce bureau ne le permet pas."""
         if self.active:
+            return True
+        if board := system().clipboard_board():
+            self._mark = 0
+            self._timer = GLib.timeout_add_seconds(self.PERIOD, self._look, board)
+            self._look(board)
             return True
         if self._clipboard is None:
             display = system().clipboard_display()
@@ -52,10 +62,18 @@ class ClipboardWatch:
         return True
 
     def stop(self) -> None:
-        if self._clipboard and self.active:
+        if self._clipboard and self._handler:
             self._clipboard.disconnect(self._handler)
-        self._handler = 0
+        if self._timer:
+            GLib.source_remove(self._timer)
+        self._handler = self._timer = 0
         self._last = None
+
+    def _look(self, board) -> bool:
+        if (mark := board.mark()) != self._mark:
+            self._mark = mark
+            self._check(board.text())
+        return GLib.SOURCE_CONTINUE
 
     def _changed(self, clipboard: Gdk.Clipboard) -> None:
         names = clipboard.get_formats().get_mime_types() or []
@@ -67,6 +85,9 @@ class ClipboardWatch:
             text = clipboard.read_text_finish(result)
         except GLib.Error:
             return  # déjà remplacé
+        self._check(text)
+
+    def _check(self, text: str | None) -> None:
         if not self.active or not text or hash(text) == self._last:
             return
         self._last = hash(text)

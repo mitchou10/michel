@@ -8,7 +8,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | [base.py](base.py) | l'interface commune ; par défaut, rien n'est disponible |
 | [posix.py](posix.py) | ce que Linux et macOS partagent : `bash`, signaux, ouverture prudente d'un fichier |
 | [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, capture d'écran, raccourcis, alertes, lanceur |
-| [macos](macos) | macOS : processus, signatures, téléchargements, Trousseau, lancement avec la session |
+| [macos](macos) | macOS : processus, signatures, téléchargements, Trousseau, alertes, capture d'écran |
 | [windows](windows) | Windows : processus, signatures, commandes PowerShell, quarantaine, clé, capture d'écran, alertes, menu Démarrer |
 
 ## Ce qui marche
@@ -24,8 +24,8 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | Clé API dans le trousseau | oui | écrit | écrit |
 | Lancement avec la session | oui | écrit | écrit |
 | Raccourcis clavier | oui | écrit | écrit |
-| Alertes, surveillance des copies | oui | non | écrit |
-| Capture d'écran | oui | non | écrit |
+| Alertes, surveillance des copies | oui | écrit | écrit |
+| Capture d'écran | oui | écrit | écrit |
 | Dans la liste des applications | oui | à la main | écrit |
 
 > [!WARNING]

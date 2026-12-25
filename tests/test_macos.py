@@ -1,11 +1,13 @@
 """macOS : la lecture des réponses est essayée partout, le reste sur un vrai Mac."""
 
+import ctypes
 import errno
 import os
 import plistlib
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -15,7 +17,17 @@ from michel.actions import Gate, actions_for
 from michel.activity import Socket
 from michel.analysis import analyse_command, analyse_file
 from michel.origin import Origin, script
-from michel.platforms.macos import MacOS, downloads, keychain, proc, signatures
+from michel.platforms.macos import (
+    MacOS,
+    alerts,
+    capture,
+    downloads,
+    keychain,
+    objc,
+    pasteboard,
+    proc,
+    signatures,
+)
 from michel.processes import scan
 from michel.reading import Refused, read, sensitive
 
@@ -391,6 +403,89 @@ def test_real_shortcuts_are_accepted():
         [sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8"
     )
     assert done.stdout.strip() == "1", done.stderr
+
+
+def test_a_closed_alert_opens_nothing():
+    opened: list[str] = []
+    for action in ("com.apple.UNNotificationDismissActionIdentifier", alerts._OPENED):
+        alerts._open["essai"] = opened.append
+        alerts.clicked("essai", action)
+    alerts.clicked("essai", alerts._OPENED)  # une seule réponse
+    assert opened == [""] and not alerts._open
+
+
+def test_capture_leaves_no_file(monkeypatch, tmp_path):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    tool = tmp_path / "outil"
+    monkeypatch.setattr(capture, "_TOOL", str(tool))
+    for work, wanted in (("printf image >$3", b"image"), ("exit 1", b"")):
+        tool.write_text(f"#!/bin/sh\n{work}\n", encoding="utf-8")
+        tool.chmod(0o700)
+        assert capture.choose() == wanted
+        assert list(tmp_path.iterdir()) == [tool]
+    tool.write_text("#!/bin/sh\nexit 9\n", encoding="utf-8")
+    with pytest.raises(OSError, match="refusé"):
+        capture.choose()
+    assert list(tmp_path.iterdir()) == [tool]
+
+
+@pytest.mark.macos
+def test_real_objects_call_back():
+    objc.framework("Foundation")
+    assert objc.read(objc.string("été 🦉")) == "été 🦉" and objc.read(None) == ""
+    called: list = []
+    work = objc.block(lambda: called.append(1), b"v@?")
+    with objc.pool():
+        kind = objc.named("NSBlockOperation")
+        objc.call(objc.call(kind, "blockOperationWithBlock:", work), "start")
+    assert called == [1]
+    with pytest.raises(OSError):
+        objc.named("MichelInconnu")
+
+
+@pytest.mark.macos
+def test_real_alert_answers_macos():
+    """Sans application, seul l'objet que macOS prévient peut être essayé."""
+    assert not alerts.available()
+    shown: list[int] = []
+    done = objc.block(shown.append, b"v@?Q", ctypes.c_ulong)
+    center = "userNotificationCenter:"
+    objc.call(
+        alerts.delegate(),
+        f"{center}willPresentNotification:withCompletionHandler:",
+        *(objc.VOID(), objc.VOID(), done),
+        result=None,
+    )
+    assert shown == [alerts._SHOWN]
+    ended: list[int] = []
+    end = objc.block(lambda: ended.append(1), b"v@?")
+    objc.call(
+        alerts.delegate(),
+        f"{center}didReceiveNotificationResponse:withCompletionHandler:",
+        *(objc.VOID(), objc.VOID(), end),
+        result=None,
+    )
+    assert ended == [1]
+
+
+@pytest.mark.macos
+def test_real_pasteboard():
+    before = pasteboard.mark()
+    subprocess.run(
+        ["pbcopy"], input="été 'x'".encode(), check=True, env={"LANG": "fr_FR.UTF-8"}
+    )
+    assert pasteboard.mark() != before
+    assert pasteboard.text() == "été 'x'"
+    with objc.pool():  # comme un gestionnaire de mots de passe
+        secret = objc.string(pasteboard._SECRET[0])
+        objc.call(
+            pasteboard._board(),
+            "setString:forType:",
+            objc.string(""),
+            secret,
+            result=ctypes.c_bool,
+        )
+    assert pasteboard.text() == ""
 
 
 @pytest.mark.macos
