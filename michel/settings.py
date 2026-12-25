@@ -56,6 +56,7 @@ class Settings:
     voice_url: str = ""
     voice_model: str = ""
     voice_language: str = ""  # vide : celle de Michel ; sinon voir `voice.LANGUAGES`
+    voice_agreed: str = ""  # adresse à qui l'utilisateur accepte d'envoyer sa voix
 
     @property
     def price(self) -> tuple[float, float] | None:

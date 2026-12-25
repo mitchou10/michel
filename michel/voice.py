@@ -4,12 +4,14 @@ Le son ne peut pas être masqué comme un texte : rien ne part tant que la recon
 vocale est coupée. Le texte reçu n'est pas fiable, et ne lance jamais rien.
 """
 
+import array
 import io
 import math
 import secrets
-import struct
+import sys
 import wave
 from collections.abc import Callable
+from dataclasses import replace
 from urllib.parse import urlsplit
 
 from michel import i18n, settings
@@ -22,6 +24,7 @@ from michel.settings import Settings
 
 MAX_TEXT = 4000  # une minute de parole en fait environ 1000
 RATE = 16_000  # ce qu'attendent ces modèles
+_SILENCE = 100  # sur 32 768 : un micro coupé ne donne presque que des zéros
 AUTO = "auto"
 # Écrites dans leur propre langue, comme dans le choix de la langue de Michel.
 LANGUAGES = {
@@ -75,18 +78,42 @@ def _tidy(text: str) -> str:
     return line if len(line) <= MAX_TEXT else f"{line[:MAX_TEXT]}…"
 
 
+def heard(sound: bytes) -> bool:
+    """Le micro a-t-il capté quelque chose ? `sound` est sans en-tête."""
+    points = _points(sound)
+    return bool(points) and max(max(points), -min(points)) > _SILENCE
+
+
+def _points(sound: bytes) -> array.array:
+    points = array.array("h", sound[: len(sound) // 2 * 2])
+    if sys.byteorder == "big":
+        points.byteswap()
+    return points
+
+
 def beep() -> bytes:
     """Une seconde de son fabriqué, qui ne contient rien de privé."""
-    wave_points = (
-        round(6000 * math.sin(2 * math.pi * 440 * n / RATE)) for n in range(RATE)
+    return b"".join(
+        round(6000 * math.sin(2 * math.pi * 440 * n / RATE)).to_bytes(
+            2, "little", signed=True
+        )
+        for n in range(RATE)
     )
+
+
+def wav(data: bytes) -> bytes:
+    """Ajoute l'en-tête WAV, en mémoire."""
     output = io.BytesIO()
     with wave.open(output, "wb") as sound:
         sound.setnchannels(1)
         sound.setsampwidth(2)
         sound.setframerate(RATE)
-        sound.writeframes(b"".join(struct.pack("<h", point) for point in wave_points))
+        sound.writeframes(data)
     return output.getvalue()
+
+
+def _address(config: Settings) -> str:
+    return config.base_url if config.voice_same else config.voice_url
 
 
 class Voice:
@@ -95,20 +122,46 @@ class Voice:
         get_key: Callable[[str], str],
         record: Recorder,
         load: Callable[[], Settings] = settings.load,
+        save: Callable[[Settings], None] = settings.save,
     ):
         self._get_key = get_key  # reçoit le nom de la clé
         self._record = record
         self._load = load
+        self._save = save
+
+    @property
+    def enabled(self) -> bool:
+        return self._load().voice_enabled
+
+    @property
+    def address(self) -> str:
+        """Adresse qui reçoit le son."""
+        return _address(self._load())
+
+    @property
+    def agreed(self) -> bool:
+        """L'utilisateur accepte-t-il d'envoyer sa voix à cette adresse ?"""
+        config = self._load()
+        return bool(config.voice_agreed) and config.voice_agreed == _address(config)
+
+    def agree(self, address: str) -> None:
+        """À n'appeler qu'après un oui, avec l'adresse que l'utilisateur a vue."""
+        self._save(replace(self._load(), voice_agreed=address))
 
     def transcribe(self, sound: bytes) -> str:
         """Le texte reconnu dans `sound`, au format WAV. Bloque : hors du fil GTK."""
+        # Relu ici : le service a pu changer pendant l'écoute.
         config = self._load()
+        if config.voice_agreed != _address(config):
+            raise ServiceError(t("tu n'as pas encore accepté d'envoyer ta voix ici"))
+        return self._send(config, sound)
+
+    def _send(self, config: Settings, sound: bytes) -> str:
         if not config.voice_enabled:
             raise ServiceError(t("la reconnaissance vocale est coupée"))
         # La clé de l'IA ne part que vers l'adresse de l'IA.
-        same = config.voice_same
-        address = config.base_url if same else config.voice_url
-        key = self._get_key(AI_KEY if same else VOICE_KEY)
+        address = _address(config)
+        key = self._get_key(AI_KEY if config.voice_same else VOICE_KEY)
         fields = {
             "model": config.voice_model,
             "language": spoken(config),
@@ -129,4 +182,4 @@ class Voice:
         return _tidy(text)
 
     def test(self) -> None:
-        self.transcribe(beep())
+        self._send(self._load(), wav(beep()))
