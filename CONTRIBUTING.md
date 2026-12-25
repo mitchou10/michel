@@ -11,7 +11,8 @@ Thank you for helping. Issues and pull requests are welcome in English or French
 You need Ubuntu with GNOME for the interface. The core and the tests run without GTK.
 
 ```bash
-sudo apt install git make curl python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
+sudo apt install git make curl python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 \
+  gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good
 git clone https://github.com/mitchou10/michel.git
 cd michel
 git switch dev

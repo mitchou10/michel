@@ -25,6 +25,8 @@ and English.
   clears the clipboard.
 - **Reads a screenshot**, with an AI model that sees images: a [fake update or CAPTCHA](docs/capture/README.md)
   is neither a file nor a command.
+- **Listens to you**, on Linux, if you choose a service: [dictate](docs/voix/README.md) in the bar, then
+  read the text before sending it.
 - **Asks an AI**, if you connect one: a [second opinion](docs/ia/README.md), a
   [step-by-step investigation](docs/analyse/README.md), or a
   [conversation](docs/questions/README.md) about a result.
@@ -102,7 +104,8 @@ On Ubuntu 26.04 with GNOME, where Michel is developed. The interface uses the sy
 GTK:
 
 ```bash
-sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
+sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 \
+  gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good
 git clone https://github.com/mitchou10/michel.git
 cd michel
 make bar
@@ -122,12 +125,14 @@ it understands.
 ## Your data
 
 - **Local by default.** Nothing goes over the network until you turn on the AI or
-  [speech recognition](docs/voix/README.md). Michel does not use the microphone yet.
+  [speech recognition](docs/voix/README.md).
 - **Your choice of service.** Any OpenAI-compatible API works, including one on your machine.
 - **What the AI receives** is limited: doubtful items, your questions, and what you agree to send
   after seeing it. [Full list](docs/ia/README.md). Known secrets are hidden first, but this filter
   can miss some. Nothing is hidden for you in a [screenshot](docs/capture/README.md): you crop it or
   black out parts before sending.
+- **Your voice**: the microphone only opens when you click it, on Linux for now. The sound goes to the
+  service you accepted, and is never written to the disk.
 - **API keys**: kept in the keyring of your system, never in a file.
 
 | | Linux | macOS | Windows |
@@ -138,6 +143,7 @@ it understands.
 
 ## Safeguards
 
+- A voice never gives consent: the microphone is off while Michel waits for your answer.
 - No action runs without your explicit consent, for one action on one target. Closing the dialog
   means no.
 - Only quarantine and clearing the clipboard can be allowed for a whole session. A command is
