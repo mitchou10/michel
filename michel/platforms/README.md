@@ -9,30 +9,29 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | [posix.py](posix.py) | ce que Linux et macOS partagent : `bash`, signaux, ouverture prudente d'un fichier |
 | [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, capture d'écran, raccourcis, lanceur |
 | [macos](macos) | macOS : processus, signatures, téléchargements, Trousseau, lancement avec la session |
-| [windows](windows) | Windows : dossiers, commandes PowerShell, site d'un téléchargement |
+| [windows](windows) | Windows : processus, signatures, commandes PowerShell, quarantaine, clé, lancement avec la session |
 
 ## Ce qui marche
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
 | Règles sur une commande, un fichier, une copie | oui | oui | écrit |
-| Origine d'un fichier | oui | écrit | écrit |
-| Origine des programmes d'une commande | oui | écrit | non |
-| Processus en cours | oui | écrit | non |
+| Origine d'un programme | oui | écrit | écrit |
+| Processus en cours | oui | écrit | écrit |
 | Site d'un téléchargement | oui | écrit | écrit |
-| Lancer une commande | oui | écrit | écrit |
-| Mettre un fichier en quarantaine | oui | écrit | non |
-| Lecture d'un fichier par l'IA | oui | écrit | non |
-| Clé API dans le trousseau | oui | écrit | non |
-| Lancement avec la session | oui | écrit | non |
-| Raccourcis clavier | oui | écrit | non |
+| Lancer une commande, mettre un fichier en quarantaine | oui | écrit | écrit |
+| Lecture d'un fichier par l'IA | oui | écrit | écrit |
+| Clé API dans le trousseau | oui | écrit | écrit |
+| Lancement avec la session | oui | écrit | écrit |
+| Raccourcis clavier | oui | écrit | écrit |
 | Capture d'écran, lanceur | oui | non | non |
 
 > [!WARNING]
-> « Écrit » : le code et ses tests existent, mais il faut encore essayer Michel sur un vrai Mac ou un vrai PC Windows.
-> D'ici là, il affiche un avertissement. Voir
-> [l'application et la liste d'essais](../../packaging/macos/README.md). Une fois l'essai réussi, mettre `tried = True` dans
-> [macos](macos/__init__.py).
+> « Écrit » : le code et ses tests existent, mais il faut encore essayer Michel sur un vrai Mac ou
+> un vrai PC Windows. D'ici là, il affiche un avertissement. Voir l'application et la liste
+> d'essais pour [Mac](../../packaging/macos/README.md) et pour
+> [Windows](../../packaging/windows/README.md). Une fois l'essai réussi, mettre `tried = True` dans
+> [macos](macos/__init__.py) ou [windows](windows/__init__.py).
 
 macOS et Windows ne sont pas encore pris en charge : l'interface s'y ouvre dans la CI, mais personne
 ne s'en est servi.
@@ -44,10 +43,18 @@ fixe : ce que Michel a jugé est exactement ce qui tourne. Pour une commande pro
 écrire `cmd /c "…"`. La protection de PowerShell contre les scripts inconnus reste active. Au
 bout de 5 minutes, la commande et tout ce qu'elle a lancé sont arrêtés.
 
-L'origine des programmes d'une commande n'y est pas encore vérifiée : chaque commande reste
-« inconnue » et demande la confirmation renforcée.
+Pour savoir quels programmes elle lancerait, PowerShell découpe lui-même la commande, sans rien
+exécuter. Si une commande en lance une autre (`Start-Process`, `cmd /c`, `python x.py`…), ou si un
+nom n'est connu qu'à l'exécution, elle reste « inconnue ».
 
-## Origine d'un fichier sur Windows
+## Quarantaine sur Windows
+
+Retirer un droit ne suffit pas pour empêcher un fichier d'être lancé. Michel garde donc une copie
+dont chaque octet est inversé, puis supprime l'original : seul Michel sait le remettre en état. Au
+retour, le fichier porte la marque des téléchargements, et Windows prévient avant de le lancer. Un
+fichier ouvert par un autre programme reste en place.
+
+## Origine d'un programme sur Windows
 
 | Ce que Michel trouve | Score maximal |
 |---|---|

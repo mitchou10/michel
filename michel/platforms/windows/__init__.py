@@ -1,4 +1,4 @@
-"""Windows : ce que Michel sait y faire."""
+"""Windows : tout sauf la capture d'écran, et l'interface n'y a pas été essayée."""
 
 import os
 import re
@@ -7,11 +7,12 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
-from michel.i18n import N
+from michel.i18n import N, t
 from michel.origin import Origin
 from michel.platforms.base import Running, System
 from michel.platforms.windows import (
     commands,
+    files,
     proc,
     resolve,
     shortcuts,
@@ -21,7 +22,7 @@ from michel.platforms.windows import (
 )
 from michel.rules import Finding
 
-MAX_NOTE = 65_536
+_IN_USE = {32, 33}  # le fichier est ouvert par un autre programme
 
 
 def address(note: str) -> str:
@@ -36,6 +37,8 @@ def address(note: str) -> str:
 class Windows(System):
     name = "Windows"
     shell = "PowerShell"
+    quarantines = True
+    reads_files = True
     key_place = N(
         "Gardée dans le Gestionnaire d'identification de Windows, "
         "jamais dans un fichier"
@@ -60,11 +63,25 @@ class Windows(System):
         return resolve.of_command(command)
 
     def download_address(self, path: Path) -> str:
-        try:
-            with open(f"{path}:Zone.Identifier", "rb") as file:
-                return address(file.read(MAX_NOTE).decode(errors="replace"))
-        except (OSError, ValueError):
-            return ""
+        return address(files.note(path).decode(errors="replace"))
+
+    def complete(self, path: str) -> bool:
+        return files.complete(path)
+
+    def open_file(self, path: str) -> int:
+        return files.open_file(path)
+
+    def isolate(self, source: Path, target: Path) -> None:
+        files.isolate(source, target)
+
+    def release(self, source: Path, destination: Path) -> str:
+        files.release(source, destination)
+        return t("Fichier restauré. Windows te préviendra avant de le lancer.")
+
+    def why(self, error: OSError) -> str:
+        if getattr(error, "winerror", None) in _IN_USE:
+            return t("un programme s'en sert encore : ferme-le, puis réessaie")
+        return super().why(error)
 
     def start(self, command: str) -> subprocess.Popen[bytes]:
         return commands.Command(command)
