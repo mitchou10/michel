@@ -32,7 +32,8 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 > [l'application et la liste d'essais](../../packaging/macos/README.md). Une fois l'essai réussi, mettre `tried = True` dans
 > [macos](macos/__init__.py).
 
-macOS et Windows ne sont pas encore proposés : la fenêtre n'y a jamais été ouverte.
+macOS et Windows ne sont pas encore pris en charge : l'interface s'y ouvre dans la CI, mais personne
+ne s'en est servi.
 
 ## Origine d'un programme sur macOS
 
@@ -48,6 +49,29 @@ Une signature dit qui a fait un programme, pas qu'il est sans danger. Michel ne 
 par Apple (« notarisation ») ni la révocation : il faudrait aller sur Internet.
 
 Michel ne propose jamais de retirer la quarantaine de macOS ni de désactiver Gatekeeper.
+
+## Pourquoi GTK partout
+
+Décision de décembre 2026 : garder GTK 4 et libadwaita sur les trois systèmes, avec une seule
+interface. L'essai a été fait sur les machines de GitHub, sans vrai écran ni carte graphique.
+
+| | macOS 15 | Windows Server 2025 |
+|---|---|---|
+| GTK et libadwaita viennent de | Homebrew | MSYS2 |
+| Barre et fenêtre | s'affichent | s'affichent |
+| Mode de dessin par défaut | fenêtre noire, première réponse en 14 s | GTK a choisi Cairo de lui-même |
+| Mode Cairo (`GSK_RENDERER=cairo`) | s'affiche, réponse en 0,1 s | s'affiche, réponse en 0,1 s |
+| Défaut vu | le haut de certains textes est un peu coupé | aucun |
+
+- **Pour** : une seule interface à écrire, à traduire et à sécuriser. L'accord de l'utilisateur est
+  demandé par le même code partout.
+- **Contre** : GTK doit être livré avec l'application (33 Mo pour le `.dmg`), et elle ne ressemble pas
+  tout à fait aux autres applications du système.
+- **À retenir** : lancer Michel avec Cairo partout, comme sous Linux.
+- **À revoir** si un essai sur une vraie machine montre un problème grave : saisie, accessibilité,
+  écrans très fins, raccourcis. Aucune autre bibliothèque n'a été essayée.
+
+Les workflows « macOS app » et « Windows preview » refont ces images.
 
 ## Règles à respecter
 
