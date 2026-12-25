@@ -16,6 +16,7 @@ from michel.platforms.windows import (
     copied,
     files,
     launcher,
+    microphone,
     proc,
     resolve,
     shortcuts,
@@ -134,6 +135,13 @@ class Windows(System):
         from michel.platforms.windows import capture
 
         return capture
+
+    @property
+    def hears(self) -> bool:
+        return True
+
+    def microphone(self) -> Any:
+        return microphone.Microphone
 
     def keyring(self) -> Any:
         return vault

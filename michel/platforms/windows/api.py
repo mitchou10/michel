@@ -72,6 +72,17 @@ _LIBRARIES = {
         "CredDeleteW": (NUMBER, [TEXT, NUMBER, NUMBER]),
         "CredFree": (None, [HANDLE]),
     },
+    "winmm": {
+        "waveInGetNumDevs": (NUMBER, []),
+        "waveInOpen": (NUMBER, [HANDLE, NUMBER, HANDLE, HANDLE, HANDLE, NUMBER]),
+        "waveInPrepareHeader": (NUMBER, [HANDLE, HANDLE, NUMBER]),
+        "waveInAddBuffer": (NUMBER, [HANDLE, HANDLE, NUMBER]),
+        "waveInStart": (NUMBER, [HANDLE]),
+        "waveInStop": (NUMBER, [HANDLE]),
+        "waveInReset": (NUMBER, [HANDLE]),
+        "waveInUnprepareHeader": (NUMBER, [HANDLE, HANDLE, NUMBER]),
+        "waveInClose": (NUMBER, [HANDLE]),
+    },
     "user32": {
         "RegisterHotKey": (NUMBER, [HANDLE, ctypes.c_int, NUMBER, NUMBER]),
         "UnregisterHotKey": (NUMBER, [HANDLE, ctypes.c_int]),
