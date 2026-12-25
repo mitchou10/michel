@@ -16,7 +16,7 @@ from michel.origin import Origin
 from michel.platforms.posix import protected
 
 _CODESIGN = "/usr/bin/codesign"
-_BREW = re.compile(r"/(?:opt/homebrew|usr/local)/(?:Cellar|Caskroom)/([^/]+)/")
+_BREW = re.compile(r"/(?:opt/homebrew|usr/local)/Cellar/([^/]+)/")
 _SYSTEM = re.compile(r"/(?:System/(?!Volumes/)|usr/(?!local/)|bin/|sbin/)")
 _APPLE = "Software Signing"
 _STORE = "Apple Mac OS Application Signing"
@@ -91,11 +91,12 @@ def _sealed(path: str, info: os.stat_result) -> bool:
 def _judge(path: str, info: os.stat_result) -> Origin:
     if _sealed(path, info):
         return Origin("sealed")
+    if brew := _BREW.match(path):
+        # Ce dossier t'appartient : tout programme lancé par toi peut le modifier. Et
+        # Homebrew signe sans identité : inutile de relire le fichier pour l'apprendre.
+        return Origin("homebrew", brew[1])
     if found := _signed(path):
         return found
-    if brew := _BREW.match(path):
-        # Ces dossiers t'appartiennent : tout programme lancé par toi peut les modifier.
-        return Origin("homebrew", brew[1])
     return Origin("system") if protected(Path(path)) else Origin("unknown", path)
 
 
