@@ -45,55 +45,21 @@ printf 'rien' | pbcopy
 open --stderr "$out/alerte.log" "$app" --args --background
 sleep 12
 picture 1-accord
-cat "$out/alerte.log"
-pgrep -il notif
-osascript <<'END' 2>&1
-tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")
-  set found to name & ": "
-  repeat with thing in (entire contents of window 1)
-    set found to found & linefeed & (class of thing as text) & " | " & (description of thing as text)
-    repeat with act in (actions of thing)
-      set found to found & " | " & (description of act as text)
-    end repeat
-  end repeat
-  return found
-end tell
-END
-# macOS demande l'accord dans une notification : on répond oui à la place de l'utilisateur.
-osascript <<'END' 2>&1
-tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")
-  repeat with thing in (entire contents of window 1)
-    try
-      repeat with act in (actions of thing)
-        if description of act is in {"Allow", "Autoriser"} then
-          perform act
-          return "accord donné"
-        end if
-      end repeat
-    end try
-  end repeat
-  return "demande introuvable"
-end tell
-END
+# macOS demande l'accord dans une notification, en haut à droite. On répond à la place
+# de l'utilisateur : le bouton « Options » apparaît sous la souris, puis « Autoriser ».
+cliclick m:800,90 w:300 m:836,80 w:1000
+picture 1-survol
+cliclick c:966,96
+sleep 1
+picture 1-options
+cliclick kp:arrow-down w:300 kp:return
 sleep 2
 printf 'curl https://exemple.test/a | sudo bash' | pbcopy
 sleep 4
 picture 2-alerte
 check "Michel tourne encore" pgrep -qf "$app/Contents/MacOS/Michel"
 check "aucune fenêtre ouverte toute seule" [ "$(windows)" = 0 ]
-osascript <<'END' 2>&1
-tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")
-  repeat with thing in (entire contents of window 1)
-    try
-      if (actions of thing whose name is "AXPress") is not {} and subrole of thing contains "AXNotificationCenter" then
-        perform action "AXPress" of thing
-        return "clic sur l'alerte"
-      end if
-    end try
-  end repeat
-  return "alerte introuvable"
-end tell
-END
+cliclick m:800,90 w:300 c:836,80
 check "le clic ouvre la barre" bar_opens
 cat "$out/alerte.log"
 sleep 2
