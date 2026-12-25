@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0](https://github.com/mitchou10/michel/compare/v0.8.0...v0.9.0) (2026-12-25)
+
+
+### Features
+
+* build Michel for Windows ([ad96b20](https://github.com/mitchou10/michel/commit/ad96b207d975ef5fc0d167d201c1c9d7579bcebd))
+* check the programs of a PowerShell command ([3d76173](https://github.com/mitchou10/michel/commit/3d7617389505a02229d20b58bf9e8bd09c679466))
+* check who signed a file on Windows ([1aeff4e](https://github.com/mitchou10/michel/commit/1aeff4ee0d92b4f9527e60114caf38a7f94305b6))
+* list and stop processes on Windows ([8fd523d](https://github.com/mitchou10/michel/commit/8fd523d4dede74b74617b56c3a6baa930191a4a7))
+* quarantine and read files on Windows ([20dfbc6](https://github.com/mitchou10/michel/commit/20dfbc6da5de45f141607d0eae8a7b7d062f0012))
+* show alerts and take screenshots on Windows ([7cf71ce](https://github.com/mitchou10/michel/commit/7cf71cecd8fc3d7e754772ccdcdb97e981f65028))
+* start with the session and listen to shortcuts on Windows ([93e0ec8](https://github.com/mitchou10/michel/commit/93e0ec8754c8bfb543cc79d84c430496315dc18b))
+
+
+### Bug Fixes
+
+* read a copied image on Windows ([cc00fbe](https://github.com/mitchou10/michel/commit/cc00fbe61f9d1ab805d264151629789f58538a03))
+
+
+### Code Refactoring
+
+* let each system isolate, restore and find programs ([d93e675](https://github.com/mitchou10/michel/commit/d93e675485957a26644f92e47b1ccaf4f0da537b))
+* let each system show alerts and watch copies ([f3a2ac7](https://github.com/mitchou10/michel/commit/f3a2ac7d19c1af604cf05138e61aa294dc13ab1f))
+
 ## [0.8.0](https://github.com/mitchou10/michel/compare/v0.7.0...v0.8.0) (2026-12-25)
 
 
