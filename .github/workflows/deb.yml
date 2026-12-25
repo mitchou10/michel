@@ -1,0 +1,104 @@
+# Construit le paquet Ubuntu, puis l'installe pour de vrai. Sur une PR, c'est un essai qui
+# expire tout seul. Avec une version, il est joint à sa release et y reste.
+name: Ubuntu package
+
+on:
+  workflow_call:  # par release.yml, après chaque version
+    inputs:
+      tag:
+        description: Release to build and attach the .deb to
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release to attach the .deb to, such as v0.6.0 (empty = trial only)
+        type: string
+        required: false
+  pull_request:
+    paths:
+      - packaging/deb/**
+      - packaging/preview.py
+      - michel/platforms/linux/**
+      - .github/workflows/deb.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pas `github.workflow` : ce serait « Release », qui s'attendrait elle-même.
+  group: deb-${{ inputs.tag || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build and install
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}  # vide : le commit qui a lancé ce workflow
+      - run: packaging/deb/build.sh
+      - name: Install
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy lintian xvfb gsettings-desktop-schemas \
+            gnome-settings-daemon-common
+          lintian --fail-on error dist/*.deb
+          sudo apt-get install -qy ./dist/*.deb
+          dpkg --verify michel
+          michel --version
+      - name: Draw the bar and the window
+        env:
+          GSK_RENDERER: cairo
+          MICHEL_ROOT: /usr/share/michel
+        run: xvfb-run -a dbus-run-session -- /usr/bin/python3 packaging/preview.py dist/preview
+      - name: Open the app, add then remove the shortcuts
+        run: |
+          code=0
+          timeout 10 xvfb-run -a dbus-run-session -- michel --bar || code=$?
+          test $code = 124  # tournait encore quand on l'a arrêté
+          entry=~/.config/autostart/io.github.mitchou10.Michel.desktop
+          dbus-run-session -- michel --setup
+          grep -x "Exec=/usr/bin/michel --background" "$entry"
+          dbus-run-session -- michel --setup --remove
+          test ! -e "$entry"
+      - name: Uninstall
+        run: |
+          dpkg --verify michel  # l'avoir utilisé n'a rien changé
+          sudo apt-get remove -qy michel
+          test ! -e /usr/share/michel
+          test ! -e /usr/bin/michel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: michel-deb
+          path: |
+            dist/*.deb
+            dist/*.sha256
+            dist/preview
+          retention-days: 14
+
+  # À part : la construction n'a aucun droit d'écriture.
+  publish:
+    name: Attach to the release
+    if: ${{ inputs.tag }}
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: michel-deb
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          file="michel_${TAG#v}_all.deb"
+          sha256sum -c "$file.sha256"  # échoue aussi si la version ne correspond pas
+          gh release upload "$TAG" --clobber \
+            "$file#Michel ${TAG#v} for Ubuntu 26.04 or later" "$file.sha256"

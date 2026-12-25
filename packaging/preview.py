@@ -1,15 +1,18 @@
 """Ouvre la barre et la fenêtre avec des données inventées, et en garde une image.
 
-Pour voir, sans avoir de Mac, si l'interface s'y dessine : preview.py DOSSIER
+Pour voir, dans la CI, si l'interface se dessine sur un système : preview.py DOSSIER
 """
 
+import os
 import sys
 import tempfile
 import time
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# MICHEL_ROOT : pour voir le Michel installé par un paquet, et non celui du projet.
+ROOT = os.environ.get("MICHEL_ROOT") or Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from michel import app, settings  # noqa: E402
 from michel.settings import Settings  # noqa: E402
