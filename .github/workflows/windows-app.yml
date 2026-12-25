@@ -1,0 +1,96 @@
+# Construit Michel.exe pour chaque version : le .zip est joint à sa release et y reste.
+# Pas sur une PR, car une minute de Windows compte double. Après un changement dans
+# `packaging/windows`, le lancer à la main sur la branche : l'essai expire tout seul.
+name: Windows app
+
+on:
+  workflow_call:  # par release.yml, après chaque version
+    inputs:
+      tag:
+        description: Release to build and attach the .zip to
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release to attach the .zip to, such as v0.9.0 (empty = trial only)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pas `github.workflow` : ce serait « Release », qui s'attendrait elle-même.
+  group: windows-app-${{ inputs.tag || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Build (x64)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}  # vide : le commit qui a lancé ce workflow
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e  # v2.35.0
+        with:
+          msystem: UCRT64
+          update: true
+      - run: packaging/windows/build.sh
+      # Depuis PowerShell : sans MSYS2 autour, comme chez quelqu'un qui le télécharge.
+      - name: Open the app, add then remove the session start
+        shell: powershell
+        run: |
+          $michel = "dist\Michel\Michel.exe"
+          foreach ($option in "--bar", "--background") {
+            $app = Start-Process $michel $option -PassThru
+            Start-Sleep 12
+            if ($app.HasExited) { throw "Michel s'est arrêté : $option $($app.ExitCode)" }
+            Stop-Process $app
+            $app.WaitForExit()
+          }
+          $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          Start-Process $michel "--setup" -Wait
+          if ((Get-ItemProperty $run).Michel -notlike "*Michel.exe*--background") {
+            throw "pas ajouté"
+          }
+          Start-Process $michel "--setup --remove" -Wait
+          if ((Get-ItemProperty $run).Michel) { throw "pas retiré" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: michel-windows-x64
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          retention-days: 14
+
+  # À part : la construction, qui télécharge du code, n'a aucun droit d'écriture.
+  publish:
+    name: Attach to the release
+    if: ${{ inputs.tag }}
+    needs: app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: michel-windows-x64
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          file="Michel-${TAG#v}-x64.zip"
+          sha256sum -c "$file.sha256"  # échoue aussi si la version ne correspond pas
+          # À changer une fois Michel essayé sur un vrai PC : voir l'issue #36.
+          gh release upload "$TAG" --clobber \
+            "$file#Michel ${TAG#v} for Windows (x64, not tried on a real PC yet)" \
+            "$file.sha256"
