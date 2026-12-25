@@ -186,8 +186,11 @@ class System:
         """Sait montrer une alerte par-dessus les autres programmes."""
         return False
 
-    def prepare_alerts(self) -> None:
-        """Demande au système le droit d'en montrer, quand l'utilisateur en veut."""
+    def prepare_alerts(self, refused: Callable[[str], None]) -> None:
+        """Demande au système le droit d'en montrer, quand l'utilisateur en veut.
+
+        `refused` reçoit la raison d'un refus, parfois plus tard et d'un autre fil.
+        """
 
     def clipboard_board(self) -> Any:
         """Pour un système qui ne prévient pas d'une copie : `mark` et `text`."""

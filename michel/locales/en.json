@@ -344,6 +344,7 @@
   "le fichier isolé est abîmé": "the isolated file is damaged",
   "raccourci clavier refusé par Windows ({code})": "keyboard shortcut refused by Windows ({code})",
   "macOS demande ton accord : Réglages Système, Confidentialité et sécurité, Enregistrement de l'écran. Relance ensuite Michel": "macOS needs your permission: System Settings, Privacy & Security, Screen Recording. Then restart Michel",
+  "Alertes refusées par macOS : autorise-les dans Réglages Système": "Alerts refused by macOS: allow them in System Settings",
   "Michel est dans le menu Démarrer": "Michel is in the Start menu",
   "Ajoute Michel au menu Démarrer": "Adds Michel to the Start menu",
   "Alertes : {error}": "Alerts: {error}",

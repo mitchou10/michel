@@ -34,9 +34,12 @@ echo '{"clipboard": "alert", "ai_declined": true}' >"$data/config.json"
 
 echo "== Alerte, ouverte comme le ferait quelqu'un"
 printf 'rien' | pbcopy
-open "$app" --args --background
+open --stderr "$out/alerte.log" "$app" --args --background
 sleep 12
 picture 1-accord
+cat "$out/alerte.log"
+pgrep -il notif
+osascript -e 'tell application "System Events" to get name of every process' 2>&1
 # macOS demande l'accord dans une notification : on répond oui à la place de l'utilisateur.
 osascript <<'END' 2>&1
 tell application "System Events" to tell process "NotificationCenter"
@@ -73,6 +76,7 @@ tell application "System Events" to tell process "NotificationCenter"
 end tell
 END
 check "le clic ouvre la barre" bar_opens
+cat "$out/alerte.log"
 sleep 2
 picture 3-clic
 stop
@@ -84,7 +88,7 @@ sleep 2
 cliclick -w 100 t:/capture kp:return
 sleep 3
 check "l'outil de macOS s'ouvre" pgrep -qx screencapture
-cliclick -w 200 dd:200,300 dm:350,400 dm:500,500 du:500,500
+cliclick -w 200 dd:40,600 dm:200,650 dm:440,760 du:440,760
 sleep 4
 check "l'outil est fermé" [ -z "$(pgrep -x screencapture)" ]
 picture 4-capture

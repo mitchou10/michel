@@ -414,6 +414,21 @@ def test_a_closed_alert_opens_nothing():
     assert opened == [""] and not alerts._open
 
 
+def test_a_refusal_is_said():
+    said: list[str] = []
+    alerts._refused[:] = [said.append]
+    alerts._decided(True, None)
+    assert not said
+
+
+@pytest.mark.macos
+def test_real_refusal_is_said():
+    said: list[str] = []
+    alerts._refused[:] = [said.append]
+    alerts._decided(False, None)
+    assert "Réglages Système" in said[0]
+
+
 def test_capture_leaves_no_file(monkeypatch, tmp_path):
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     tool = tmp_path / "outil"
@@ -477,14 +492,16 @@ def test_real_pasteboard():
     assert pasteboard.mark() != before
     assert pasteboard.text() == "été 'x'"
     with objc.pool():  # comme un gestionnaire de mots de passe
-        secret = objc.string(pasteboard._SECRET[0])
-        objc.call(
-            pasteboard._board(),
-            "setString:forType:",
-            objc.string(""),
-            secret,
-            result=ctypes.c_bool,
-        )
+        board = pasteboard._board()
+        objc.call(board, "clearContents", result=ctypes.c_long)
+        for kind, text in ((pasteboard._TEXT, "secret"), (pasteboard._SECRET[0], "")):
+            objc.call(
+                board,
+                "setString:forType:",
+                objc.string(text),
+                objc.string(kind),
+                result=ctypes.c_bool,
+            )
     assert pasteboard.text() == ""
 
 

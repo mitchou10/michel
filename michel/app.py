@@ -760,10 +760,15 @@ class Michel(Adw.Application):
             problem = t("Ce bureau ne permet pas de surveiller les copies.")
         watching = (self._process_watch, self._download_watch, self._watch)
         if any(watch.active for watch in watching):
-            system().prepare_alerts()
+            system().prepare_alerts(lambda text: GLib.idle_add(self._warn, text))
             if not system().notifies:
                 problem = t("Alertes : {error}", error=system().missing)
         return problem
+
+    def _warn(self, text: str) -> None:
+        print(text, file=sys.stderr)
+        if self._window:
+            self._window.toast(text)
 
     def _send(self, alerts, alert: Alert, show) -> None:
         """`show` ouvre ce qu'il faut. Le clic peut arriver d'un autre fil."""
