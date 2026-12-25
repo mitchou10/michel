@@ -307,6 +307,9 @@ def test_startup_can_be_added_and_removed(mac, monkeypatch, tmp_path):
     mac.startup.install()
     content = plistlib.loads(path.read_bytes())
     assert content["ProgramArguments"] == [sys.executable, "--background"]
+    assert mac.startup.installed()
+    monkeypatch.setattr(sys, "executable", "/ailleurs/Michel")
+    assert not mac.startup.installed()
 
 
 # Sur un vrai Mac

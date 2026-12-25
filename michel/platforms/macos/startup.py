@@ -7,8 +7,11 @@ import plistlib
 import sys
 from pathlib import Path
 
+from michel.i18n import N
+
 _ID = "io.github.mitchou10.Michel"
 _ROOT = Path(__file__).resolve().parents[3]
+ABOUT = N("Il attend en arrière-plan, sans fenêtre")
 
 
 def _agent() -> Path:
@@ -24,16 +27,28 @@ def _command() -> dict:
     }
 
 
-def install() -> None:
-    path = _agent()
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _content() -> bytes:
     content = {
         "Label": _ID,
         **_command(),
         "RunAtLoad": True,
         "LimitLoadToSessionType": "Aqua",
     }
-    path.write_bytes(plistlib.dumps(content))
+    return plistlib.dumps(content)
+
+
+def installed() -> bool:
+    """Faux aussi si l'entrée vise un autre Michel, dans un dossier déplacé depuis."""
+    try:
+        return _agent().read_bytes() == _content()
+    except OSError:
+        return False
+
+
+def install() -> None:
+    path = _agent()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_content())
     print("Installé. Michel démarrera à la prochaine ouverture de session.")
     print("Ctrl+Option+J ouvre la barre, avec Maj en plus il analyse ta copie.")
 
