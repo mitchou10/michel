@@ -9,7 +9,7 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | [posix.py](posix.py) | ce que Linux et macOS partagent : `bash`, signaux, ouverture prudente d'un fichier |
 | [linux](linux) | Ubuntu et GNOME : processus, paquets, téléchargements, trousseau, capture d'écran, raccourcis, lanceur |
 | [macos](macos) | macOS : processus, signatures, téléchargements, Trousseau, lancement avec la session |
-| [windows.py](windows.py) | Windows : dossiers et site d'un téléchargement |
+| [windows](windows) | Windows : dossiers, commandes PowerShell, site d'un téléchargement |
 
 ## Ce qui marche
 
@@ -19,7 +19,8 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 | Origine d'un programme | oui | écrit | non |
 | Processus en cours | oui | écrit | non |
 | Site d'un téléchargement | oui | écrit | écrit |
-| Lancer une commande, mettre un fichier en quarantaine | oui | écrit | non |
+| Lancer une commande | oui | écrit | écrit |
+| Mettre un fichier en quarantaine | oui | écrit | non |
 | Lecture d'un fichier par l'IA | oui | écrit | non |
 | Clé API dans le trousseau | oui | écrit | non |
 | Lancement avec la session | oui | écrit | non |
@@ -34,6 +35,16 @@ classe. Aucun autre fichier ne regarde sur quel système il tourne.
 
 macOS et Windows ne sont pas encore pris en charge : l'interface s'y ouvre dans la CI, mais personne
 ne s'en est servi.
+
+## Commandes sur Windows
+
+Une commande autorisée est toujours lancée par le PowerShell livré avec Windows, à son chemin
+fixe : ce que Michel a jugé est exactement ce qui tourne. Pour une commande propre à `cmd`,
+écrire `cmd /c "…"`. La protection de PowerShell contre les scripts inconnus reste active. Au
+bout de 5 minutes, la commande et tout ce qu'elle a lancé sont arrêtés.
+
+L'origine des programmes n'y est pas encore vérifiée : chaque commande reste « inconnue » et
+demande la confirmation renforcée.
 
 ## Origine d'un programme sur macOS
 

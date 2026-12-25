@@ -83,17 +83,21 @@ def test_what_is_missing_is_said_clearly(other, tmp_path):
         read(str(tmp_path))
 
 
-def test_a_file_that_cannot_be_isolated_stays_in_place(monkeypatch, tmp_path):
-    use(monkeypatch, Windows())
+@pytest.mark.parametrize("here", [Windows(), System()])
+def test_a_file_that_cannot_be_isolated_stays_in_place(monkeypatch, tmp_path, here):
+    use(monkeypatch, here)
     path = tmp_path / "x.txt"
     path.write_text("bonjour", encoding="utf-8")
     gate = Gate(tmp_path / "data", lambda text: None)
-    for event in (analyse_file(path), analyse_command("echo un")):
+    events = [analyse_file(path)]
+    if not isinstance(here, Windows):  # lui sait lancer une commande
+        events.append(analyse_command("echo un"))
+    for event in events:
         [action] = actions_for(event)
         with pytest.raises(ActionError, match="non autorisée"):
             gate.execute(action)
         gate.grant(action)
-        with pytest.raises(ActionError, match="sur Windows"):
+        with pytest.raises(ActionError, match=f"sur {here.name}"):
             gate.execute(action)
         assert not gate.allowed(action)  # l'accord a servi
     assert path.exists() and not (tmp_path / "data").exists()

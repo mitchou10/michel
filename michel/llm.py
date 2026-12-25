@@ -20,6 +20,7 @@ from michel import analysis, reading, settings, vision
 from michel.catalog import Model, read_models
 from michel.i18n import meta, t
 from michel.models import Event, Spent
+from michel.platforms import system
 from michel.redact import looks_like_password, redact
 from michel.settings import Settings
 from michel.usage import spent
@@ -42,8 +43,9 @@ Réponds uniquement par un objet JSON :
 _CHAT_GUARD = """
 
 Tu ne peux exécuter aucune action : ne prétends jamais en avoir fait une.
-Si tu as besoin d'une information de cette machine Linux pour répondre, tu peux demander
-à lire un fichier ou un dossier, ou proposer une commande. L'utilisateur décide ; tu
+Cette machine est sous {system}, et une commande s'y écrit en {shell}.
+Si tu as besoin d'une information de cette machine pour répondre, tu peux demander à
+lire un fichier ou un dossier, ou proposer une commande. L'utilisateur décide ; tu
 reçois ensuite le résultat. Dans ce cas, réponds uniquement par un objet JSON :
 {"read": "<chemin complet>", "reason": "<à quoi ça sert, en une phrase>"}
 ou
@@ -372,6 +374,12 @@ def _recent(messages: tuple[dict, ...]) -> list[dict]:
     return kept
 
 
+def _chat_guard() -> str:
+    here = system()
+    guard = _CHAT_GUARD.replace("{system}", here.name)
+    return guard.replace("{shell}", here.shell)
+
+
 def _in_language(prompt: str) -> str:
     """Un prompt par défaut est traduit ; celui de l'utilisateur reste tel quel."""
     return f"{meta('_prompt')}\n\n{t(prompt)}"
@@ -600,7 +608,7 @@ class Brain:
             self._shown_to = self.viewer
         looking = vision.pictured([*past, latest])
         prompt = _in_language(config.chat_prompt)
-        prompt += _LOOK_GUARD if looking else _CHAT_GUARD
+        prompt += _LOOK_GUARD if looking else _chat_guard()
         messages = [{"role": "system", "content": prompt}, *past, latest]
         return self._converse(config, question, messages, on_text=on_text)
 
@@ -646,9 +654,9 @@ class Brain:
         opening = _DEEP.format(
             steps=MAX_DEEP, marker=secrets.token_hex(8), text=inquiry.text
         )
-        system = _in_language(config.analysis_prompt) + _CHAT_GUARD
+        prompt = _in_language(config.analysis_prompt) + _chat_guard()
         question = redact(event.subject)[:500]
-        messages = _messages(system, opening)
+        messages = _messages(prompt, opening)
         return self._converse(config, question, messages, 0, on_text, deep=True)
 
     @staticmethod

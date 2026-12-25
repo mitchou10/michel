@@ -59,6 +59,7 @@ class System:
     tried = False  # quelqu'un s'en est servi sur une vraie machine
     # Le langage des commandes : sans lui, Michel ne sait pas quel programme est lancé.
     posix_shell = False
+    shell = "bash"  # son nom, pour l'IA qui propose des commandes
     rule_sets = frozenset({rules.SHARED, rules.SHELL, rules.WINDOWS})
     session_programs = re.compile(r"(?!)")  # les arrêter ferme la session
     quarantines = False  # sait empêcher l'exécution d'un fichier isolé

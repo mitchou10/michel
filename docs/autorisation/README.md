@@ -22,6 +22,7 @@ ouvrent la fenêtre.
 - « Ne plus demander pendant cette session » n'existe que pour la quarantaine et le
   vidage du presse-papier. Une commande est toujours redemandée.
 - Une commande tourne depuis ton dossier personnel et s'arrête au bout de 5 minutes.
+  Sous Windows, elle est lancée par PowerShell.
 
 ---
 
