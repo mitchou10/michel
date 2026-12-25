@@ -25,7 +25,7 @@ and English.
   clears the clipboard.
 - **Reads a screenshot**, with an AI model that sees images: a [fake update or CAPTCHA](docs/capture/README.md)
   is neither a file nor a command.
-- **Listens to you**, on Linux, if you choose a service: [dictate](docs/voix/README.md) in the bar, then
+- **Listens to you**, on Linux and macOS, if you choose a service: [dictate](docs/voix/README.md) in the bar, then
   read the text before sending it.
 - **Asks an AI**, if you connect one: a [second opinion](docs/ia/README.md), a
   [step-by-step investigation](docs/analyse/README.md), or a
@@ -131,7 +131,7 @@ it understands.
   after seeing it. [Full list](docs/ia/README.md). Known secrets are hidden first, but this filter
   can miss some. Nothing is hidden for you in a [screenshot](docs/capture/README.md): you crop it or
   black out parts before sending.
-- **Your voice**: the microphone only opens when you click it, on Linux for now. The sound goes to the
+- **Your voice**: the microphone only opens when you click it. The sound goes to the
   service you accepted, and is never written to the disk.
 - **API keys**: kept in the keyring of your system, never in a file.
 

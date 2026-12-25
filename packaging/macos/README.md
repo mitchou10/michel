@@ -69,6 +69,14 @@ Note la version de macOS et le modèle, puis coche. Raconte le résultat dans
 - [ ] L'appareil photo demande l'accord de macOS. Une fois donné, l'image choisie arrive dans Michel
 - [ ] Échap pendant le choix : Michel revient, et dit qu'il n'y a pas de capture
 
+**Micro**
+
+- [ ] Au premier clic, Michel demande où envoyer la voix, puis macOS demande l'accord pour le micro
+- [ ] Après « Autoriser », un nouveau clic ouvre le micro : bouton rouge, point orange de macOS
+- [ ] Le texte arrive dans la barre, sans être envoyé
+- [ ] Échap, puis fermer la barre : le point orange disparaît aussitôt
+- [ ] Micro refusé dans Réglages Système : Michel explique où l'autoriser
+
 **Lancement avec la session**
 
 - [ ] `Michel.app/Contents/MacOS/Michel --setup`, puis fermer et rouvrir la session
