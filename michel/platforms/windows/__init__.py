@@ -1,4 +1,4 @@
-"""Windows : règles, commandes, signatures et site d'un téléchargement."""
+"""Windows : ce que Michel sait y faire."""
 
 import os
 import subprocess
@@ -7,7 +7,7 @@ from pathlib import Path
 from michel.i18n import N
 from michel.origin import Origin
 from michel.platforms.base import System
-from michel.platforms.windows import commands, signatures
+from michel.platforms.windows import commands, resolve, signatures
 
 MAX_NOTE = 65_536
 
@@ -34,6 +34,9 @@ class Windows(System):
 
     def origins(self, paths: list[str]) -> dict[str, Origin]:
         return signatures.find(paths)
+
+    def command_origin(self, command: str) -> Origin:
+        return resolve.of_command(command)
 
     def download_address(self, path: Path) -> str:
         try:
