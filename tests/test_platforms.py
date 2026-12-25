@@ -60,7 +60,9 @@ def test_no_file_looks_safe_without_a_proof(other, tmp_path):
     path = tmp_path / "notes.txt"
     path.write_text("bonjour", encoding="utf-8")
     event = analyse_file(path)
-    assert event.level == "inconnu" and other.name in event.origin
+    assert event.level == "inconnu"
+    # Windows sait vérifier une signature : il nomme le fichier qui n'en a pas.
+    assert (path.name if isinstance(other, Windows) else other.name) in event.origin
 
 
 def test_common_signs_are_found_everywhere(other):

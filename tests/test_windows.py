@@ -1,9 +1,12 @@
 """Windows : règles, secrets et téléchargements. Rien n'est exécuté."""
 
 import base64
+import json
+import os
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -11,8 +14,9 @@ from michel import actions, platforms, rules, windows_rules
 from michel.actions import ActionError, Gate, actions_for
 from michel.analysis import analyse_clipboard, analyse_command, analyse_file
 from michel.intent import understand
+from michel.origin import Origin
 from michel.platforms import windows
-from michel.platforms.windows import Windows, commands
+from michel.platforms.windows import Windows, commands, signatures
 from michel.reading import names_secret, sensitive
 
 
@@ -282,3 +286,64 @@ def test_real_command_stops_with_what_it_started(gate, monkeypatch, tmp_path):
     assert time.monotonic() - start < 11
     time.sleep(max(0, 14 - (time.monotonic() - start)))
     assert not witness.exists()
+
+
+def answer(**changes):
+    data = {"path": "a.exe", "valid": True, "windows": False, "name": "Outil SA"}
+    return json.dumps(data | changes)
+
+
+def test_only_a_valid_signature_counts():
+    assert signatures.read(answer()) == {"a.exe": Origin("publisher", "Outil SA")}
+    assert signatures.read(answer(windows=True)) == {"a.exe": Origin("windows")}
+    for bad in (
+        answer(valid=False),
+        answer(valid=False, windows=True),
+        answer(valid="True"),
+        answer(name=""),
+        answer(path=None),
+        "[]",
+        "erreur",
+        "",
+    ):
+        assert signatures.read(bad) == {}
+
+
+def test_a_signature_is_not_always_a_perfect_score():
+    assert Origin("windows").cap == 100 and Origin("windows").verified
+    assert Origin("publisher", "x").cap == 75 and not Origin("publisher", "x").verified
+
+
+def test_a_file_without_an_answer_is_unknown(monkeypatch, tmp_path):
+    path = tmp_path / "x.exe"
+    path.write_bytes(b"MZ")
+    monkeypatch.setattr(signatures, "_ask", lambda _paths: "")
+    assert signatures.find([str(path)])[str(path)].unknown
+    monkeypatch.setattr(signatures, "_ask", lambda _paths: 1 / 0)
+    absent = str(tmp_path / "absent.exe")
+    assert signatures.find([absent])[absent].unknown  # sans rien demander
+
+
+def test_many_files_fit_in_the_variable():
+    paths = [f"C:\\dossier\\été {n}.exe" for n in range(3000)]
+    groups = signatures._groups(paths)
+    assert [path for group in groups for path in group] == paths
+    assert all(len(json.dumps(group)) < 32_000 for group in groups)
+    assert 1 < len(groups) < 10
+
+
+@real
+def test_real_signatures(tmp_path):
+    system = Path(os.environ["SYSTEMROOT"]) / "System32"
+    good = system / "WindowsPowerShell/v1.0/powershell.exe"
+    listed = system / "ipconfig.exe"  # signé dans un catalogue
+    changed = tmp_path / "été 'x' $(1).exe"
+    changed.write_bytes(good.read_bytes().replace(b"DOS mode", b"DOS m0de", 1))
+    changed_too = tmp_path / "[1].exe"
+    changed_too.write_bytes(listed.read_bytes().replace(b"DOS mode", b"DOS m0de", 1))
+    note = tmp_path / "note.txt"
+    note.write_text("bonjour", encoding="utf-8")
+    paths = [str(p) for p in (good, listed, changed, changed_too, note)]
+    found = signatures.find(paths)
+    kinds = [found[path].kind for path in paths]
+    assert kinds == ["windows", "windows", "unknown", "unknown", "unknown"]
