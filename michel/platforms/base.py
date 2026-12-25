@@ -73,7 +73,6 @@ class System:
     session_programs = re.compile(r"(?!)")  # les arrêter ferme la session
     quarantines = False  # sait empêcher l'exécution d'un fichier isolé
     reads_files = False  # ses emplacements secrets sont connus de `reading`
-    notifies = False  # sait montrer une alerte par-dessus les autres programmes
     key_place = N("Gardée dans le trousseau GNOME, jamais dans un fichier")
     launcher: Any = None  # modules facultatifs
     startup: Any = None
@@ -181,6 +180,18 @@ class System:
         """Pour un système où c'est l'application qui écoute ses raccourcis."""
 
     # Alertes
+
+    @property
+    def notifies(self) -> bool:
+        """Sait montrer une alerte par-dessus les autres programmes."""
+        return False
+
+    def prepare_alerts(self) -> None:
+        """Demande au système le droit d'en montrer, quand l'utilisateur en veut."""
+
+    def clipboard_board(self) -> Any:
+        """Pour un système qui ne prévient pas d'une copie : `mark` et `text`."""
+        return None
 
     def clipboard_display(self) -> Any:
         """L'écran GTK qui voit les copies des autres applications, ou None."""

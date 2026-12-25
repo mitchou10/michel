@@ -17,7 +17,6 @@ from michel.rules import Finding
 class Linux(Posix):
     name = "Linux"
     tried = True
-    notifies = True
     rule_sets = Posix.rule_sets | {rules.LINUX}
     reads_files = True
     launcher = launcher
@@ -67,6 +66,10 @@ class Linux(Posix):
 
         name = os.environ.get("DISPLAY")
         return Gdk.Display.open(name) if name else None
+
+    @property
+    def notifies(self) -> bool:
+        return True
 
     def alerts(self) -> Any:
         from michel.platforms.linux import alerts

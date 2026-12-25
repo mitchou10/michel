@@ -759,8 +759,10 @@ class Michel(Adw.Application):
         elif not self._watch.start():
             problem = t("Ce bureau ne permet pas de surveiller les copies.")
         watching = (self._process_watch, self._download_watch, self._watch)
-        if any(watch.active for watch in watching) and not system().notifies:
-            problem = t("Alertes : {error}", error=system().missing)
+        if any(watch.active for watch in watching):
+            system().prepare_alerts()
+            if not system().notifies:
+                problem = t("Alertes : {error}", error=system().missing)
         return problem
 
     def _send(self, alerts, alert: Alert, show) -> None:

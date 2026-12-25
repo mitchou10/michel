@@ -1,4 +1,4 @@
-"""macOS : tout sauf la fenêtre, qui n'y a pas encore été essayée."""
+"""macOS. Personne ne s'en est encore servi sur un vrai Mac."""
 
 import errno
 import os
@@ -12,8 +12,11 @@ from michel.i18n import N, t
 from michel.origin import Origin
 from michel.platforms.base import Running
 from michel.platforms.macos import (
+    alerts,
+    capture,
     downloads,
     keychain,
+    pasteboard,
     proc,
     shortcuts,
     signatures,
@@ -76,6 +79,23 @@ class MacOS(Posix):
 
     def listen(self, actions: dict[str, Callable[[], object]]) -> None:
         shortcuts.listen(actions)
+
+    @property
+    def notifies(self) -> bool:
+        return alerts.available()
+
+    def clipboard_board(self) -> Any:
+        return pasteboard
+
+    def prepare_alerts(self) -> None:
+        if self.notifies:
+            alerts.ask()
+
+    def alerts(self) -> Any:
+        return alerts.Alerts() if self.notifies else super().alerts()
+
+    def capture(self) -> Any:
+        return capture
 
     def keyring(self) -> Any:
         return keychain

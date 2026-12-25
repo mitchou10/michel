@@ -46,7 +46,6 @@ class Windows(System):
         "Gardée dans le Gestionnaire d'identification de Windows, "
         "jamais dans un fichier"
     )
-    notifies = True
     launcher = launcher
     startup = startup
     session_programs = re.compile(
@@ -123,6 +122,10 @@ class Windows(System):
 
     def copied_image(self) -> bytes:
         return copied.image()
+
+    @property
+    def notifies(self) -> bool:
+        return True
 
     def alerts(self) -> Any:
         return alerts.Alerts()
