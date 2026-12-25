@@ -21,6 +21,7 @@ from michel.actions import ActionError, Gate, actions_for
 from michel.analysis import analyse_file
 from michel.models import Alert
 from michel.origin import Origin
+from michel.platforms.base import VOICE_KEY
 from michel.platforms.windows import (
     Windows,
     alerts,
@@ -375,15 +376,21 @@ def test_real_reading(tmp_path):
 
 @real
 def test_real_key(monkeypatch):
-    monkeypatch.setattr(vault, "_TARGET", "io.github.mitchou10.Michel/essai")
+    monkeypatch.setattr(vault, "_SERVICE", "io.github.mitchou10.Michel.essai")
     vault.delete()
     assert vault.get() == ""
     try:
         for key in ("sk-abc", "sk-é" * 100):
             vault.store(key)
             assert vault.get() == key
+        # Chaque service a sa clé.
+        assert vault.get(VOICE_KEY) == ""
+        vault.store("sk-voix", VOICE_KEY)
+        vault.delete()
+        assert (vault.get(), vault.get(VOICE_KEY)) == ("", "sk-voix")
     finally:
         vault.delete()
+        vault.delete(VOICE_KEY)
     assert vault.get() == ""
 
 

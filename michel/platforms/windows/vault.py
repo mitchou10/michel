@@ -1,14 +1,15 @@
-"""Clé API dans le Gestionnaire d'identification de Windows.
+"""Clés des services dans le Gestionnaire d'identification de Windows.
 
-Peut bloquer : à appeler hors du fil GTK. La clé reste sur cette machine.
+Peut bloquer : à appeler hors du fil GTK. Les clés restent sur cette machine.
 """
 
 import ctypes
 
 from michel.i18n import t
+from michel.platforms.base import AI_KEY
 from michel.platforms.windows.api import NUMBER, TEXT, last, library
 
-_TARGET = "io.github.mitchou10.Michel/api-key"
+_SERVICE = "io.github.mitchou10.Michel"
 _GENERIC, _THIS_MACHINE, _NOT_FOUND = 1, 2, 1168
 
 
@@ -37,9 +38,13 @@ def _fail() -> KeyringError:
     return KeyringError(t("trousseau inaccessible : {error}", error=last()))
 
 
-def get() -> str:
+def _target(name: str) -> str:
+    return f"{_SERVICE}/{name}"
+
+
+def get(name: str = AI_KEY) -> str:
     found, security = ctypes.POINTER(_Credential)(), library("advapi32")
-    if not security.CredReadW(_TARGET, _GENERIC, 0, ctypes.byref(found)):
+    if not security.CredReadW(_target(name), _GENERIC, 0, ctypes.byref(found)):
         if last() == _NOT_FOUND:
             return ""
         raise _fail()
@@ -50,12 +55,12 @@ def get() -> str:
         security.CredFree(found)
 
 
-def store(key: str) -> None:
+def store(key: str, name: str = AI_KEY) -> None:
     data = key.encode()
     secret = ctypes.create_string_buffer(data, len(data) or 1)
     credential = _Credential(
         kind=_GENERIC,
-        target=_TARGET,
+        target=_target(name),
         size=len(data),
         secret=ctypes.addressof(secret),
         persist=_THIS_MACHINE,
@@ -65,7 +70,7 @@ def store(key: str) -> None:
         raise _fail()
 
 
-def delete() -> None:
-    if not library("advapi32").CredDeleteW(_TARGET, _GENERIC, 0):
+def delete(name: str = AI_KEY) -> None:
+    if not library("advapi32").CredDeleteW(_target(name), _GENERIC, 0):
         if last() != _NOT_FOUND:
             raise _fail()

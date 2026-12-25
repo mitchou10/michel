@@ -17,6 +17,7 @@ from michel.actions import Gate, actions_for
 from michel.activity import Socket
 from michel.analysis import analyse_command, analyse_file
 from michel.origin import Origin, script
+from michel.platforms.base import VOICE_KEY
 from michel.platforms.macos import (
     MacOS,
     alerts,
@@ -508,13 +509,18 @@ def test_real_pasteboard():
 @pytest.mark.macos
 def test_real_keychain(monkeypatch):
     # Un autre nom : la vraie clé de la personne qui lance les tests reste intacte.
-    query = keychain._QUERY | {"kSecAttrAccount": f"essai-{os.getpid()}"}
-    monkeypatch.setattr(keychain, "_QUERY", query)
+    monkeypatch.setattr(keychain, "_SERVICE", f"{keychain._SERVICE}.{os.getpid()}")
     try:
         assert keychain.get() == ""
         for key in ("sk-un", "sk-deux"):
             keychain.store(key)
             assert keychain.get() == key
+        # Chaque service a sa clé.
+        assert keychain.get(VOICE_KEY) == ""
+        keychain.store("sk-voix", VOICE_KEY)
+        keychain.delete()
+        assert (keychain.get(), keychain.get(VOICE_KEY)) == ("", "sk-voix")
     finally:
         keychain.delete()
+        keychain.delete(VOICE_KEY)
     assert keychain.get() == ""
