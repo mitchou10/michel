@@ -106,8 +106,9 @@ it understands.
 
 ## Limits
 
-- Linux with GNOME only. [Windows and macOS](https://github.com/mitchou10/michel/issues/30) are
-  planned.
+- Made for Linux with GNOME. [macOS](packaging/macos/README.md) and
+  [Windows](packaging/windows/README.md) versions exist, but nobody has tried them on a real machine
+  yet.
 - Allowed commands run without a terminal, so those that ask for input, such as a `sudo` password,
   fail. They stop after 5 minutes.
 - The `uv run michel history`, `show` and `notify` commands still show made-up examples.

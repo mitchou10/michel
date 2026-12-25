@@ -92,7 +92,7 @@ jamais de cocher « J'ai compris le risque ». Changer les prompts n'y change ri
 | clé API refusée | la clé |
 | adresse ou modèle introuvable | l'adresse et le nom du modèle |
 | l'adresse doit commencer par https:// | `http://` n'est accepté que pour ta machine |
-| trousseau inaccessible | le trousseau GNOME doit être déverrouillé |
+| trousseau inaccessible | le trousseau du système doit être déverrouillé |
 
 ---
 

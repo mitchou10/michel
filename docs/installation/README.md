@@ -5,6 +5,10 @@
 > Mac : ne t'y fie pas. Si tu en as un, raconte ton essai dans
 > [l'issue #50](https://github.com/mitchou10/michel/issues/50). Voir
 > [comment obtenir l'application et l'ouvrir](../../packaging/macos/README.md).
+>
+> **Sous Windows, c'est pareil** : raconte ton essai dans
+> [l'issue #36](https://github.com/mitchou10/michel/issues/36). Voir
+> [comment obtenir l'application et l'ouvrir](../../packaging/windows/README.md).
 
 ## Avec le paquet Ubuntu
 
