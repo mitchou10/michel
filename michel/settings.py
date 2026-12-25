@@ -51,6 +51,11 @@ class Settings:
     ai_declined: bool = False  # ne plus proposer l'IA à l'ouverture
     vision_model: str = ""  # pour les images ; vide : le même
     vision_checked: str = ""  # service et modèle qui ont réussi l'essai
+    voice_enabled: bool = False  # rien ne part tant que c'est coupé
+    voice_same: bool = False  # l'adresse et la clé de l'IA
+    voice_url: str = ""
+    voice_model: str = ""
+    voice_language: str = ""  # vide : celle de Michel ; sinon voir `voice.LANGUAGES`
 
     @property
     def price(self) -> tuple[float, float] | None:

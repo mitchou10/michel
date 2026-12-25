@@ -277,6 +277,15 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel.open_settings()
     yield 1000
     capture(window, "07-reglages.png")
+    michel.preferences.voice.set_enable_expansion(True)
+    michel.preferences.voice.set_expanded(True)
+    michel.preferences.voice_model.set_text("whisper-1")
+    michel.preferences.voice_url.set_text("http://localhost:8080/v1")
+    yield 700
+    michel.preferences.voice_test.grab_focus()  # la page défile jusque-là
+    yield 700
+    capture(window, "30-voix.png")
+    michel.preferences.voice.set_enable_expansion(False)
     fake_history(michel.usage)
     michel.preferences.close()
     yield 600
@@ -408,7 +417,9 @@ def main() -> int:
         os.environ["XDG_CONFIG_HOME"] = temporary
         settings.save(settings.Settings(language="fr"))
         keyring = SimpleNamespace(
-            get=lambda: "", store=lambda key: None, delete=lambda: None
+            get=lambda name="": "",
+            store=lambda key, name="": None,
+            delete=lambda name="": None,
         )
         michel = app.Michel(f"{app.APP_ID}.Screenshots", folder / "data", keyring)
         steps = scenario(michel, folder, f"http://127.0.0.1:{server.server_port}/v1")

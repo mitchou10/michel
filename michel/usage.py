@@ -42,10 +42,13 @@ def _money(value) -> float | None:
 def spent(
     model: str, usage: object, price: tuple[float, float] | None, seconds: float = 0
 ) -> Spent:
-    """Lit le champ `usage` d'une réponse du service."""
+    """Lit le champ `usage` d'une réponse du service.
+
+    La reconnaissance vocale y donne d'autres noms aux mêmes comptes.
+    """
     fields = usage if isinstance(usage, dict) else {}
-    sent = _count(fields.get("prompt_tokens"))
-    received = _count(fields.get("completion_tokens"))
+    sent = _count(fields.get("prompt_tokens", fields.get("input_tokens")))
+    received = _count(fields.get("completion_tokens", fields.get("output_tokens")))
     cost = _money(fields.get("cost"))  # quelques services le donnent eux-mêmes
     if cost is None and price and sent + received:
         cost = (sent * price[0] + received * price[1]) / 1e6
