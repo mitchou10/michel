@@ -33,16 +33,34 @@ stop() { pkill -f "$app/Contents/MacOS/Michel"; sleep 2; }
 echo '{"clipboard": "alert", "ai_declined": true}' >"$data/config.json"
 
 echo "== Alerte, ouverte comme le ferait quelqu'un"
+# Éteint sur les machines de GitHub : sans lui, aucune notification ne s'affiche.
+center=com.apple.notificationcenterui
+launchctl print "gui/$UID/$center" 2>&1 | grep -m1 state
+launchctl enable "gui/$UID/$center"
+launchctl bootstrap "gui/$UID" "/System/Library/LaunchAgents/$center.plist"
+launchctl kickstart "gui/$UID/$center"
+sleep 3
 printf 'rien' | pbcopy
 open --stderr "$out/alerte.log" "$app" --args --background
 sleep 12
 picture 1-accord
 cat "$out/alerte.log"
 pgrep -il notif
-osascript -e 'tell application "System Events" to get name of every process' 2>&1
+osascript <<'END' 2>&1
+tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")
+  set found to name & ": "
+  repeat with thing in (entire contents of window 1)
+    set found to found & linefeed & (class of thing as text) & " | " & (description of thing as text)
+    repeat with act in (actions of thing)
+      set found to found & " | " & (description of act as text)
+    end repeat
+  end repeat
+  return found
+end tell
+END
 # macOS demande l'accord dans une notification : on répond oui à la place de l'utilisateur.
 osascript <<'END' 2>&1
-tell application "System Events" to tell process "NotificationCenter"
+tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")
   repeat with thing in (entire contents of window 1)
     try
       repeat with act in (actions of thing)
@@ -63,7 +81,7 @@ picture 2-alerte
 check "Michel tourne encore" pgrep -qf "$app/Contents/MacOS/Michel"
 check "aucune fenêtre ouverte toute seule" [ "$(windows)" = 0 ]
 osascript <<'END' 2>&1
-tell application "System Events" to tell process "NotificationCenter"
+tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")
   repeat with thing in (entire contents of window 1)
     try
       if (actions of thing whose name is "AXPress") is not {} and subrole of thing contains "AXNotificationCenter" then
