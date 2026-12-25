@@ -7,7 +7,7 @@ on:
   pull_request:
     paths:
       - packaging/preview.py
-      - michel/platforms/windows.py
+      - michel/platforms/windows/**
       - .github/workflows/windows-preview.yml
 
 permissions:

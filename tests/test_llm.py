@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from michel import origin, settings
+from michel import llm, origin, platforms, settings
 from michel.actions import Gate, actions_for
 from michel.llm import Brain, LLMError, note
 from michel.platforms import system
@@ -480,3 +480,14 @@ def test_second_opinion_starts_from_the_rules(brain, server):
     server.answer = '{"trust": 90, "explanation": "Oui."}'
     reply = brain.investigate(event, brain.inquiry(event))
     assert brain.conclude(event, reply).trust == 75
+
+
+@pytest.mark.parametrize(
+    ("platform", "words"),
+    [("freebsd14", ("ce système", "bash")), ("win32", ("Windows", "PowerShell"))],
+)
+def test_the_ai_knows_the_language_of_commands(monkeypatch, platform, words):
+    monkeypatch.setattr(platforms, "_system", platforms.choose(platform))
+    guard = llm._chat_guard()
+    assert all(word in guard for word in words)
+    assert "{system}" not in guard and "{shell}" not in guard

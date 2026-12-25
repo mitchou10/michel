@@ -6,11 +6,12 @@ import time
 
 import pytest
 
-from michel import platforms, rules, windows_rules
-from michel.analysis import analyse_clipboard, analyse_file
+from michel import actions, platforms, rules, windows_rules
+from michel.actions import ActionError, Gate, actions_for
+from michel.analysis import analyse_clipboard, analyse_command, analyse_file
 from michel.intent import understand
 from michel.platforms import windows
-from michel.platforms.windows import Windows
+from michel.platforms.windows import Windows, commands
 from michel.reading import names_secret, sensitive
 
 
@@ -209,3 +210,64 @@ def test_long_line_stays_fast(piece):
     start = time.monotonic()
     windows_rules.check(piece * (100_000 // len(piece)))
     assert time.monotonic() - start < 5
+
+
+real = pytest.mark.skipif(sys.platform != "win32", reason="propre à Windows")
+
+
+@pytest.fixture
+def gate(tmp_path):
+    return Gate(tmp_path / "data", lambda _text: None)
+
+
+def run(gate, command):
+    [action] = actions_for(analyse_command(command))
+    gate.grant(action)
+    return gate.execute(action)[0]
+
+
+def test_command_keeps_the_protections_of_powershell():
+    *options, command = commands.arguments("Get-Date")
+    assert command.endswith("\nGet-Date")
+    assert "-NoProfile" in options
+    assert not any("policy" in option.casefold() for option in options)
+
+
+def test_command_needs_consent_and_is_always_risky(gate, monkeypatch):
+    def refuse(command):
+        raise AssertionError(command)
+
+    monkeypatch.setattr(platforms, "_system", Windows())
+    monkeypatch.setattr(commands, "Command", refuse)
+    [action] = actions_for(analyse_command("Get-Date"))
+    assert action.risky  # l'origine n'est pas encore vérifiée
+    with pytest.raises(ActionError):
+        gate.execute(action)
+
+
+@real
+def test_real_command(gate):
+    assert run(gate, "echo 'été €'") == "Terminé (code 0).\nété €"
+    assert run(gate, 'echo "a b" \'c"d\'').splitlines()[1:] == ["a b", 'c"d']
+    assert run(gate, "echo un\necho deux").splitlines()[1:] == ["un", "deux"]
+    assert run(gate, 'cmd /c "echo bonjour"').endswith("bonjour")
+    assert "code 1" in run(gate, "Get-Item C:\\absent-de-michel")
+
+
+@real
+def test_real_command_stops_with_what_it_started(gate, monkeypatch, tmp_path):
+    witness = tmp_path / "vivant"
+    # Ce programme garde la sortie ouverte et écrirait le témoin plus tard.
+    script = tmp_path / "enfant.py"
+    script.write_text(
+        "import pathlib, time\ntime.sleep(12)\n"
+        f"pathlib.Path({str(witness)!r}).write_text('x')\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(actions, "TIMEOUT", 6)
+    start = time.monotonic()
+    with pytest.raises(ActionError, match="arrêtée"):
+        run(gate, f"& '{sys.executable}' '{script}'")
+    assert time.monotonic() - start < 11
+    time.sleep(max(0, 14 - (time.monotonic() - start)))
+    assert not witness.exists()

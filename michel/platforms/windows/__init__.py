@@ -1,10 +1,12 @@
-"""Windows : les règles et le site d'un téléchargement, pour l'instant."""
+"""Windows : les règles, les commandes et le site d'un téléchargement."""
 
 import os
+import subprocess
 from pathlib import Path
 
 from michel.i18n import N
 from michel.platforms.base import System
+from michel.platforms.windows import commands
 
 MAX_NOTE = 65_536
 
@@ -20,6 +22,7 @@ def address(note: str) -> str:
 
 class Windows(System):
     name = "Windows"
+    shell = "PowerShell"
     key_place = N("Pas encore de trousseau sur ce système : aucune clé n'est gardée")
 
     def config_dir(self) -> Path:
@@ -34,3 +37,10 @@ class Windows(System):
                 return address(file.read(MAX_NOTE).decode(errors="replace"))
         except (OSError, ValueError):
             return ""
+
+    def start(self, command: str) -> subprocess.Popen[bytes]:
+        return commands.Command(command)
+
+    def kill(self, process: subprocess.Popen[bytes]) -> None:
+        if isinstance(process, commands.Command):
+            process.job.stop()

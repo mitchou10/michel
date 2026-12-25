@@ -12,7 +12,7 @@ mkdir -p "$root/DEBIAN" "$root/usr/bin" "$root/usr/share/"{michel,applications,d
   "$root/usr/share/icons/hicolor/scalable/apps" dist
 
 # Seulement les fichiers suivis par git, sans ce qui ne sert qu'à macOS et Windows.
-git ls-files -z michel ':!*.md' ':!michel/platforms/macos' ':!michel/platforms/windows.py' |
+git ls-files -z michel ':!*.md' ':!michel/platforms/macos' ':!michel/platforms/windows' |
   while IFS= read -r -d '' file; do install -Dm644 "$file" "$root/usr/share/michel/$file"; done
 install -m755 packaging/deb/michel "$root/usr/bin/michel"
 install -m644 michel/icons/dot.svg "$root/usr/share/icons/hicolor/scalable/apps/$id.svg"
