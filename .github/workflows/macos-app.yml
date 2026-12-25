@@ -1,8 +1,20 @@
-# Construit Michel.app pour l'essayer. Rien n'est publié : le fichier expire tout seul.
+# Construit Michel.app. Sur une PR, c'est un essai qui expire tout seul. Avec une version,
+# le .dmg est joint à sa release et y reste.
 name: macOS app
 
 on:
+  workflow_call:  # par release.yml, après chaque version
+    inputs:
+      tag:
+        description: Release to build and attach the .dmg to
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release to attach the .dmg to, such as v0.6.0 (empty = trial only)
+        type: string
+        required: false
   pull_request:
     paths:
       - packaging/macos/**
@@ -13,7 +25,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Pas `github.workflow` : ce serait « Release », qui s'attendrait elle-même.
+  group: macos-app-${{ inputs.tag || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,18 +36,14 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}  # vide : le commit qui a lancé ce workflow
       - run: packaging/macos/build.sh
       # L'interface est dessinée à part : c'est elle qui n'a jamais été vue sur un Mac.
       - name: Draw the bar and the window
         env:
           GSK_RENDERER: cairo
-        run: |
-          for name in curl sudo bash; do
-            path=$(command -v $name)
-            echo "$path"
-            time codesign --verify --strict "$path" || true
-          done
-          build/macos/venv/bin/python packaging/macos/preview.py dist/preview
+        run: build/macos/venv/bin/python packaging/macos/preview.py dist/preview
       - name: Open the app
         if: ${{ !cancelled() }}
         run: |
@@ -60,3 +69,28 @@ jobs:
             dist/*.sha256
             dist/preview
           retention-days: 14
+
+  # À part : la construction, qui télécharge du code, n'a aucun droit d'écriture.
+  publish:
+    name: Attach to the release
+    if: ${{ inputs.tag }}
+    needs: app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: michel-macos-arm64
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          file="Michel-${TAG#v}-arm64.dmg"
+          shasum -a 256 -c "$file.sha256"  # échoue aussi si la version ne correspond pas
+          # À changer une fois Michel essayé sur un vrai Mac : voir l'issue #50.
+          gh release upload "$TAG" --clobber \
+            "$file#Michel ${TAG#v} for Mac (Apple Silicon, not tried on a real Mac yet)" \
+            "$file.sha256"
