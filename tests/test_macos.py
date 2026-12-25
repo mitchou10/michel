@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -659,10 +660,10 @@ def test_real_microphone():
     try:
         mic = microphone.Microphone(refuse)
     except OSError as error:
-        print("micro :", error)
         assert str(error)
+        warnings.warn(f"micro : {error}", stacklevel=1)  # visible dans la CI
         return
     time.sleep(1.5)
     sound = mic.close()
-    print("micro :", len(sound), "octets")
+    warnings.warn(f"micro : {len(sound)} octets", stacklevel=1)
     assert 16_000 < len(sound) < 64_000

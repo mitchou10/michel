@@ -1,5 +1,5 @@
 #!/bin/bash
-# Essaie la vraie application sur un bureau : copie, alerte, capture. check.sh DOSSIER
+# Essaie la vraie application sur un bureau : copie, alerte, capture, micro. check.sh DOSSIER
 # Change les réglages de Michel et le presse-papier : pour la CI, pas pour ton Mac.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -27,6 +27,15 @@ bar_opens() {
     sleep 0.5
   done
   return 1
+}
+# Celui de cliclick se perd parfois : macOS l'envoie lui-même.
+escape() { osascript -e 'tell application "System Events" to key code 53'; }
+find_microphone() {  # à 167 points du bord droit de la barre
+  local x y width _
+  IFS=', ' read -r x y width _ < <(osascript -e 'tell application "System Events" to ¬
+    tell window 1 of process "Michel" to get position & size')
+  place="$((x + width - 167)),$((y + 33))"
+  near="$((x + width - 200)),$((y + 40))"
 }
 stop() { pkill -f "$app/Contents/MacOS/Michel"; sleep 2; }
 
@@ -68,7 +77,7 @@ cat "$out/alerte.log"
 sleep 2
 check "et rien d'autre" [ "$(windows)" = 1 ]
 picture 3-clic
-cliclick kp:esc
+escape
 sleep 1
 check "Échap ferme la barre" [ "$(windows)" = 0 ]
 open "$app"
@@ -76,6 +85,23 @@ sleep 3
 check "l'icône rouvre la fenêtre" [ "$(windows)" = 1 ]
 picture 3-icone
 stop
+
+echo "== Barre, quatre fois de suite"
+for turn in 1 2 3 4; do
+  "$app/Contents/MacOS/Michel" --bar >"$out/barre-$turn.log" 2>&1 &
+  bar_opens
+  sleep 2
+  find_microphone
+  before=$place
+  cliclick -w 100 t:ls kp:return
+  sleep 2
+  find_microphone
+  check "$turn : la réponse ne déplace pas les boutons" [ "$place" = "$before" ]
+  escape
+  sleep 1
+  check "$turn : Échap ferme la barre" [ "$(windows)" = 0 ]
+  stop
+done
 
 echo "== Capture, lancée d'ici : ce terminal a déjà le droit de voir l'écran"
 "$app/Contents/MacOS/Michel" --bar >"$out/capture.log" 2>&1 &
@@ -92,7 +118,7 @@ cliclick m:500,600
 cliclick -w 100 t:/capture kp:return
 sleep 3
 for press in 1 2 3; do
-  cliclick kp:esc
+  escape
   sleep 2
   pgrep -qx screencapture || break
 done
@@ -102,4 +128,55 @@ picture 5-annulation
 check "aucun fichier ne reste" [ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'michel-*')" ]
 stop
 cat "$out/capture.log"
+
+press() { cliclick "m:$near" w:300 "m:$place" w:300 "c:$place"; }  # comme une main
+
+echo "== Micro, avec un faux service sur cette machine"
+address=http://127.0.0.1:8911/v1
+echo "{\"ai_declined\": true, \"voice_enabled\": true, \"voice_url\": \"$address\",
+  \"voice_agreed\": \"$address\"}" >"$data/config.json"
+python3 packaging/macos/service.py 8911 "$out/micro-recu.txt" 2>"$out/service.log" &
+service=$!
+# Par `open` : c'est Michel, et non ce terminal, qui doit demander le micro.
+open --stderr "$out/micro.log" "$app" --args --bar
+check "la barre s'ouvre" bar_opens
+sleep 2
+# Une seule fois : ensuite, une bulle d'aide compte comme une fenêtre.
+find_microphone
+before=$place
+press
+sleep 4
+picture 6-micro-demande
+find_microphone
+check "la barre grandit sans bouger" [ "$place" = "$before" ]
+place=$before
+check "macOS n'arrête pas Michel" pgrep -qf "$app/Contents/MacOS/Michel"
+cliclick m:560,300 w:300 m:571,309 w:300 c:571,309  # « Autoriser »
+sleep 2
+picture 7-micro-reponse
+press
+sleep 2
+say "one two three" || true
+picture 8-micro-ouvert
+cliclick "c:$place"  # sans bouger la souris, comme pour finir de dicter
+sleep 3
+picture 9-micro-texte
+# Le micro des machines de GitHub est souvent muet : Michel dit alors qu'il n'a rien
+# entendu et n'envoie rien. À lire sur l'image.
+sent() { wc -l 2>/dev/null <"$out/micro-recu.txt" || echo 0; }
+before=$(sent)
+[ "$before" -ge 1 ] && echo "le son est arrivé au service" || echo "micro muet : voir 9-micro-texte"
+press
+sleep 2
+picture 10-micro-rouvert
+escape
+sleep 2
+picture 11-micro-annule
+check "Échap garde la barre ouverte" [ "$(windows)" -ge 1 ]
+check "et n'envoie rien" [ "$(sent)" -eq "$before" ]
+echo "son reçu : $(cat "$out/micro-recu.txt" 2>/dev/null || echo rien)"
+check "Michel tourne toujours" pgrep -qf "$app/Contents/MacOS/Michel"
+stop
+kill $service
+cat "$out/micro.log"
 exit $failed
