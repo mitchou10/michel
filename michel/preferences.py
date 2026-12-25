@@ -9,13 +9,14 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 
-from michel import __version__, icon, settings  # noqa: E402
+from michel import __version__, icon, settings, voice  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.platforms import system  # noqa: E402
+from michel.platforms.base import AI_KEY, VOICE_KEY  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 from michel.usage_page import UsagePage  # noqa: E402
@@ -34,10 +35,17 @@ class Preferences(Adw.PreferencesDialog):
     replaced = False  # refermés pour être rouverts dans une autre langue
 
     def __init__(
-        self, brain: Brain, keyring, usage: Usage, data_dir: Path, on_language
+        self,
+        brain: Brain,
+        speech: voice.Voice,
+        keyring,
+        usage: Usage,
+        data_dir: Path,
+        on_language,
     ):
         super().__init__(title=t("Réglages"))
         self._brain = brain
+        self._speech = speech
         self._keyring = keyring
         current = settings.load()
         page = Adw.PreferencesPage(
@@ -155,7 +163,7 @@ class Preferences(Adw.PreferencesDialog):
             subtitle=t(system().key_place),
         )
         delete = Gtk.Button(label=t("Supprimer"), valign=Gtk.Align.CENTER)
-        delete.connect("clicked", self._on_delete)
+        delete.connect("clicked", self._on_delete, AI_KEY)
         note.add_suffix(delete)
         service.add(note)
         check = Adw.ActionRow(
@@ -165,6 +173,7 @@ class Preferences(Adw.PreferencesDialog):
         self.test_button.connect("clicked", self._on_test)
         check.add_suffix(self.test_button)
         service.add(check)
+        page.add(self._voice_group(current))
 
         self.analysis = self._prompt(
             page,
@@ -190,6 +199,83 @@ class Preferences(Adw.PreferencesDialog):
         about.add(self.version)
         page.add(about)
         self.connect("closed", lambda *_: self.replaced or self.save())
+
+    # Reconnaissance vocale
+
+    def _voice_group(self, current: settings.Settings) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=t("Reconnaissance vocale"),
+            description=t(
+                "Facultative. Pour l'instant, tu peux choisir le service et le "
+                "tester : Michel n'utilise pas encore le micro."
+            ),
+        )
+        # Coupée, elle reste repliée : le test n'est pas accessible.
+        self.voice = Adw.ExpanderRow(
+            title=t("Utiliser la reconnaissance vocale"),
+            subtitle=t("Rien n'est envoyé tant qu'elle est coupée"),
+            show_enable_switch=True,
+            enable_expansion=current.voice_enabled,
+            expanded=current.voice_enabled,
+        )
+        group.add(self.voice)
+        self.voice_same = Adw.SwitchRow(
+            title=t("Même adresse et même clé que l'IA"), active=current.voice_same
+        )
+        self.voice_url = Adw.EntryRow(
+            title=t("Adresse (compatible OpenAI)"), text=current.voice_url
+        )
+        self.voice_key = Adw.PasswordEntryRow(
+            title=t("Nouvelle clé API (inutile pour un service local)")
+        )
+        self.voice_model = Adw.EntryRow(
+            title=t("Modèle de reconnaissance vocale"), text=current.voice_model
+        )
+        self._spoken = ["", voice.AUTO, *voice.LANGUAGES]
+        names = [t("Celle de Michel"), t("Reconnue par le service")]
+        self.voice_language = Adw.ComboRow(
+            title=t("Langue parlée"),
+            model=Gtk.StringList.new([*names, *voice.LANGUAGES.values()]),
+            use_markup=False,
+        )
+        if current.voice_language in self._spoken:
+            place = self._spoken.index(current.voice_language)
+            self.voice_language.set_selected(place)
+        stored = Adw.ActionRow(
+            title=t("Stockage de la clé"), subtitle=t(system().key_place)
+        )
+        delete = Gtk.Button(label=t("Supprimer"), valign=Gtk.Align.CENTER)
+        delete.connect("clicked", self._on_delete, VOICE_KEY)
+        stored.add_suffix(delete)
+        check = Adw.ActionRow(
+            title=t("Vérifier la connexion"),
+            subtitle=t("Envoie une seconde de son fabriqué, sans rien de privé"),
+        )
+        self.voice_test = Gtk.Button(label=t("Tester"), valign=Gtk.Align.CENTER)
+        self.voice_test.connect("clicked", self._on_voice_test)
+        check.add_suffix(self.voice_test)
+        for row in (
+            self.voice_same,
+            self.voice_url,
+            self.voice_key,
+            self.voice_model,
+            self.voice_language,
+            stored,
+            check,
+        ):
+            self.voice.add_row(row)
+        for row in (self.voice_url, self.voice_key, stored):
+            self.voice_same.bind_property(
+                "active",
+                row,
+                "visible",
+                GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN,
+            )
+        return group
+
+    def _on_voice_test(self, _button) -> None:
+        self.voice_test.set_sensitive(False)
+        self.save(lambda: self._speech.test() or t("Connexion réussie."))
 
     # Icône
 
@@ -439,16 +525,24 @@ class Preferences(Adw.PreferencesDialog):
             watch_downloads=self.downloads.get_active(),
             language=self._codes[self.language.get_selected()],
             icon=self._icon,
+            voice_enabled=self.voice.get_enable_expansion(),
+            voice_same=self.voice_same.get_active(),
+            voice_url=self.voice_url.get_text().strip(),
+            voice_model=self.voice_model.get_text().strip(),
+            voice_language=self._spoken[self.voice_language.get_selected()],
         )
 
     def save(self, then=None) -> None:
         """Enregistre, puis lance `then` hors du fil GTK."""
-        key = self.key.get_text().strip()
-        self.key.set_text("")
+        keys = {}
+        for row, name in ((self.key, AI_KEY), (self.voice_key, VOICE_KEY)):
+            if key := row.get_text().strip():
+                keys[name] = key
+            row.set_text("")
 
         def work():
-            if key:
-                self._keyring.store(key)
+            for name, key in keys.items():
+                self._keyring.store(key, name)
             return then() if then else None
 
         try:
@@ -457,15 +551,15 @@ class Preferences(Adw.PreferencesDialog):
             self._ready()
             self._toast(t("Réglages non enregistrés : {error}", error=error))
             return
-        if key or then:
-            self._background(work, t("Clé enregistrée.") if key and not then else "")
+        if keys or then:
+            self._background(work, t("Clé enregistrée.") if keys and not then else "")
 
     def _on_test(self, _button) -> None:
         self.test_button.set_sensitive(False)
         self.save(lambda: self._brain.test() and t("Connexion réussie."))
 
-    def _on_delete(self, _button) -> None:
-        self._background(self._keyring.delete, t("Clé supprimée."))
+    def _on_delete(self, _button, name: str) -> None:
+        self._background(lambda: self._keyring.delete(name), t("Clé supprimée."))
 
     def _background(self, work, message: str) -> None:
         def target():
@@ -487,6 +581,7 @@ class Preferences(Adw.PreferencesDialog):
 
     def _ready(self) -> None:
         self.test_button.set_sensitive(True)
+        self.voice_test.set_sensitive(True)
         self.choose.set_sensitive(True)
 
     def _toast(self, text: str) -> None:

@@ -484,5 +484,17 @@
   "aucun signe suspect connu, mais origine inconnue": "no known warning sign, but unknown origin",
   "origine inconnue": "unknown origin",
   "Origine du programme": "Origin of the program",
-  "Rien de suspect, mais je ne sais pas d'où ça vient.": "Nothing suspicious, but I do not know where it comes from."
+  "Rien de suspect, mais je ne sais pas d'où ça vient.": "Nothing suspicious, but I do not know where it comes from.",
+  "Reconnaissance vocale": "Speech recognition",
+  "Facultative. Pour l'instant, tu peux choisir le service et le tester : Michel n'utilise pas encore le micro.": "Optional. For now, you can choose the service and test it: Michel does not use the microphone yet.",
+  "Utiliser la reconnaissance vocale": "Use speech recognition",
+  "Rien n'est envoyé tant qu'elle est coupée": "Nothing is sent while it is off",
+  "Même adresse et même clé que l'IA": "Same address and key as the AI",
+  "Nouvelle clé API (inutile pour un service local)": "New API key (not needed for a local service)",
+  "Modèle de reconnaissance vocale": "Speech recognition model",
+  "Celle de Michel": "Same as Michel",
+  "Reconnue par le service": "Detected by the service",
+  "Langue parlée": "Spoken language",
+  "Envoie une seconde de son fabriqué, sans rien de privé": "Sends one second of generated sound, with nothing private",
+  "la reconnaissance vocale est coupée": "speech recognition is off"
 }

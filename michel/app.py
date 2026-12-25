@@ -53,6 +53,7 @@ from michel.process_view import ProcessView, details, facts  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Usage  # noqa: E402
+from michel.voice import Voice  # noqa: E402
 from michel.watch import (  # noqa: E402
     ClipboardWatch,
     DownloadWatch,
@@ -683,6 +684,7 @@ class Michel(Adw.Application):
         self._keyring = keyring
         self.usage = Usage(self.data_dir / "usage.json")
         self._brain = Brain(keyring.get, record=self.usage.record)
+        self._voice = Voice(keyring.get, self.usage.record)
         self.chats = Chats(self.data_dir / "chats")
         self._window: Window | None = None
         self._bar: Bar | None = None
@@ -961,6 +963,7 @@ class Michel(Adw.Application):
     def _show_settings(self, page: str = "") -> None:
         self.preferences = Preferences(
             self._brain,
+            self._voice,
             self._keyring,
             self.usage,
             self.data_dir,

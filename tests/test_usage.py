@@ -95,3 +95,10 @@ def test_ticks_cover_the_data(top):
 
 def test_ticks_for_small_costs():
     assert ticks(0.05, whole=False) == [0, 0.02, 0.04, 0.06]
+
+
+def test_speech_recognition_uses_other_names(usage):
+    usage.record("a", {"type": "tokens", "input_tokens": 14, "output_tokens": 4})
+    usage.record("a", {"type": "duration", "seconds": 9})
+    total = usage.total()
+    assert (total.sent, total.received, total.unknown) == (14, 4, 1)

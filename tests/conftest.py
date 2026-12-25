@@ -5,6 +5,7 @@ import shutil
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Any
 
 import pytest
 
@@ -63,13 +64,23 @@ class FakeServer(HTTPServer):
 @pytest.fixture
 def server():
     class Handler(BaseHTTPRequestHandler):
+        def body(self) -> Any:
+            raw = self.rfile.read(int(self.headers["Content-Length"]))
+            kind = self.headers["Content-Type"]
+            if kind.startswith("multipart/"):  # tel que le lit le module `email`
+                return f"Content-Type: {kind}\r\n\r\n".encode() + raw
+            return json.loads(raw)
+
         def do_POST(self):
-            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            body = self.body()
             http.seen.append((self.path, self.headers["Authorization"], body))
             self.send_response(http.status)
             if http.status == 302:
                 self.send_header("Location", "/ailleurs")
             self.end_headers()
+            if isinstance(body, bytes):
+                self.wfile.write(http.answer.encode())
+                return
             message = {"message": {"content": http.answer}}
             usage: dict = {"prompt_tokens": 9, "completion_tokens": 2}
             if http.events and body.get("stream"):
