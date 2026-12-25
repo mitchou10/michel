@@ -26,7 +26,15 @@ jobs:
       - run: packaging/macos/build.sh
       # L'interface est dessinée à part : c'est elle qui n'a jamais été vue sur un Mac.
       - name: Draw the bar and the window
-        run: build/macos/venv/bin/python packaging/macos/preview.py dist/preview
+        env:
+          GSK_RENDERER: cairo
+        run: |
+          for name in curl sudo bash; do
+            path=$(command -v $name)
+            echo "$path"
+            time codesign --verify --strict "$path" || true
+          done
+          build/macos/venv/bin/python packaging/macos/preview.py dist/preview
       - name: Open the app
         if: ${{ !cancelled() }}
         run: |
@@ -43,9 +51,6 @@ jobs:
           }
           open_app ecran-barre --bar
           open_app ecran-fenetre
-          export GSK_RENDERER=cairo
-          open_app ecran-barre-cairo --bar
-          open_app ecran-fenetre-cairo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ always() }}
         with:
