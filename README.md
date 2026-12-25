@@ -3,7 +3,7 @@
 [![CI](https://github.com/mitchou10/michel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mitchou10/michel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)](pyproject.toml)
-[![Linux, GNOME](https://img.shields.io/badge/platform-Linux%20%7C%20GNOME-lightgrey.svg)](#requirements)
+[![Linux, GNOME](https://img.shields.io/badge/platform-Linux%20%7C%20GNOME-lightgrey.svg)](#quick-start)
 
 A desktop assistant for Linux that tells you whether a command, a download, a copied text or a
 running process looks legitimate, with a confidence score. It can also act for you, but only
@@ -41,7 +41,21 @@ and English.
 
 ## Quick start
 
-### Requirements
+### Install on Ubuntu
+
+On Ubuntu 26.04 or later with GNOME, download the `.deb` and its checksum from the
+[releases page](https://github.com/mitchou10/michel/releases), then:
+
+```bash
+sha256sum -c michel_*_all.deb.sha256
+sudo apt install ./michel_*_all.deb
+```
+
+Open Michel from the list of applications, or run `michel --bar`. To add Super+J and start it with
+your session, use "Start Michel with the session" in the settings. There are no automatic updates.
+See [how to remove it](docs/installation/README.md#retirer-michel) (in French).
+
+### Requirements to run from source
 
 Michel is developed and tested on Ubuntu 26.04 with GNOME. The interface uses the system's Python
 and GTK:
@@ -50,7 +64,7 @@ and GTK:
 sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
 ```
 
-### Run it
+### Run from source
 
 ```bash
 git clone https://github.com/mitchou10/michel.git
