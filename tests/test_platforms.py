@@ -113,6 +113,12 @@ def test_no_key_is_kept_without_a_keyring(other):
         keyring.store("sk-abc")
 
 
+def test_no_microphone_where_it_is_not_written(other):
+    assert not other.hears
+    with pytest.raises(Unsupported, match="pas encore disponible"):
+        other.microphone()
+
+
 def test_folders(monkeypatch):
     monkeypatch.setenv("APPDATA", "roaming")
     monkeypatch.setenv("LOCALAPPDATA", "local")
