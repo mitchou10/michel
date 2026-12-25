@@ -1,0 +1,92 @@
+# Ouvre la barre et la fenêtre sur Windows et en garde des images, pour savoir si GTK y
+# convient. Rien à installer n'est produit : Windows n'est pas encore pris en charge.
+name: Windows preview
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - packaging/preview.py
+      - michel/platforms/windows.py
+      - .github/workflows/windows-preview.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Draw the bar and the window
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e  # v2.35.0
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: >-
+            python:p
+            python-gobject:p
+            gtk4:p
+            libadwaita:p
+      - name: Versions
+        run: |
+          python -c "
+          import sys, gi
+          gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+          from gi.repository import Adw, Gtk
+          print(sys.platform, sys.version)
+          print('GTK', Gtk.get_major_version(), Gtk.get_minor_version())
+          print('libadwaita', Adw.get_major_version(), Adw.get_minor_version())"
+      # Avec des données inventées : les images viennent de GTK.
+      - name: Draw with GTK's own renderer
+        run: python packaging/preview.py preview/defaut
+      - name: Draw with the Cairo renderer
+        if: ${{ !cancelled() }}
+        env:
+          GSK_RENDERER: cairo
+        run: python packaging/preview.py preview/cairo
+      # L'écran lui-même : sur macOS, lui seul montrait que la fenêtre restait noire.
+      - name: Open the app and capture the screen
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p preview/ecran
+          cat >capture.ps1 <<'END'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          $pen = [System.Drawing.Graphics]::FromImage($image)
+          $pen.CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save($args[0])
+          END
+          open_app() {  # nom de l'image, puis options de Michel
+            name=$1; shift
+            python -m michel.app "$@" >"preview/ecran/$name.log" 2>&1 &
+            app=$!
+            sleep 8
+            /c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -ExecutionPolicy Bypass \
+              -File capture.ps1 "$(cygpath -wa "preview/ecran/$name.png")" || true
+            cat "preview/ecran/$name.log"
+            kill $app  # échoue si l'application s'est déjà arrêtée
+            wait $app || true
+          }
+          open_app barre --bar
+          open_app fenetre
+          export GSK_RENDERER=cairo
+          open_app barre-cairo --bar
+          open_app fenetre-cairo
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: michel-windows-preview
+          path: preview
+          retention-days: 14
