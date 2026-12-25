@@ -160,6 +160,13 @@ def test_an_invalid_signature_is_never_read(monkeypatch):
     assert len(calls) == 1 and "--verify" in calls[0]
 
 
+def test_homebrew_is_not_read_again(monkeypatch):
+    monkeypatch.setattr(signatures, "_sealed", lambda *_: False)
+    monkeypatch.setattr(signatures, "_signed", lambda _path: 1 / 0)
+    path = "/opt/homebrew/Cellar/jq/1.7/bin/jq"
+    assert signatures._judge(path, _status()) == Origin("homebrew", "jq")
+
+
 def _status(uid=0, dev=1):
     return os.stat_result([0o100755, 5, dev, 1, uid, 0, 10, 0, 0, 0])
 
