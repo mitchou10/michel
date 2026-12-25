@@ -3,9 +3,9 @@
 [![CI](https://github.com/mitchou10/michel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mitchou10/michel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)](pyproject.toml)
-[![Linux, GNOME](https://img.shields.io/badge/platform-Linux%20%7C%20GNOME-lightgrey.svg)](#quick-start)
+[![Linux, macOS, Windows](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](#supported-systems)
 
-A desktop assistant for Linux that tells you whether a command, a download, a copied text or a
+A desktop assistant for Linux, macOS and Windows that tells you whether a command, a download, a copied text or a
 running process looks legitimate, with a confidence score. It can also act for you, but only
 after you say yes.
 
@@ -33,40 +33,76 @@ and English.
 > A high score means "no known suspicious sign", not "safe". Michel is not an antivirus: a new or
 > well-hidden attack can get a good score.
 
+## Supported systems
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| Status | ready | to be tried | to be tried |
+| Made for | Ubuntu 26.04 or later, GNOME | macOS 15 or later, Apple Silicon | Windows 10 or 11, 64-bit |
+| Download | `.deb` | `.dmg` | `.zip`, nothing to install |
+| Check commands, files, copies and processes | yes | yes | yes |
+| Run a command, quarantine a file, stop a process | yes | yes | yes |
+| Alerts for copies, processes and downloads | yes | not yet | yes |
+| Screenshot | yes | not yet | yes |
+| Open the bar | Super+J | Ctrl+Option+J | Ctrl+Alt+J |
+| Check the last copy | Super+Shift+J | Ctrl+Option+Shift+J | Ctrl+Alt+Shift+J |
+
 > [!WARNING]
-> **macOS is untested.** The code for it exists, but nobody has run Michel on a real Mac yet: do not
-> rely on it there. Each [release](https://github.com/mitchou10/michel/releases) from 0.6.0 has a
-> `.dmg` for Apple Silicon. If you have a Mac, trying it and reporting on
-> [issue #50](https://github.com/mitchou10/michel/issues/50) would help a lot.
+> **"To be tried"** means that automatic tests pass on GitHub's machines, but nobody has used Michel
+> on a real Mac or Windows PC yet. Do not rely on it there: Michel shows the same warning. If you can
+> try it, please report on [issue #50](https://github.com/mitchou10/michel/issues/50) for macOS or
+> [issue #36](https://github.com/mitchou10/michel/issues/36) for Windows.
 
-## Quick start
+## Install
 
-### Install on Ubuntu
+Download the file for your system and its `.sha256` checksum from the
+[releases page](https://github.com/mitchou10/michel/releases). There are no automatic updates.
 
-On Ubuntu 26.04 or later with GNOME, download the `.deb` and its checksum from the
-[releases page](https://github.com/mitchou10/michel/releases), then:
+### Ubuntu
 
 ```bash
 sha256sum -c michel_*_all.deb.sha256
 sudo apt install ./michel_*_all.deb
 ```
 
-Open Michel from the list of applications, or run `michel --bar`. To add Super+J and start it with
-your session, use "Start Michel with the session" in the settings. There are no automatic updates.
+Open Michel from the list of applications, or run `michel --bar`. To add the shortcuts and start it
+with your session, use "Start Michel with the session" in the settings.
 See [how to remove it](docs/installation/README.md#retirer-michel) (in French).
 
-### Requirements to run from source
+### macOS
 
-Michel is developed and tested on Ubuntu 26.04 with GNOME. The interface uses the system's Python
-and GTK:
+1. Check the file: `shasum -a 256 -c Michel-*-arm64.dmg.sha256`
+2. Open the `.dmg` and drag Michel to Applications.
+3. Open Michel. macOS blocks it, because the app is not signed with an Apple developer account. If
+   you downloaded it from this repository and checked it, allow this app only: System Settings,
+   "Privacy & Security", "Open Anyway".
+
+Never turn off Gatekeeper. [More about the Mac app](packaging/macos/README.md) (in French).
+
+### Windows
+
+1. Check the file in PowerShell. The result must be the one in the `.sha256` file:
+
+   ```powershell
+   (Get-FileHash Michel-*-x64.zip).Hash
+   ```
+
+2. Extract the whole folder where you want to keep it, then open `Michel.exe`. Windows warns that the
+   publisher is unknown, because the app is not signed. Continue only if you downloaded it from this
+   repository and checked it.
+
+Never turn off Microsoft Defender, and do not add an exception for Michel. Administrator rights are
+not needed. [More about the Windows app](packaging/windows/README.md) (in French).
+
+![The bar of Michel on Windows, with a warning that it has not been tried yet](docs/images/29-windows.png)
+
+## Run from source
+
+On Ubuntu 26.04 with GNOME, where Michel is developed. The interface uses the system's Python and
+GTK:
 
 ```bash
 sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
-```
-
-### Run from source
-
-```bash
 git clone https://github.com/mitchou10/michel.git
 cd michel
 make bar
@@ -91,8 +127,13 @@ it understands.
   after seeing it. [Full list](docs/ia/README.md). Known secrets are hidden first, but this filter
   can miss some. Nothing is hidden for you in a [screenshot](docs/capture/README.md): you crop it or
   black out parts before sending.
-- **API key**: kept in the GNOME keyring. Settings are in `~/.config/michel`, and conversations in
-  `~/.local/share/michel`.
+- **API key**: kept in the keyring of your system, never in a file.
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| API key | GNOME keyring | Keychain | Credential Manager |
+| Settings | `~/.config/michel` | `~/Library/Application Support/michel` | `%APPDATA%\michel` |
+| Conversations and quarantine | `~/.local/share/michel` | same folder | `%LOCALAPPDATA%\michel` |
 
 ## Safeguards
 
@@ -106,9 +147,9 @@ it understands.
 
 ## Limits
 
-- Made for Linux with GNOME. [macOS](packaging/macos/README.md) and
-  [Windows](packaging/windows/README.md) versions exist, but nobody has tried them on a real machine
-  yet.
+- On macOS and Windows, Michel [still has to be tried](#supported-systems) on a real machine.
+- On macOS and Windows, the shortcuts only work while Michel is running.
+- On Windows, a screenshot replaces what you had copied: the system tool puts it in the clipboard.
 - Allowed commands run without a terminal, so those that ask for input, such as a `sudo` password,
   fail. They stop after 5 minutes.
 - The `uv run michel history`, `show` and `notify` commands still show made-up examples.

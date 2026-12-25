@@ -172,3 +172,10 @@ Montre l'image à envoyer, avec une zone cachée. Voir [le tutoriel](../capture/
 Montre l'avis de l'IA sur une capture. Voir [le tutoriel](../capture/README.md).
 
 ![L'IA reconnaît une fausse alerte](28-capture-avis.png)
+
+## 29-windows
+
+Montre la barre sous Windows. `make screenshots` ne la refait pas : elle vient du workflow « Windows
+preview », image `cairo/barre.png`. Voir [le tutoriel](../installation/README.md#sous-windows).
+
+![La barre sous Windows](29-windows.png)

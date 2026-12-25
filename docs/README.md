@@ -5,7 +5,7 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 
 ![La barre déconseille une commande qui lance un script venu d'internet](images/02-barre-danger.png)
 
-1. [Installer et lancer](installation/README.md) : installer Michel, le raccourci Super+J, l'arrêter
+1. [Installer et lancer](installation/README.md) : sous Ubuntu, sur Mac ou sous Windows, avec les raccourcis
 2. [La barre d'assistance](barre/README.md) : tout ce que tu peux lui demander
 3. [Vérifier ce que tu copies](presse-papier/README.md) : un raccourci, ou une alerte quand une copie est suspecte
 4. [Comprendre le verdict](verdict/README.md) : le score, les raisons et leurs limites
