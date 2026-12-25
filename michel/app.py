@@ -226,6 +226,7 @@ class Window(Adw.ApplicationWindow):
         self.questions: dict[int, str] = {}
         self.answers: dict[int, str] = {}
         self._current: tuple[Event, Process | None] | None = None
+        self.dialog: Adw.AlertDialog | None = None  # dernière demande d'accord
 
         self._build()
         # Des signaux plutôt qu'un « setter » : le contenu change avec la langue.
@@ -454,6 +455,16 @@ class Window(Adw.ApplicationWindow):
 
     # Actions
 
+    def _wait_consent(self, dialog: Adw.AlertDialog) -> None:
+        self.get_application().hush()
+        dialog.present(self)
+        self.dialog = dialog
+
+    @property
+    def asking(self) -> bool:
+        """Un accord est attendu dans cette fenêtre."""
+        return self.dialog is not None and self.dialog.get_mapped()
+
     def request(self, action: Action) -> None:
         """Demande l'accord de l'utilisateur, sauf s'il l'a déjà donné."""
         if self.gate.allowed(action):
@@ -499,8 +510,7 @@ class Window(Adw.ApplicationWindow):
                 self._execute(action)
 
         dialog.connect("response", answered)
-        dialog.present(self)
-        self.dialog = dialog
+        self._wait_consent(dialog)
 
     def _execute(self, action: Action) -> None:
         def done(outcome):
@@ -572,8 +582,7 @@ class Window(Adw.ApplicationWindow):
                 self._background(lambda: self._brain.opinion(event, inquiry), advised)
 
         dialog.connect("response", answered)
-        dialog.present(self)
-        self.dialog = dialog
+        self._wait_consent(dialog)
 
     def _investigate(self, event: Event, process: Process | None) -> None:
         """L'enquête est une conversation : elle se passe dans la barre."""
@@ -733,6 +742,19 @@ class Michel(Adw.Application):
             print(error, file=sys.stderr)  # Michel reste utilisable sans raccourci
         self._apply_watch()
 
+    def do_shutdown(self) -> None:
+        self.hush()
+        Adw.Application.do_shutdown(self)
+
+    def hush(self) -> None:
+        """Coupe le micro et oublie ce qui a été dit."""
+        if self._bar:
+            self._bar.dictation.cancel()
+
+    @property
+    def asking(self) -> bool:
+        return self._window is not None and self._window.asking
+
     def do_command_line(self, command_line) -> int:
         arguments = command_line.get_arguments()[1:]
         if "--background" in arguments:
@@ -860,7 +882,7 @@ class Michel(Adw.Application):
     def _get_bar(self) -> Bar:
         self.stay()
         if self._bar is None:
-            self._bar = Bar(self, self._brain)
+            self._bar = Bar(self, self._brain, self._voice)
             if self._resume:
                 self._bar.open_chat(self._resume)
                 self._resume = None
@@ -983,6 +1005,7 @@ class Michel(Adw.Application):
             self._window.settings_changed()
         if self._bar:
             self._bar.show_icon()
+            self._bar.dictation.refresh()
         try:
             if launcher := system().launcher:
                 launcher.set_icon(icon.file(settings.load().icon, self.data_dir))
@@ -1001,6 +1024,7 @@ class Michel(Adw.Application):
         set_language(settings.load().language)
         if self._bar:
             self._resume = self._bar.chat
+            self.hush()
             self._bar.destroy()  # refaite à la prochaine ouverture
             self._bar = None
         if self._window:

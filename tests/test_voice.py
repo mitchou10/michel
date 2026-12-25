@@ -9,7 +9,7 @@ from michel import i18n
 from michel.platforms.base import AI_KEY, VOICE_KEY
 from michel.service import ServiceError
 from michel.settings import Settings
-from michel.voice import AUTO, MAX_TEXT, Voice, beep, spoken
+from michel.voice import AUTO, MAX_TEXT, RATE, Voice, beep, heard, spoken, wav
 
 KEYS = {AI_KEY: "cle-ia", VOICE_KEY: "cle-voix"}
 
@@ -23,6 +23,7 @@ def config(server):
         voice_enabled=True,
         voice_url=f"http://127.0.0.1:{server.server_port}/v1",
         voice_model="whisper-1",
+        voice_agreed=f"http://127.0.0.1:{server.server_port}/v1",
     )
 
 
@@ -90,7 +91,49 @@ def test_test_sends_a_generated_sound(voice, server):
     voice.test()
     with wave.open(io.BytesIO(sent(server)["file"])) as sound:
         assert sound.getnframes() == sound.getframerate() == 16_000
-    assert sent(server)["file"] == beep()
+    assert sent(server)["file"] == wav(beep())
+
+
+def test_a_voice_only_goes_to_an_accepted_address(voice, config, server):
+    config.voice_agreed = ""
+    for _ in range(2):
+        assert not voice.agreed
+        with pytest.raises(ServiceError, match="accepté"):
+            voice.transcribe(b"x")
+        # Accepter une adresse ne vaut pas pour une autre.
+        config.voice_agreed = "https://autre.exemple/v1"
+    assert server.seen == []
+    voice.test()  # son fabriqué : rien de privé
+    assert len(server.seen) == 1
+
+
+def test_agreement_is_kept_for_the_address_shown(config):
+    kept = []
+    voice = Voice(KEYS.__getitem__, lambda *_: None, lambda: config, kept.append)
+    shown = voice.address
+    config.voice_url = "https://nouvelle.exemple/v1"
+    voice.agree(shown)
+    assert kept[0].voice_agreed == shown and kept[0].voice_model == "whisper-1"
+    assert not Voice(KEYS.__getitem__, lambda *_: None, lambda: kept[0]).agreed
+
+
+def test_no_address_is_never_accepted():
+    assert not Voice(KEYS.__getitem__, lambda *_: None, lambda: Settings()).agreed
+
+
+@pytest.mark.parametrize(
+    ("sound", "expected"),
+    [
+        (b"", False),
+        (b"\x01", False),
+        (bytes(RATE * 2), False),
+        (b"\x05\x00\xfb\xff" * RATE, False),
+        (b"\x00\x80" * 10, True),
+        (beep(), True),
+    ],
+)
+def test_silence_is_not_sent(sound, expected):
+    assert heard(sound) is expected
 
 
 @pytest.mark.parametrize("url", ["http://exemple.fr/v1", "file:///etc/passwd", ""])

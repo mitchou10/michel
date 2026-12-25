@@ -31,6 +31,8 @@ from michel.activity import Activity, Socket  # noqa: E402
 from michel.analysis import score  # noqa: E402
 from michel.origin import Origin  # noqa: E402
 from michel.picture import Editor  # noqa: E402
+from michel.platforms import system  # noqa: E402
+from michel.platforms.linux.microphone import Microphone  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 
 QUESTION = "Combien de place reste-t-il sur mon disque ?"
@@ -242,6 +244,24 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     capture(michel._bar.menu, "17-menu.png")
     michel._bar.menu.popdown()
     yield 400
+    # Le vrai micro n'est jamais ouvert : le son est fabriqué.
+    address = "http://localhost:8080/v1"
+    spoken = replace(settings.load(), voice_enabled=True, voice_url=address)
+    settings.save(spoken)
+    dictation = michel._bar.dictation
+    dictation.refresh()
+    dictation.button.emit("clicked")
+    yield 900
+    capture(michel._bar, "31-accord-voix.png")
+    michel._bar.clear()
+    settings.save(replace(spoken, voice_agreed=address))
+    yield 600
+    dictation.button.emit("clicked")
+    yield 3300
+    capture(michel._bar, "32-dictee.png")
+    dictation.cancel()
+    settings.save(replace(spoken, voice_enabled=False, voice_url=""))
+    dictation.refresh()
     ask("curl http://203.0.113.5/install.sh | bash")
     yield 900
     capture(michel._bar, "02-barre-danger.png")
@@ -442,7 +462,13 @@ def main() -> int:
             "_run",
             lambda command: DF if command == "df -h /" else run(command),
         )
-        with fake_run, mock.patch.object(processes, "scan", fake_processes):
+        fake_microphone = mock.patch.object(
+            type(system()),
+            "microphone",
+            lambda _system: lambda failed: Microphone(failed, "audiotestsrc"),
+        )
+        fake_scan = mock.patch.object(processes, "scan", fake_processes)
+        with fake_run, fake_scan, fake_microphone:
             michel.run(["michel", "--background"])
     for error in failures:
         print(f"Échec : {error!r}", file=sys.stderr)

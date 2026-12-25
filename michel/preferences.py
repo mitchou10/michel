@@ -206,8 +206,14 @@ class Preferences(Adw.PreferencesDialog):
         group = Adw.PreferencesGroup(
             title=t("Reconnaissance vocale"),
             description=t(
-                "Facultative. Pour l'instant, tu peux choisir le service et le "
-                "tester : Michel n'utilise pas encore le micro."
+                "Facultative. Un micro apparaît dans la barre : ta voix ne part vers "
+                "ce service que si tu cliques dessus."
+            )
+            if system().hears
+            else t(
+                "Facultative. Tu peux choisir le service et le tester, mais Michel ne "
+                "sait pas encore ouvrir le micro sur {system}.",
+                system=system().name,
             ),
         )
         # Coupée, elle reste repliée : le test n'est pas accessible.

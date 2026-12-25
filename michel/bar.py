@@ -21,6 +21,7 @@ from michel.actions import Action, actions_for  # noqa: E402
 from michel.analysis import analyse_command, analyse_picture  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.chats import ME, MICHEL, Chat  # noqa: E402
+from michel.dictation import Dictation  # noqa: E402
 from michel.i18n import N, day, meta, number, t  # noqa: E402
 from michel.intent import understand  # noqa: E402
 from michel.llm import MAX_DEEP, Brain, Inquiry, LLMError, Reply, note  # noqa: E402
@@ -30,6 +31,7 @@ from michel.platforms import system  # noqa: E402
 from michel.render import clean  # noqa: E402
 from michel.usage import Total  # noqa: E402
 from michel.usage_page import describe, money  # noqa: E402
+from michel.voice import Voice  # noqa: E402
 
 CSS = """
 window.michel-bar { border-radius: 22px; }
@@ -57,6 +59,7 @@ window.michel-bar { border-radius: 22px; }
   padding: 2px 10px; border-radius: 99px; font-size: 0.85em; font-weight: bold;
   background-color: alpha(currentColor, 0.15);
 }
+.microphone.listening { color: white; background-color: #c01c28; }
 .michel-bar .command { padding: 8px 12px; }
 @keyframes breathe { from { opacity: 1; } to { opacity: 0.35; } }
 """
@@ -109,6 +112,13 @@ AI_SEES = N(
 AI_SEES_AGAIN = N(
     "L'image partira aussi, et restera dans la conversation tant que tu ne la fermes "
     "pas. Michel ne l'écrit pas sur le disque."
+)
+
+VOICE_GOES = N(
+    "Ta voix sera envoyée à {address} pour devenir du texte. Un son ne peut pas être "
+    "masqué : tout ce que capte le micro partira. Il ne s'ouvre que si tu cliques, "
+    "s'arrête après une minute, et rien n'est écrit sur le disque. Tu reliras le texte "
+    "avant de l'envoyer. Je ne redemanderai que si l'adresse change."
 )
 
 # Demandes qui ouvrent autre chose au lieu de répondre dans la conversation.
@@ -176,7 +186,7 @@ def _sentence(text: str) -> str:
 
 
 class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
-    def __init__(self, application: Adw.Application, brain: Brain):
+    def __init__(self, application: Adw.Application, brain: Brain, voice: Voice):
         super().__init__(
             application=application,
             title="Michel",
@@ -189,6 +199,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self.set_titlebar(Gtk.Box(visible=False))
         self._app = application
         self._brain = brain
+        self._voice = voice
         self._request = 0
         self._reply: Reply | None = None  # dernière réponse de l'IA
         self._pending: Gtk.Button | None = None  # accord attendu
@@ -220,6 +231,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         line.append(self.orb)
         line.append(self.entry)
         self.entry.get_delegate().connect("paste-clipboard", self._on_paste)
+        self.dictation = Dictation(voice, self.entry, self._occupied, self._ask_voice)
+        line.append(self.dictation.button)
         self.camera = Gtk.Button(
             icon_name="camera-photo-symbolic",
             tooltip_text=t("Capturer l'écran pour l'analyser"),
@@ -303,6 +316,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         )
         self.entry.connect("changed", self._suggest)
         box.append(line)
+        box.append(self.dictation.status)
         if warning := system().warning:
             box.append(self._label("warning", warning))
         box.append(self.hints)
@@ -367,6 +381,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self.clear()
             if not self._brain.configured and not settings.load().ai_declined:
                 self._invite(t("Veux-tu me brancher une IA ?"), decline=True)
+        self.dictation.refresh()
         self.present()
         self.entry.grab_focus()
 
@@ -393,6 +408,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _on_hide(self, *_args) -> None:
         self._closed = time.monotonic()
+        self.dictation.cancel()
 
     def _invite(self, title: str, decline: bool = False) -> None:
         buttons = [(t("Configurer l'IA"), lambda: self._show_settings("ai"))]
@@ -413,6 +429,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _on_key(self, _controller, key, _code, _state) -> bool:
         if key == Gdk.KEY_Escape:
+            if self.dictation.cancel():
+                return True  # la barre reste ouverte
             self.set_visible(False)
             return True
         return False
@@ -427,8 +445,11 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     # Conversation
 
     def _on_activate(self, _entry) -> None:
+        if self.dictation.listening:
+            self.dictation.finish()  # Entrée finit la dictée, sans rien envoyer
+            return
         text = self.entry.get_text().strip()
-        if not text or self._running:
+        if not text or self._running or self.dictation.waiting:
             return
         if self._pending and self._decided(text):
             return
@@ -494,6 +515,37 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._think(
             lambda: self._brain.chat(text, previous, write, about), self._chatted
         )
+
+    # Dicter
+
+    def _occupied(self) -> str:
+        """Ce qui empêche d'ouvrir le micro."""
+        if self._pending or self._app.asking:
+            return t("Réponds d'abord à ma demande : le micro reste coupé.")
+        if self._running or self.orb.has_css_class("thinking"):
+            return t("Je termine d'abord ce que je fais.")
+        return ""
+
+    def _ask_voice(self) -> None:
+        """La première fois, dit où part la voix et attend l'accord."""
+        address = self._voice.address
+
+        def accept() -> None:
+            try:
+                self._voice.agree(address)
+            except OSError as error:
+                self._failed(str(error))
+                return
+            self.say("", t("D'accord, je t'écoute."), keep=False)
+            self._passing = True
+            self.dictation.listen()
+
+        def refuse() -> None:
+            self.say("", t("D'accord, le micro reste coupé."), keep=False)
+
+        text = t(VOICE_GOES, address=address)
+        self.say(t("Envoyer ta voix à ce service ?"), text, keep=False)
+        self._wait_consent([(t("Accepter et parler"), accept), (t("Annuler"), refuse)])
 
     # Discuter d'une analyse : elle ne part avec la question qu'une fois montrée
 
@@ -874,6 +926,12 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self._refusal.emit("clicked")
             return True
         if word in meta("_yes"):
+            if self.dictation.spoken:
+                self.entry.set_text("")
+                self.dictation.tell(
+                    t("Un accord ne se dicte pas : clique, ou écris « oui ».")
+                )
+                return True
             # Bouton bloqué : la case du risque n'est pas cochée.
             if self._pending.get_sensitive():
                 self.entry.set_text("")
@@ -1014,6 +1072,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _wait_consent(self, buttons, greyed=(), hidden=()) -> None:
         """Le premier bouton accepte, le deuxième refuse : « oui » et « non »."""
+        self.dictation.cancel()  # une voix ne donne jamais un accord
         self._add_buttons(buttons)
         self._pending = self.buttons.get_first_child()
         self._refusal = self._pending.get_next_sibling()
