@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0](https://github.com/mitchou10/michel/compare/v0.5.0...v0.6.0) (2026-12-25)
+
+
+### Features
+
+* open the bar on macOS with a keyboard shortcut ([c4108ed](https://github.com/mitchou10/michel/commit/c4108ed132a924326b7523be0f4a6cef16e90b18))
+
+
+### Bug Fixes
+
+* draw the macOS windows with the renderer that works ([80df6bb](https://github.com/mitchou10/michel/commit/80df6bb5c8355ae2e763f9d23cf071a9dbe02398))
+
+
+### Performance Improvements
+
+* do not read Homebrew programs again on macOS ([7933809](https://github.com/mitchou10/michel/commit/7933809c5a24c2865aadc38b0b710732cac99ad8))
+
 ## [0.5.0](https://github.com/mitchou10/michel/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
