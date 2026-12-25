@@ -5,9 +5,12 @@
 
 ## Obtenir l'application
 
-- **Sans Mac** : sur GitHub, onglet Actions, « macOS app », ouvrir la dernière exécution, puis
-  télécharger `michel-macos-arm64`. Il faut un compte GitHub, et le fichier expire après 14 jours.
-  Il contient aussi des images de la barre et de la fenêtre, dans `preview`.
+- **Pour une version** : le `.dmg` est sur la page de chaque
+  [release](https://github.com/mitchou10/michel/releases), à partir de la 0.6.0, avec sa somme de
+  contrôle `.sha256`. Il y arrive quelques minutes après la release.
+- **Pour une PR** : sur GitHub, onglet Actions, « macOS app », ouvrir l'exécution, puis télécharger
+  `michel-macos-arm64`. Il faut un compte GitHub, et le fichier expire après 14 jours. Il contient
+  aussi des images de la barre et de la fenêtre, dans `preview`.
 - **Sur un Mac**, avec [Homebrew](https://brew.sh) : `packaging/macos/build.sh`. Le `.dmg` arrive
   dans `dist`.
 

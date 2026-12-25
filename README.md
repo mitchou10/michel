@@ -35,7 +35,8 @@ and English.
 
 > [!WARNING]
 > **macOS is untested.** The code for it exists, but nobody has run Michel on a real Mac yet: do not
-> rely on it there. If you have a Mac, trying it and reporting on
+> rely on it there. Each [release](https://github.com/mitchou10/michel/releases) from 0.6.0 has a
+> `.dmg` for Apple Silicon. If you have a Mac, trying it and reporting on
 > [issue #50](https://github.com/mitchou10/michel/issues/50) would help a lot.
 
 ## Quick start
