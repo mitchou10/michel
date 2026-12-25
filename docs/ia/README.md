@@ -64,7 +64,7 @@ reconnus sont masqués, mais évite d'y coller des données sensibles.
 | capture d'écran ou image | seulement si tu l'acceptes, après l'avoir vue ; [rien n'y est masqué](../capture/README.md) |
 | processus | seulement si tu le demandes : commande, origine, parent, réseau |
 
-La [reconnaissance vocale](../voix/README.md) se règle à part, avec sa propre liste.
+La [dictée](../voix/README.md) se règle à part, avec sa propre liste.
 
 Ton dossier personnel est remplacé par `~`, car il contient souvent ton nom.
 

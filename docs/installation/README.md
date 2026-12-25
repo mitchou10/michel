@@ -95,7 +95,8 @@ Si tu avais choisi une autre icône, il reste aussi un petit lanceur dans
 Sous Ubuntu, pour modifier Michel ou l'essayer sans l'installer :
 
 ```bash
-sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1
+sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 \
+  gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good
 git clone https://github.com/mitchou10/michel.git
 cd michel
 make bar

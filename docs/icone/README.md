@@ -37,4 +37,4 @@ Les notifications gardent l'icône du système.
 
 ---
 
-[← Choisir la langue](../langue/README.md) · [Sommaire](../README.md) · [Reconnaissance vocale →](../voix/README.md)
+[← Choisir la langue](../langue/README.md) · [Sommaire](../README.md) · [Dicter au lieu d'écrire →](../voix/README.md)

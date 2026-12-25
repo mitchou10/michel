@@ -22,6 +22,7 @@
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
 | [service.py](service.py) | appels au service : adresse vérifiée, redirections refusées, erreurs lisibles |
 | [voice.py](voice.py) | transforme un son en texte, par un service choisi à part |
+| [dictation.py](dictation.py) | micro de la barre : écoute, puis texte à relire |
 | [reading.py](reading.py) | lit un fichier demandé par l'IA, et refuse les emplacements sensibles |
 | [catalog.py](catalog.py) | lit la liste des modèles du service |
 | [usage.py](usage.py), [usage_page.py](usage_page.py) | tokens utilisés, ressources de Michel, et leur page |
@@ -54,6 +55,7 @@
 - Un texte analysé passe par `clean` avant d'être affiché, jamais comme du balisage.
 - Aucun texte ne part sur le réseau sans passer par `redact`. Une image ou un son ne peut pas
   l'être.
+- Une voix ne donne jamais un accord : toute demande d'accord coupe d'abord le micro.
 - Un texte affiché passe par `t(…)`, pour être traduit.
 
 ## Ajouter une règle

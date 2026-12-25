@@ -38,7 +38,8 @@ service s'il le donne.
 
 ## Les boutons
 
-À droite du champ, l'appareil photo fait une [capture](../capture/README.md), le menu mène au reste
+À droite du champ, le micro sert à [dicter](../voix/README.md), si tu as activé la reconnaissance
+vocale. L'appareil photo fait une [capture](../capture/README.md), le menu mène au reste
 et la croix ferme la barre :
 
 ![La barre](../images/01-barre.png)

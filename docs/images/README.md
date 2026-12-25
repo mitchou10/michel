@@ -185,3 +185,15 @@ preview », image `cairo/barre.png`. Voir [le tutoriel](../installation/README.m
 Montre les réglages de la reconnaissance vocale. Voir [le tutoriel](../voix/README.md).
 
 ![Les réglages de la reconnaissance vocale](30-voix.png)
+
+## 31-accord-voix
+
+Montre l'accord demandé avant la première dictée. Voir [le tutoriel](../voix/README.md).
+
+![L'accord pour envoyer sa voix](31-accord-voix.png)
+
+## 32-dictee
+
+Montre la barre pendant une dictée. Voir [le tutoriel](../voix/README.md).
+
+![La barre, micro ouvert](32-dictee.png)
