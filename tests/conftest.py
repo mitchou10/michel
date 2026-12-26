@@ -59,6 +59,8 @@ class FakeServer(HTTPServer):
     status: int
     answer: str
     events: list
+    sound: bytes  # répondu à la place du texte
+    heads: list  # tous les en-têtes reçus
 
 
 @pytest.fixture
@@ -74,10 +76,14 @@ def server():
         def do_POST(self):
             body = self.body()
             http.seen.append((self.path, self.headers["Authorization"], body))
+            http.heads.append(dict(self.headers))
             self.send_response(http.status)
             if http.status == 302:
                 self.send_header("Location", "/ailleurs")
             self.end_headers()
+            if http.sound:
+                self.wfile.write(http.sound)
+                return
             if isinstance(body, bytes):
                 self.wfile.write(http.answer.encode())
                 return
@@ -92,6 +98,7 @@ def server():
 
         def do_GET(self):
             http.seen.append((self.path, self.headers["Authorization"], None))
+            http.heads.append(dict(self.headers))
             self.send_response(http.status)
             self.end_headers()
             self.wfile.write(http.answer.encode())
@@ -101,6 +108,7 @@ def server():
 
     http = FakeServer(("127.0.0.1", 0), Handler)
     http.seen, http.status, http.events = [], 200, []
+    http.sound, http.heads = b"", []
     http.answer = '{"trust": 100, "explanation": "Rien à signaler."}'
     threading.Thread(target=http.serve_forever, args=(0.01,), daemon=True).start()
     yield http

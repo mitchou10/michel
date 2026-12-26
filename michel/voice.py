@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from urllib.parse import urlsplit
 
-from michel import i18n, settings
+from michel import elevenlabs, i18n, settings
 from michel.catalog import Model, hears, read_models
 from michel.i18n import t
 from michel.llm import Recorder
@@ -164,8 +164,15 @@ class Voice:
             "model": config.voice_model,
             "language": spoken(config),
         }
+        path, own = "audio/transcriptions", None
+        if elevenlabs.at(address):
+            path, own = "speech-to-text", elevenlabs.headers(key)
+            fields = {
+                "model_id": config.voice_model or elevenlabs.LISTENING,
+                "language_code": spoken(config),
+            }
         body, kind = _form(fields, sound)
-        with reach(address, key, "audio/transcriptions", body, kind, 120) as response:
+        with reach(address, key, path, body, kind, 120, own) as response:
             data = read_object(response.read(MAX_RESPONSE))
         text = data.get("text")
         if not isinstance(text, str):
@@ -185,6 +192,8 @@ class Voice:
     def models(self) -> list[Model]:
         """Modèles du service qui savent reconnaître une voix. N'envoie aucun son."""
         config = self._load()
+        if elevenlabs.at(_address(config)):
+            return [Model(elevenlabs.LISTENING)]
         models = []
         try:
             with reach(_address(config), self._key(config), "models") as response:

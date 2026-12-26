@@ -1,9 +1,9 @@
-from michel.providers import CHATTING, HEARING, PROVIDERS, find
+from michel.providers import CHATTING, HEARING, PROVIDERS, SPEAKING, find
 
 
 def test_every_provider_is_usable_and_local_ones_come_first():
-    assert all(p.chats or p.hears for p in PROVIDERS)
-    for among in (CHATTING, HEARING):
+    assert all(p.chats or p.hears or p.speaks for p in PROVIDERS)
+    for among in (CHATTING, HEARING, SPEAKING):
         places = [p.local for p in among]
         assert places == sorted(places, reverse=True)
         assert len({p.address for p in among}) == len(among)

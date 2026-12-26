@@ -57,6 +57,16 @@ class Settings:
     voice_model: str = ""
     voice_language: str = ""  # vide : celle de Michel ; sinon voir `voice.LANGUAGES`
     voice_agreed: str = ""  # adresse à qui l'utilisateur accepte d'envoyer sa voix
+    speech_enabled: bool = False  # Michel ne parle pas sans qu'on le lui demande
+    speech_auto: bool = False  # lire chaque réponse, sans clic
+    speech_language: str = ""  # vide : celle de Michel
+    speech_speed: float = 1.0
+    speech_voice: str = ""  # voix de la machine ; vide : celle du système
+    speech_online: bool = False  # un service, au lieu de la voix de la machine
+    speech_url: str = ""
+    speech_model: str = ""
+    speech_tone: str = ""  # voix du service
+    speech_agreed: str = ""  # adresse à qui l'utilisateur accepte d'envoyer le texte
     # Adresses des clés gardées avant qu'elles portent le nom de leur serveur.
     old_key_for: str = ""
     old_voice_key_for: str = ""

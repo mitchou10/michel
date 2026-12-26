@@ -45,10 +45,12 @@ SOUND_LIMIT = 65 * SOUND_RATE * 2  # octets : au cas où personne n'arrêterait 
 
 AI_KEY = "api-key"
 VOICE_KEY = "voice-key"
+SPEECH_KEY = "speech-key"
 # Le nom affiché par le trousseau du système.
 KEY_LABELS = {
     AI_KEY: "Clé API de Michel",
     VOICE_KEY: "Clé de reconnaissance vocale de Michel",
+    SPEECH_KEY: "Clé de lecture à voix haute de Michel",
 }
 
 
@@ -246,6 +248,21 @@ class System:
 
     def microphone(self) -> Any:
         """Classe qui ouvre le micro. À n'appeler qu'en réponse à un clic."""
+        raise self.missing
+
+    # Voix de Michel
+
+    @property
+    def speaks(self) -> bool:
+        """Sait lire un texte avec une voix de la machine, et jouer un son."""
+        return False
+
+    def speaker(self) -> Any:
+        """La voix de la machine, à utiliser avec `with`. Peut bloquer."""
+        raise self.missing
+
+    def player(self) -> Any:
+        """De quoi jouer un son WAV gardé en mémoire."""
         raise self.missing
 
     # Clés des services

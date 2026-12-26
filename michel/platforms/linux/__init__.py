@@ -67,6 +67,20 @@ class Linux(Posix):
 
         return Microphone
 
+    @property
+    def speaks(self) -> bool:
+        return True
+
+    def speaker(self) -> Any:
+        from michel.platforms.linux.speaker import Speaker
+
+        return Speaker()
+
+    def player(self) -> Any:
+        from michel.platforms.linux.player import Player
+
+        return Player()
+
     def clipboard_display(self) -> Any:
         """Sous Wayland, seule la fenêtre active peut lire le presse-papier. GNOME le
         partage aussi avec les programmes X11, sans cette limite : on passe par là.
