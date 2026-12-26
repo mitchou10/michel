@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 
-from michel import __version__, icon, settings, voice  # noqa: E402
+from michel import __version__, icon, providers, settings, voice  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
 from michel.keys import Keys  # noqa: E402
@@ -49,6 +49,7 @@ class Preferences(Adw.PreferencesDialog):
         self._speech = speech
         self._keys = keys
         current = settings.load()
+        self._first_model = not current.model
         page = Adw.PreferencesPage(
             title=t("Réglages"), name="settings", icon_name="emblem-system-symbolic"
         )
@@ -127,12 +128,15 @@ class Preferences(Adw.PreferencesDialog):
         self.url = Adw.EntryRow(
             title=t("Adresse (compatible OpenAI)"), text=current.base_url
         )
+        self.provider = Adw.ComboRow(title=t("Fournisseur"), use_markup=False)
         self.model = Adw.EntryRow(title=t("Modèle"), text=current.model)
         self.vision = Adw.EntryRow(
             title=t("Modèle pour les images (vide : le même)"),
             text=current.vision_model,
         )
-        self.key = Adw.PasswordEntryRow(title=t("Nouvelle clé API"))
+        self.key = Adw.PasswordEntryRow(
+            title=t("Nouvelle clé API (inutile pour un service local)")
+        )
         # Valider l'adresse ou la clé propose aussitôt les modèles du service.
         for row in (self.url, self.key):
             row.set_show_apply_button(True)
@@ -140,7 +144,14 @@ class Preferences(Adw.PreferencesDialog):
         self.choose = Gtk.Button(label=t("Choisir…"), valign=Gtk.Align.CENTER)
         self.choose.connect("clicked", lambda _button: self.propose_models())
         self.model.add_suffix(self.choose)
-        for row in (self.enabled, self.url, self.key, self.model, self.vision):
+        for row in (
+            self.enabled,
+            self.provider,
+            self.url,
+            self.key,
+            self.model,
+            self.vision,
+        ):
             service.add(row)
 
         prices = Adw.ExpanderRow(
@@ -158,6 +169,13 @@ class Preferences(Adw.PreferencesDialog):
         service.add(prices)
         # L'ancien prix ne vaut plus rien pour un autre modèle.
         self.model.connect("changed", lambda _row: self._set_price(None))
+        self._offer(
+            self.provider,
+            providers.CHATTING,
+            self.url,
+            self.key,
+            (self.model, self.vision, self.sent, self.received),
+        )
 
         note = Adw.ActionRow(
             title=t("Stockage de la clé"),
@@ -229,6 +247,7 @@ class Preferences(Adw.PreferencesDialog):
         self.voice_same = Adw.SwitchRow(
             title=t("Même adresse et même clé que l'IA"), active=current.voice_same
         )
+        self.voice_provider = Adw.ComboRow(title=t("Fournisseur"), use_markup=False)
         self.voice_url = Adw.EntryRow(
             title=t("Adresse (compatible OpenAI)"), text=current.voice_url
         )
@@ -238,6 +257,9 @@ class Preferences(Adw.PreferencesDialog):
         self.voice_model = Adw.EntryRow(
             title=t("Modèle de reconnaissance vocale"), text=current.voice_model
         )
+        self.voice_choose = Gtk.Button(label=t("Choisir…"), valign=Gtk.Align.CENTER)
+        self.voice_choose.connect("clicked", lambda _button: self.propose_voices())
+        self.voice_model.add_suffix(self.voice_choose)
         self._spoken = ["", voice.AUTO, *voice.LANGUAGES]
         names = [t("Celle de Michel"), t("Reconnue par le service")]
         self.voice_language = Adw.ComboRow(
@@ -263,6 +285,7 @@ class Preferences(Adw.PreferencesDialog):
         check.add_suffix(self.voice_test)
         for row in (
             self.voice_same,
+            self.voice_provider,
             self.voice_url,
             self.voice_key,
             self.voice_model,
@@ -271,14 +294,57 @@ class Preferences(Adw.PreferencesDialog):
             check,
         ):
             self.voice.add_row(row)
-        for row in (self.voice_url, self.voice_key, stored):
+        for row in (self.voice_provider, self.voice_key, stored):
             self.voice_same.bind_property(
                 "active",
                 row,
                 "visible",
                 GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN,
             )
+        show = self._offer(
+            self.voice_provider,
+            providers.HEARING,
+            self.voice_url,
+            self.voice_key,
+            (self.voice_model,),
+            lambda: not self.voice_same.get_active(),
+        )
+        self.voice_same.connect("notify::active", show)
         return group
+
+    @staticmethod
+    def _offer(row, among, url, key, details, wanted=lambda: True):
+        """Remplit la liste des fournisseurs. L'adresse reste celle de `url`."""
+        names = [p.name for p in among]
+        row.set_model(Gtk.StringList.new([*names, t("Autre adresse")]))
+        known = providers.find(url.get_text(), among)
+        row.set_selected(among.index(known) if known else len(among))
+        row.set_subtitle_lines(0)
+        kept: dict[str, list[str]] = {}
+
+        def show(*_args) -> None:
+            place = row.get_selected()
+            other = place >= len(among)
+            url.set_visible(other and wanted())
+            row.set_subtitle(
+                t("Compatible avec le format d'OpenAI") if other else among[place].about
+            )
+
+        def chosen(*_args) -> None:
+            place = row.get_selected()
+            if place < len(among):
+                kept[url.get_text()] = [detail.get_text() for detail in details]
+                url.set_text(among[place].address)
+                # Une clé pas encore enregistrée était pour le fournisseur précédent.
+                key.set_text("")
+                texts = kept.get(url.get_text(), [""] * len(details))
+                for detail, text in zip(details, texts, strict=True):
+                    detail.set_text(text)
+            show()
+
+        row.connect("notify::selected", chosen)
+        show()
+        return show
 
     def _on_voice_test(self, _button) -> None:
         self.voice_test.set_sensitive(False)
@@ -441,18 +507,25 @@ class Preferences(Adw.PreferencesDialog):
         return buffer
 
     def ask_key(self) -> None:
-        """Place le curseur sur la clé : l'adresse est déjà celle d'OpenAI."""
-        self.key.grab_focus()
-        self._toast(t("Colle ta clé API et valide-la, puis choisis un modèle."))
+        """Place le curseur sur le fournisseur, juste au-dessus de la clé."""
+        self.provider.grab_focus()
+        self._toast(t("Choisis un fournisseur, colle ta clé, puis choisis un modèle."))
 
     # Choix du modèle
 
     def propose_models(self) -> None:
         if self.choose.get_sensitive():
             self.choose.set_sensitive(False)
+            self._target = self.model
             self.save(self._brain.models)
 
+    def propose_voices(self) -> None:
+        self.voice_choose.set_sensitive(False)
+        self._target = self.voice_model
+        self.save(self._speech.models)
+
     def _show_models(self, models: list[Model]) -> None:
+        target = self._target
         self.search = Gtk.SearchEntry(
             placeholder_text=t("Filtrer"),
             margin_top=6,
@@ -474,7 +547,7 @@ class Preferences(Adw.PreferencesDialog):
             row.set_title(clean(model.name))
             about = [text for text in (model.facts, model.description) if text]
             row.set_subtitle(clean("\n".join(about)))
-            if model.name == self.model.get_text().strip():
+            if model.name == target.get_text().strip():
                 row.add_suffix(Gtk.Image(icon_name="object-select-symbolic"))
             self.models.append(row)
 
@@ -490,11 +563,11 @@ class Preferences(Adw.PreferencesDialog):
 
         def chosen(_listbox, row):
             model = models[row.get_index()]
-            if not self.model.get_text().strip():
+            if target is self.model and self._first_model:
                 self.enabled.set_active(True)  # premier modèle : l'IA est prête
-            if model.name != self.model.get_text():
-                self.model.set_text(model.name)
-            if model.price:
+            if model.name != target.get_text():
+                target.set_text(model.name)
+            if model.price and target is self.model:
                 self._set_price(model.price)
             self.pop_subpage()
 
@@ -593,6 +666,7 @@ class Preferences(Adw.PreferencesDialog):
         self.test_button.set_sensitive(True)
         self.voice_test.set_sensitive(True)
         self.choose.set_sensitive(True)
+        self.voice_choose.set_sensitive(True)
 
     def _toast(self, text: str) -> None:
         toast = Adw.Toast(use_markup=False)

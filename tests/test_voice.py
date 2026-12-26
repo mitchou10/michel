@@ -58,7 +58,6 @@ def test_sound_becomes_text(voice, server):
     assert sent(server) == {
         "model": b"whisper-1",
         "language": b"fr",
-        "response_format": b"json",
         "file": sound,
     }
 
@@ -197,3 +196,18 @@ def test_spoken_language(monkeypatch):
     assert spoken(Settings(language="fr")) == "fr"
     assert spoken(Settings(language="fr", voice_language="de")) == "de"
     assert spoken(Settings(language="fr", voice_language=AUTO)) == ""
+
+
+def test_models_that_hear(voice, server, config):
+    names = ["gpt-5", "whisper-1", "gpt-4o-transcribe", "voxtral-mini-latest"]
+    server.answer = json.dumps({"data": [{"id": name} for name in names]})
+    found = {model.name for model in voice.models()}
+    assert found == set(names[1:])
+    assert server.seen == [("/v1/models", "Bearer cle-voix", None)]
+    server.answer = '{"data": [{"id": "gpt-5"}]}'
+    for server.status in (200, 404):
+        with pytest.raises(ServiceError, match="aucun modèle"):
+            voice.models()
+    server.status = 401
+    with pytest.raises(ServiceError, match="clé API refusée"):
+        voice.models()

@@ -5,6 +5,7 @@ qui sont là, sans rien déduire quand ils manquent.
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -15,6 +16,7 @@ _NOT_CHAT = re.compile(
     r"embed|whisper|\btts\b|dall-e|moderation|transcribe|realtime|\bimage\b|\bsora\b",
     re.I,
 )
+_HEARS = re.compile(r"whisper|transcri|voxtral|parakeet|canary|\bstt\b", re.I)
 _CONTEXT = ("context_length", "context_window", "max_context_length", "max_model_len")
 
 
@@ -49,6 +51,10 @@ def _talks(entry: dict) -> bool:
     if isinstance(outputs, list):
         return "text" in outputs
     return not _NOT_CHAT.search(entry["id"])
+
+
+def hears(entry: dict) -> bool:
+    return bool(_HEARS.search(entry["id"]))
 
 
 def _sees(entry: dict) -> bool | None:
@@ -101,13 +107,13 @@ def _model(entry: dict) -> Model:
     return Model(entry["id"], " · ".join(facts), text, created, price, sees)
 
 
-def read_models(data: dict) -> list[Model]:
-    """Modèles qui savent converser, les plus récents d'abord."""
+def read_models(data: dict, useful: Callable[[dict], bool] = _talks) -> list[Model]:
+    """Modèles qui savent converser, ou `useful`, les plus récents d'abord."""
     entries = data.get("data")
     found = {
         entry["id"]: _model(entry)
         for entry in (entries if isinstance(entries, list) else [])
         if isinstance(entry, dict) and isinstance(entry.get("id"), str)
-        if entry["id"] and _talks(entry)
+        if entry["id"] and useful(entry)
     }
     return sorted(found.values(), key=lambda m: (-m.created, m.name))[:500]
