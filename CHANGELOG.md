@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.0](https://github.com/mitchou10/michel/compare/v0.13.0...v0.14.0) (2026-12-26)
+
+
+### Features
+
+* keep a security log of what Michel does ([a69469d](https://github.com/mitchou10/michel/commit/a69469dd03dfaa5732f97dcb25fc4a99c961b1a3))
+* log the approvals and set the log in the preferences ([77305ec](https://github.com/mitchou10/michel/commit/77305ec6fa0bdf8b45f213d34d919eb2fb883dee))
+* read the security log in the app ([2edb056](https://github.com/mitchou10/michel/commit/2edb0561ac4f19b51a1f593aea4c80f471f31d4f))
+* search and export the security log ([bd957dd](https://github.com/mitchou10/michel/commit/bd957dd27ff86a5e578744b4572c152d4590f706))
+
+
+### Bug Fixes
+
+* keep the secret filter fast on very long words ([43cb8f2](https://github.com/mitchou10/michel/commit/43cb8f2afd129cd795c2f404fb14bcb1a9b4a4b9))
+
 ## [0.13.0](https://github.com/mitchou10/michel/compare/v0.12.0...v0.13.0) (2026-12-26)
 
 
