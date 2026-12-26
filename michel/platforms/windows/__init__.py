@@ -17,10 +17,12 @@ from michel.platforms.windows import (
     files,
     launcher,
     microphone,
+    player,
     proc,
     resolve,
     shortcuts,
     signatures,
+    speaker,
     startup,
     vault,
 )
@@ -142,6 +144,16 @@ class Windows(System):
 
     def microphone(self) -> Any:
         return microphone.Microphone
+
+    @property
+    def speaks(self) -> bool:
+        return True
+
+    def speaker(self) -> Any:
+        return speaker.Speaker()
+
+    def player(self) -> Any:
+        return player.Player()
 
     def keyring(self) -> Any:
         return vault

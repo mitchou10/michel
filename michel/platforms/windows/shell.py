@@ -9,7 +9,7 @@ from michel.platforms.windows import commands
 
 MAX_ASK = 30_000  # Windows accepte 32 767 caractères par variable
 _TIMEOUT = 60
-_START = """$ErrorActionPreference = 'Stop'
+START = """$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 """
 
@@ -22,7 +22,7 @@ def ask(script: str, question: str) -> str:
         return ""
     try:
         done = subprocess.run(
-            [commands.powershell(), *commands.arguments(_START + script)],
+            [commands.powershell(), *commands.arguments(START + script)],
             env={**os.environ, "MICHEL_ASK": question},
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,

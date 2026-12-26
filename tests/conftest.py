@@ -4,7 +4,9 @@ import json
 import shutil
 import sys
 import threading
+import wave
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from io import BytesIO
 from typing import Any
 
 import pytest
@@ -52,6 +54,22 @@ def commands(monkeypatch):
     monkeypatch.setattr(
         shutil, "which", lambda name: f"/usr/bin/{name}" if name in known else None
     )
+
+
+@pytest.fixture
+def silence():
+    """Un son de tant de secondes, au format WAV, sans aucun bruit."""
+
+    def make(seconds: float) -> bytes:
+        file = BytesIO()
+        with wave.open(file, "wb") as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(24000)
+            out.writeframes(bytes(round(seconds * 24000) * 2))
+        return file.getvalue()
+
+    return make
 
 
 class FakeServer(HTTPServer):

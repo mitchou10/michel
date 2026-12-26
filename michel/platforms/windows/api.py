@@ -73,6 +73,7 @@ _LIBRARIES = {
         "CredFree": (None, [HANDLE]),
     },
     "winmm": {
+        "PlaySoundW": (NUMBER, [ctypes.c_char_p, HANDLE, NUMBER]),
         "waveInGetNumDevs": (NUMBER, []),
         "waveInOpen": (NUMBER, [HANDLE, NUMBER, HANDLE, HANDLE, HANDLE, NUMBER]),
         "waveInPrepareHeader": (NUMBER, [HANDLE, HANDLE, NUMBER]),

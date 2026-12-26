@@ -14,6 +14,7 @@ import time
 import warnings
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -32,10 +33,12 @@ from michel.platforms.windows import (
     launcher,
     microphone,
     overlay,
+    player,
     proc,
     resolve,
     shell,
     shortcuts,
+    speaker,
     startup,
     vault,
 )
@@ -700,3 +703,103 @@ def test_real_microphone():
     sound = mic.close()
     warnings.warn(f"micro : {len(sound)} octets", stacklevel=1)
     assert 16_000 < len(sound) < 64_000
+
+
+# Voix
+
+
+def test_the_text_to_read_is_not_in_the_command(monkeypatch):
+    calls = []
+    mouth = speaker.Speaker()
+    monkeypatch.setattr(commands, "powershell", lambda: "powershell.exe")
+    monkeypatch.setattr(
+        mouth, "run", lambda line, **more: calls.append((line, more)) or 0
+    )
+    mouth.say("été; exit", "fr", "Hortense", 1.5)
+    line, more = calls[0]
+    script = " ".join(line)
+    assert "exit 3" in script and "été" not in script
+    asked = {"text": "été; exit", "language": "fr", "voice": "Hortense", "rate": 4}
+    assert json.loads(more["asked"]) == asked
+    for code, message in ((3, "aucune voix pour cette langue"), (1, "arrêté")):
+        monkeypatch.setattr(mouth, "run", lambda *_, code=code, **__: code)
+        with pytest.raises(OSError, match=message):
+            mouth.say("bonjour", "fr", "", 1)
+
+
+def test_voices_of_windows(monkeypatch):
+    answer = """{"name": "Hortense"}\nbruit\n{"name": "Paul"}"""
+    monkeypatch.setattr(shell, "ask", lambda *_: answer)
+    assert speaker.Speaker().voices("fr") == ["Hortense", "Paul"]
+
+
+def test_a_sound_is_silenced_before_it_is_freed(monkeypatch, silence):
+    calls = []
+
+    def play(sound, _module, flags):
+        calls.append((sound, flags))
+        return worked
+
+    fake = SimpleNamespace(PlaySoundW=play)
+    monkeypatch.setattr(player, "library", lambda _name: fake)
+    worked = 1
+    sound = silence(0.05)
+    player.Player().play(sound)
+    assert calls == [(sound, 7), (None, 0)]
+    calls.clear()
+    stopped = player.Player()
+    stopped.stop()
+    stopped.play(sound)
+    assert calls == []  # arrêté avant d'avoir commencé
+    worked = 0
+    with pytest.raises(OSError, match="jouer"):
+        player.Player().play(sound)
+
+
+@real
+def test_real_voices():
+    assert speaker.Speaker().voices("en") or in_wine()
+
+
+@real
+@pytest.mark.skipif("CI" not in os.environ, reason="ne fait pas de bruit chez toi")
+def test_real_voice_is_heard():
+    """Les machines de GitHub n'ont pas toutes un haut-parleur."""
+    with speaker.Speaker() as mouth:
+        late = threading.Timer(40, mouth.stop)
+        late.start()
+        start = time.monotonic()
+        try:
+            mouth.say("Hello, I am Michel.", "en", "", 1)
+            warnings.warn(f"voix : {time.monotonic() - start:.1f} s", stacklevel=1)
+        except OSError as error:
+            warnings.warn(f"voix : {error}", stacklevel=1)
+        late.cancel()
+
+
+@real
+def test_real_speech_is_made():
+    """La même voix, vers la mémoire : elle marche même sans haut-parleur."""
+    script = speaker._OPEN + speaker._SAY.replace(
+        "$voice.SetOutputToDefaultAudioDevice()",
+        "$out = New-Object IO.MemoryStream; $voice.SetOutputToWaveStream($out)",
+    )
+    asked = {"text": "Hello, I am Michel.", "language": "en", "voice": "", "rate": 0}
+    answer = shell.ask(script + "\n$out.Length", json.dumps(asked))
+    if not in_wine():
+        assert int(answer) > 20_000
+
+
+@real
+def test_real_sound_ends_and_stops(silence):
+    """Un silence. Sans haut-parleur, le refus doit être clair."""
+    for wait in (0, 0.3):
+        heard = player.Player()
+        if wait:
+            threading.Timer(wait, heard.stop).start()
+        start = time.monotonic()
+        try:
+            heard.play(silence(5 if wait else 1))
+        except OSError as error:
+            warnings.warn(f"son : {error}", stacklevel=1)
+        assert time.monotonic() - start < 2
