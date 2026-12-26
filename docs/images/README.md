@@ -221,3 +221,15 @@ Montre une réponse en cours de lecture. Voir [le tutoriel](../lecture/README.md
 Montre les réglages du journal de sécurité. Voir [le tutoriel](../journal/README.md).
 
 ![Les réglages du journal de sécurité](36-journal.png)
+
+## 37-journal-page
+
+Montre la page du journal, avec des entrées fictives. Voir [le tutoriel](../journal/README.md#lire-le-journal).
+
+![La page du journal](37-journal-page.png)
+
+## 38-journal-detail
+
+Montre une entrée et toute son histoire. Voir [le tutoriel](../journal/README.md#suivre-une-histoire).
+
+![Le détail d'une entrée](38-journal-detail.png)

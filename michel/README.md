@@ -36,7 +36,8 @@
 | [chats.py](chats.py) | conversations gardées sur le disque |
 | [vision.py](vision.py), [picture.py](picture.py) | images montrées à l'IA : essai du modèle, recadrage, zones cachées |
 | [redact.py](redact.py) | masque les secrets avant un envoi |
-| [journal.py](journal.py) | journal de sécurité : écrire, limiter, vérifier |
+| [journal.py](journal.py) | journal de sécurité : écrire, limiter, vérifier, chercher, exporter |
+| [journal_view.py](journal_view.py), [journal_page.py](journal_page.py) | ses entrées en mots simples, et leur page |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py) | réglages |
 | [i18n.py](i18n.py), [locales](locales/README.md) | choix de la langue, et une traduction par fichier |
