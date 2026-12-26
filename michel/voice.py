@@ -15,6 +15,7 @@ from dataclasses import replace
 from urllib.parse import urlsplit
 
 from michel import i18n, settings
+from michel.catalog import Model, hears, read_models
 from michel.i18n import t
 from michel.llm import Recorder
 from michel.platforms.base import AI_KEY, SOUND_RATE, VOICE_KEY
@@ -158,13 +159,10 @@ class Voice:
     def _send(self, config: Settings, sound: bytes) -> str:
         if not config.voice_enabled:
             raise ServiceError(t("la reconnaissance vocale est coupée"))
-        # La clé de l'IA ne part que vers l'adresse de l'IA.
-        address = _address(config)
-        key = self._get_key(AI_KEY if config.voice_same else VOICE_KEY, config)
+        address, key = _address(config), self._key(config)
         fields = {
             "model": config.voice_model,
             "language": spoken(config),
-            "response_format": "json",
         }
         body, kind = _form(fields, sound)
         with reach(address, key, "audio/transcriptions", body, kind, 120) as response:
@@ -179,6 +177,24 @@ class Voice:
         except OSError:
             pass  # un compteur illisible ne doit pas faire perdre le texte
         return _tidy(text)
+
+    def _key(self, config: Settings) -> str:
+        """La clé de l'IA ne part que vers l'adresse de l'IA."""
+        return self._get_key(AI_KEY if config.voice_same else VOICE_KEY, config)
+
+    def models(self) -> list[Model]:
+        """Modèles du service qui savent reconnaître une voix. N'envoie aucun son."""
+        config = self._load()
+        models = []
+        try:
+            with reach(_address(config), self._key(config), "models") as response:
+                models = read_models(read_object(response.read(MAX_RESPONSE)), hears)
+        except ServiceError as error:
+            if error.status != 404:  # whisper.cpp n'a pas de liste
+                raise
+        if not models:
+            raise ServiceError(t("ce service n'annonce aucun modèle, écris son nom"))
+        return models
 
     def test(self) -> None:
         self._send(self._load(), wav(beep()))

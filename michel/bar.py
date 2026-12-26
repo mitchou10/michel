@@ -77,8 +77,8 @@ _HELP = N(
 )
 
 AI_NEEDS = N(
-    "Il me faut l'adresse du service et ta clé API. Sans IA, je vérifie quand même les "
-    "commandes et les fichiers, avec mes règles locales."
+    "Choisis un fournisseur, en ligne ou sur ta machine. Sans IA, je vérifie quand "
+    "même les commandes et les fichiers, avec mes règles locales."
 )
 
 AI_SENDS = N(
