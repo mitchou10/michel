@@ -13,13 +13,14 @@ départ, et rien n'est envoyé tant qu'elle l'est.
 
 ![Les réglages de la reconnaissance vocale](../images/30-voix.png)
 
-1. **Adresse** : celle d'un service compatible OpenAI, en ligne ou sur ta machine. Aucun
-   n'est choisi d'avance. Michel appelle `/audio/transcriptions` à cette adresse. Pour
-   OpenAI, écris `https://api.openai.com/v1`.
+1. **Fournisseur** : sur ta machine ou en ligne. Aucun n'est choisi d'avance. Seuls ceux qui
+   savent reconnaître une voix sont [proposés](../fournisseurs/README.md). « Autre adresse »
+   sert pour un autre service compatible OpenAI : Michel y appelle `/audio/transcriptions`.
 2. **Clé** : celle de ce service. Elle est gardée dans le trousseau du système, à côté de
    celle de l'IA. Un service sur ta machine n'en demande pas en général.
-3. **Modèle** : son nom, écrit à la main, par exemple `whisper-1` chez OpenAI. Le modèle qui
-   répond à tes questions ne sait en général pas le faire.
+3. **Modèle** : « Choisir… » montre ceux du service, reconnus à leur nom. S'il n'en annonce
+   aucun, écris le nom toi-même, par exemple `whisper-1` chez OpenAI. Le modèle qui répond à
+   tes questions ne sait en général pas le faire.
 4. **Langue parlée** : celle de Michel, une autre, ou « Reconnue par le service ».
 5. Clique sur « Tester ».
 

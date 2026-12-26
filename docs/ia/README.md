@@ -5,17 +5,19 @@ l'engrenage.
 
 Tant qu'aucun modèle n'est choisi, la barre te propose de le faire à l'ouverture :
 
-![La barre demande l'adresse du service et la clé API](../images/13-demande-ia.png)
+![La barre propose de choisir un fournisseur](../images/13-demande-ia.png)
 
-« Configurer l'IA » ouvre les réglages, curseur sur la clé. « Sans IA » arrête la demande :
+« Configurer l'IA » ouvre les réglages, au choix du fournisseur. « Sans IA » arrête la demande :
 Michel ne la refait que si tu poses une question qui a besoin d'une IA. Le bouton reste
 aussi à l'accueil de la fenêtre.
 
-![Les réglages : adresse du service, modèle, clé et prompts](../images/07-reglages.png)
+![Les réglages : fournisseur, clé, modèle et prompts](../images/07-reglages.png)
 
-1. Garde l'adresse d'OpenAI, ou mets celle d'un service compatible.
+1. Choisis un [fournisseur](../fournisseurs/README.md), sur ta machine ou en ligne. « Autre
+   adresse » sert pour un service compatible OpenAI qui n'est pas dans la liste.
 2. Colle ta clé, puis valide avec la coche ou Entrée. Elle est gardée dans le trousseau
-   GNOME. Michel te propose alors les modèles du service : clique sur celui que tu veux.
+   du système. Michel te propose alors les modèles du service : clique sur celui que tu veux.
+   Sans clé à donner, clique sur « Choisir… ».
 3. « Utiliser l'IA » s'active tout seul au premier modèle choisi dans la liste. Clique sur
    « Tester » pour vérifier.
 
@@ -91,11 +93,13 @@ jamais de cocher « J'ai compris le risque ». Changer les prompts n'y change ri
 
 | Message | À vérifier |
 |---|---|
-| clé API refusée | la clé |
+| clé API refusée | la clé, qui doit être celle de ce fournisseur |
+| ce compte n'a pas de crédit chez ce service | ton compte, sur le site du fournisseur |
+| service injoignable | sur ta machine : le programme est-il lancé, avec un modèle ? |
 | adresse ou modèle introuvable | l'adresse et le nom du modèle |
 | l'adresse doit commencer par https:// | `http://` n'est accepté que pour ta machine |
 | trousseau inaccessible | le trousseau du système doit être déverrouillé |
 
 ---
 
-[← Analyser les processus](../processus/README.md) · [Sommaire](../README.md) · [Suivre ta consommation →](../consommation/README.md)
+[← Analyser les processus](../processus/README.md) · [Sommaire](../README.md) · [Choisir un fournisseur →](../fournisseurs/README.md)

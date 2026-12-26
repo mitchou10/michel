@@ -13,15 +13,16 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 6. [Autoriser une action](autorisation/README.md) : la demande d'accord et ses règles
 7. [Mettre un fichier en quarantaine](quarantaine/README.md) : isoler un fichier suspect, puis le restaurer
 8. [Analyser les processus](processus/README.md) : voir ce qui tourne, arrêter un programme
-9. [Réglages et IA](ia/README.md) : brancher OpenAI ou un service compatible, changer les prompts
-10. [Suivre ta consommation](consommation/README.md) : tokens utilisés, mémoire et processeur de Michel
-11. [Poser une question à l'IA](questions/README.md) : elle propose une commande, tu décides, elle analyse le résultat
-12. [Analyse approfondie](analyse/README.md) : l'IA lit les fichiers que tu acceptes de lui montrer, puis conclut
-13. [Analyser une capture d'écran](capture/README.md) : montrer une page ou une fenêtre louche à l'IA
-14. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
-15. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
-16. [Changer l'icône](icone/README.md) : un dessin fourni ou ton image
-17. [Dicter au lieu d'écrire](voix/README.md) : choisir le service qui comprend ta voix, puis parler dans la barre
-18. [Reconnaître ta voix sur ta machine](voix-locale/README.md) : facultatif, pour que le son ne parte pas en ligne
+9. [Réglages et IA](ia/README.md) : brancher une IA, changer les prompts
+10. [Choisir un fournisseur](fournisseurs/README.md) : sur ta machine ou en ligne, payant ou gratuit
+11. [Suivre ta consommation](consommation/README.md) : tokens utilisés, mémoire et processeur de Michel
+12. [Poser une question à l'IA](questions/README.md) : elle propose une commande, tu décides, elle analyse le résultat
+13. [Analyse approfondie](analyse/README.md) : l'IA lit les fichiers que tu acceptes de lui montrer, puis conclut
+14. [Analyser une capture d'écran](capture/README.md) : montrer une page ou une fenêtre louche à l'IA
+15. [Retrouver une conversation](conversations/README.md) : reprendre ou supprimer un échange
+16. [Choisir la langue](langue/README.md) : français, anglais, ou une langue que tu ajoutes
+17. [Changer l'icône](icone/README.md) : un dessin fourni ou ton image
+18. [Dicter au lieu d'écrire](voix/README.md) : choisir le service qui comprend ta voix, puis parler dans la barre
+19. [Reconnaître ta voix sur ta machine](voix-locale/README.md) : facultatif, pour que le son ne parte pas en ligne
 
 Pour modifier Michel : [le code](../michel/README.md), [publier une version](releases/README.md) et [les captures](images/README.md).

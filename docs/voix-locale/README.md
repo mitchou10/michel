@@ -57,7 +57,7 @@ La réponse doit montrer `127.0.0.1:8910`, et surtout pas `0.0.0.0:8910`.
 Dans les réglages, sous « Reconnaissance vocale » :
 
 1. Active « Utiliser la reconnaissance vocale ».
-2. Adresse : `http://127.0.0.1:8910/v1`.
+2. Fournisseur : « whisper.cpp ». Son adresse est `http://127.0.0.1:8910/v1`, celle de l'étape 3.
 3. Laisse la clé et le modèle vides : le programme utilise le modèle lancé à l'étape 3.
 4. Choisis ta langue parlée, puis clique sur « Tester ».
 

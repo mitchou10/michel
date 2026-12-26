@@ -197,3 +197,9 @@ Montre l'accord demandé avant la première dictée. Voir [le tutoriel](../voix/
 Montre la barre pendant une dictée. Voir [le tutoriel](../voix/README.md).
 
 ![La barre, micro ouvert](32-dictee.png)
+
+## 33-fournisseur
+
+Montre le choix du fournisseur d'IA. Voir [le tutoriel](../fournisseurs/README.md).
+
+![Mistral choisi comme fournisseur, avec son adresse](33-fournisseur.png)

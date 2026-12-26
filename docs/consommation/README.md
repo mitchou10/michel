@@ -64,4 +64,4 @@ compteurs et le coût, jamais tes textes. Supprime ce fichier pour repartir de z
 
 ---
 
-[← Réglages et IA](../ia/README.md) · [Sommaire](../README.md) · [Poser une question à l'IA →](../questions/README.md)
+[← Choisir un fournisseur](../fournisseurs/README.md) · [Sommaire](../README.md) · [Poser une question à l'IA →](../questions/README.md)

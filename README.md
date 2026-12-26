@@ -126,7 +126,8 @@ it understands.
 
 - **Local by default.** Nothing goes over the network until you turn on the AI or
   [speech recognition](docs/voix/README.md).
-- **Your choice of service.** Any OpenAI-compatible API works, including one on your machine.
+- **Your choice of service.** [Pick a provider](docs/fournisseurs/README.md), online or on your
+  machine, or type the address of any OpenAI-compatible API.
 - **What the AI receives** is limited: doubtful items, your questions, and what you agree to send
   after seeing it. [Full list](docs/ia/README.md). Known secrets are hidden first, but this filter
   can miss some. Nothing is hidden for you in a [screenshot](docs/capture/README.md): you crop it or
