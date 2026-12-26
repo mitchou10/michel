@@ -17,7 +17,13 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
-from michel import __version__, icon, settings, slash  # noqa: E402
+from michel import (  # noqa: E402
+    __version__,
+    icon,
+    journal,  # noqa: E402
+    settings,
+    slash,
+)
 from michel.actions import Action, actions_for  # noqa: E402
 from michel.aloud import Aloud  # noqa: E402
 from michel.analysis import analyse_command, analyse_picture  # noqa: E402
@@ -130,6 +136,11 @@ SPEECH_GOES = N(
     "redemanderai que si l'adresse change."
 )
 
+NO_TRACE = N(
+    "Attention : le journal ne peut pas s'écrire ({why}). Cette action ne laissera pas "
+    "de trace."
+)
+
 # Demandes qui ouvrent autre chose au lieu de répondre dans la conversation.
 _OPENS = {"window", "capture", "chats", "settings", "usage", "processes"}
 _HEIGHT, _TALL = 400, 600  # la conversation, puis avec une image à relire
@@ -219,6 +230,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._request = 0
         self._reply: Reply | None = None  # dernière réponse de l'IA
         self._pending: Gtk.Button | None = None  # accord attendu
+        self._asked: dict | None = None  # cette demande, pour le journal
+        self._typed = False  # « oui » ou « non » est écrit, pas cliqué
         self._refusal: Gtk.Button | None = None  # son bouton de refus
         self._details: list[Gtk.Widget] = []
         self._decision: list[Gtk.Widget] = []
@@ -425,6 +438,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             return
         self._request += 1
         self.aloud.stop()
+        self._answered("closed")
         self._show_thread()
         self._reply = self._pending = self._last = self.chat = self._case = None
         self._exchange = None
@@ -581,7 +595,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
         text = t(VOICE_GOES, address=address)
         self.say(t("Envoyer ta voix à ce service ?"), text, keep=False)
-        self._wait_consent([(t("Accepter et parler"), accept), (t("Annuler"), refuse)])
+        self._wait_consent(
+            [(t("Accepter et parler"), accept), (t("Annuler"), refuse)], address=address
+        )
 
     # Lire à voix haute
 
@@ -615,7 +631,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
         text = t(SPEECH_GOES, address=address)
         self.say(t("Envoyer le texte à ce service ?"), text, keep=False)
-        self._wait_consent([(t("Accepter et lire"), accept), (t("Annuler"), refuse)])
+        self._wait_consent(
+            [(t("Accepter et lire"), accept), (t("Annuler"), refuse)], address=address
+        )
 
     # Discuter d'une analyse : elle ne part avec la question qu'une fois montrée
 
@@ -663,7 +681,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             (t("Annuler"), self._keep_private),
             (t("Ma question seule"), lambda: send(None)),
         ]
-        self._wait_consent(buttons, hidden=[box])
+        self._wait_consent(buttons, hidden=[box], **journal.about(event))
 
     def _go_on(self) -> None:
         """Après une enquête, l'IA a déjà tout en mémoire."""
@@ -980,11 +998,15 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             )
             check = Gtk.CheckButton(label=t("J'ai compris le risque"))
             extra.append(check)
+        traced = journal.ready()
+        if not traced:
+            extra.append(self._label("error", t(NO_TRACE, why=journal.problem())))
         for child in extra:
             self._last.insert_child_after(child, self.buttons.get_prev_sibling())
-        allowed = (t("Autoriser"), lambda: self._allow(action, reply))
+        allowed = (t("Autoriser"), lambda: self._allow(action, reply, not traced))
         buttons = [allowed, *self._refusals(reply, self._refuse)]
-        self._wait_consent(buttons, [command], extra[1:])
+        about = {**journal.about(event), "action": action.name, "by_ai": bool(reply)}
+        self._wait_consent(buttons, [command], extra[1:], **about)
         if check:
             allow = self._pending
             allow.set_sensitive(False)
@@ -995,6 +1017,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         word = text.casefold().strip(" .!")
         if word in meta("_no"):
             self.entry.set_text("")
+            self._typed = True
             self._refusal.emit("clicked")
             return True
         if word in meta("_yes"):
@@ -1007,6 +1030,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             # Bouton bloqué : la case du risque n'est pas cochée.
             if self._pending.get_sensitive():
                 self.entry.set_text("")
+                self._typed = True
                 self._pending.emit("clicked")
             return True
         return False
@@ -1014,9 +1038,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def _refuse(self) -> None:
         self.say("", t("D'accord, je ne lance rien."))
 
-    def _allow(self, action: Action, reply: Reply | None) -> None:
+    def _allow(self, action: Action, reply: Reply | None, untraced: bool) -> None:
         event = action.event
-        self._app.grant(action, reply.question if reply else "")
+        self._app.grant(action, reply.question if reply else "", untraced)
         self.say("", t("Commande en cours…"), keep=False)
         self._passing = True
         self._running = True
@@ -1103,7 +1127,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             inquiry, shown = found
             stop = (t("Annuler"), self._keep_private)
             self._wait_consent(
-                [(t("Envoyer"), lambda: send(inquiry)), stop], hidden=[shown]
+                [(t("Envoyer"), lambda: send(inquiry)), stop],
+                hidden=[shown],
+                **journal.about(event),
             )
 
     def _show_text(
@@ -1144,15 +1170,38 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             css_classes=["card"],
         )
 
-    def _wait_consent(self, buttons, greyed=(), hidden=()) -> None:
-        """Le premier bouton accepte, le deuxième refuse : « oui » et « non »."""
+    def _wait_consent(self, buttons, greyed=(), hidden=(), **about) -> None:
+        """Le premier bouton accepte, le deuxième refuse : « oui » et « non ».
+
+        `about` : ce que le journal garde de la demande.
+        """
         self.dictation.cancel()  # une voix ne donne jamais un accord
-        self._add_buttons(buttons)
+        self._asked = {"question": self.title_label.get_label(), **about}
+        self._typed = False
+
+        def noted(place: int, label: str, run) -> tuple:
+            answer = ("yes", "no")[place] if place < 2 else "other"
+
+            def decide() -> None:
+                self._answered(answer, choice=label)
+                run()
+
+            return label, decide
+
+        self._add_buttons([noted(n, *button) for n, button in enumerate(buttons)])
         self._pending = self.buttons.get_first_child()
         self._refusal = self._pending.get_next_sibling()
         # Une fois décidé, ce qui était demandé reste visible, mais grisé.
         self._details = [*hidden, self.buttons]
         self._decision = [self.title_label, self.text_label, *greyed, self.buttons]
+
+    def _answered(self, answer: str, **more) -> None:
+        """Note une seule fois ce que devient la demande en cours."""
+        asked, self._asked = self._asked, None
+        if asked:
+            question = asked.pop("question")
+            how = "typed" if self._typed else "click"
+            journal.consent(question, answer, how, **asked, **more)
 
     def _keep_private(self) -> None:
         self.say("", t("D'accord, je n'envoie rien."))
@@ -1274,7 +1323,9 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         editor = self._show_picture(title, text, image, kept)
         send = (accept, lambda: self._send_picture(editor.image, name))
         stop = (t("Annuler"), self._keep_private)
-        self._wait_consent([send, stop, *more], hidden=[editor])
+        self._wait_consent(
+            [send, stop, *more], hidden=[editor], kind="image", target=name
+        )
 
     def _try_sight(self, image, name: str, kept: str) -> None:
         """Envoie une image fabriquée, jamais celle de l'utilisateur."""
@@ -1364,7 +1415,8 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             reply, lambda write: self._brain.follow(reply, text, write)
         )
         buttons = [(t("Envoyer"), send), *self._refusals(reply, self._keep_private)]
-        self._wait_consent(buttons, [path], [shown, note])
+        about = {"kind": "fichier", "target": reply.path, "by_ai": True}
+        self._wait_consent(buttons, [path], [shown, note], **about)
 
     def _remove_last(self) -> None:
         exchange = self._exchange
@@ -1377,6 +1429,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def _append(self, child: Gtk.Widget, new: bool = False) -> None:
         """Ajoute un message à l'échange en cours, ou à un nouveau, placé en haut."""
         self.aloud.stop()
+        self._answered("closed")
         self._show_thread()
         # Un ancien bouton ne doit plus pouvoir agir sur une demande dépassée.
         if self._last and (self._pending or self._context):

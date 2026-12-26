@@ -22,7 +22,9 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from michel import (  # noqa: E402
+    __version__,  # noqa: E402
     icon,
+    journal,
     settings,
 )
 from michel.actions import (  # noqa: E402
@@ -35,6 +37,7 @@ from michel.actions import (  # noqa: E402
 from michel.bar import (  # noqa: E402
     AI_NEEDS,
     AI_SENDS,
+    NO_TRACE,
     Bar,
     badge_row,
     badges,
@@ -470,6 +473,9 @@ class Window(Adw.ApplicationWindow):
     def request(self, action: Action) -> None:
         """Demande l'accord de l'utilisateur, sauf s'il l'a déjà donné."""
         if self.gate.allowed(action):
+            journal.consent(
+                action.label, "yes", "session", **journal.about(action.event)
+            )
             self._execute(action)
             return
         dialog = Adw.AlertDialog(
@@ -491,12 +497,15 @@ class Window(Adw.ApplicationWindow):
             check = Gtk.CheckButton(label=t("Ne plus demander pendant cette session"))
         if check:
             box.append(check)
+        traced = journal.ready()
+        if not traced:
+            box.append(_label(t(NO_TRACE, why=journal.problem()), "error"))
         dialog.set_extra_child(box)
 
         dialog.add_response("refuse", t("Refuser"))
         dialog.add_response("allow", t("Autoriser"))
         dialog.set_default_response("refuse")
-        dialog.set_close_response("refuse")
+        dialog.set_close_response("closed")
         if action.risky and check:
             dialog.set_response_appearance("allow", Adw.ResponseAppearance.DESTRUCTIVE)
             dialog.set_response_enabled("allow", False)
@@ -506,9 +515,14 @@ class Window(Adw.ApplicationWindow):
             )
 
         def answered(_dialog, response):
+            remember = bool(check and not action.risky and check.get_active())
+            answer = {"allow": "yes", "refuse": "no"}.get(response, "closed")
+            facts = {**journal.about(action.event), "action": action.name}
+            if answer == "yes":
+                facts["for_session"] = remember
+            journal.consent(dialog.get_heading(), answer, "click", **facts)
             if response == "allow":
-                remember = bool(check and not action.risky and check.get_active())
-                self.gate.grant(action, remember)
+                self.gate.grant(action, remember, untraced=not traced)
                 self._execute(action)
 
         dialog.connect("response", answered)
@@ -570,7 +584,7 @@ class Window(Adw.ApplicationWindow):
         dialog.add_response("refuse", t("Annuler"))
         dialog.add_response("send", t("Envoyer"))
         dialog.set_default_response("refuse")
-        dialog.set_close_response("refuse")
+        dialog.set_close_response("closed")
 
         def advised(new: Event) -> None:
             if process:
@@ -579,6 +593,9 @@ class Window(Adw.ApplicationWindow):
                 self.update(new)
 
         def answered(_dialog, response):
+            answer = {"send": "yes", "refuse": "no"}.get(response, "closed")
+            facts = journal.about(event) | {"service": self._brain.service}
+            journal.consent(dialog.get_heading(), answer, "click", **facts)
             if response == "send":
                 self.toast(t("L'IA réfléchit…"))
                 self._background(lambda: self._brain.opinion(event, inquiry), advised)
@@ -693,6 +710,8 @@ class Michel(Adw.Application):
         self.data_dir = data_dir or _data_dir()
         keyring = keyring or system().keyring()
         self._keys = Keys(keyring)
+        self.journal = journal.start(self.data_dir / "journal", settings.load)
+        self.journal.on_problem = lambda why: GLib.idle_add(self._untraced, why)
         self.usage = Usage(self.data_dir / "usage.json")
         self._brain = Brain(self._keys.get, record=self.usage.record)
         self._voice = Voice(self._keys.get, self.usage.record)
@@ -743,9 +762,17 @@ class Michel(Adw.Application):
             )
         except OSError as error:
             print(error, file=sys.stderr)  # Michel reste utilisable sans raccourci
+        journal.write("app", "started")
+        former = self.journal.former
+        if former and former != __version__:
+            journal.write("app", "updated", before=former)
         self._apply_watch()
 
+    def _untraced(self, why: str) -> None:
+        self._warn(t("Le journal ne peut pas s'écrire : {why}.", why=why))
+
     def do_shutdown(self) -> None:
+        journal.write("app", "stopped")
         self.hush()
         Adw.Application.do_shutdown(self)
 
@@ -816,7 +843,7 @@ class Michel(Adw.Application):
         if self._window:
             self._window.toast(text)
 
-    def _send(self, alerts, alert: Alert, show) -> None:
+    def _send(self, alerts, alert: Alert, event: Event, show) -> None:
         """`show` ouvre ce qu'il faut. Le clic peut arriver d'un autre fil."""
 
         def opened(token: str) -> None:
@@ -824,9 +851,12 @@ class Michel(Adw.Application):
             if self._reopening:
                 GLib.source_remove(self._reopening)
                 self._reopening = 0
+            journal.write("alert", "opened", **facts)
             show(token)
 
         self._alerted = True
+        facts = journal.about(event)
+        journal.write("alert", "shown", security=True, **facts)
         try:
             alerts.send(alert, lambda token: GLib.idle_add(opened, token))
         except (OSError, GLib.Error) as error:
@@ -840,7 +870,7 @@ class Michel(Adw.Application):
             bar.back()
             bar.alert(event)
 
-        self._send(self._copy_alerts, clipboard_message(event), show)
+        self._send(self._copy_alerts, clipboard_message(event), event, show)
 
     def _downloaded(self, event: Event) -> None:
         def show(token: str) -> None:
@@ -849,7 +879,7 @@ class Michel(Adw.Application):
                 window.set_startup_id(token)
             self.open_checks(event)
 
-        self._send(self._file_alerts, file_message(event), show)
+        self._send(self._file_alerts, file_message(event), event, show)
 
     def _spotted(self, found: list[Process]) -> None:
         def show(token: str) -> None:
@@ -858,7 +888,7 @@ class Michel(Adw.Application):
                 window.set_startup_id(token)
             self.open_processes(found[0])
 
-        self._send(self._process_alerts, process_message(found), show)
+        self._send(self._process_alerts, process_message(found), found[0].event, show)
 
     def stay(self) -> None:
         """Reste en arrière-plan, sans fenêtre."""
@@ -952,13 +982,13 @@ class Michel(Adw.Application):
 
     # Commandes autorisées dans la barre. L'autorisation reste celle de la fenêtre.
 
-    def grant(self, action: Action, question: str = "") -> None:
+    def grant(self, action: Action, question: str = "", untraced=False) -> None:
         """À n'appeler qu'en réponse à un accord explicite de l'utilisateur."""
         window = self._get_window()
         window.keep(action.event)
         if question:
             window.questions[action.event.id] = question
-        window.gate.grant(action)
+        window.gate.grant(action, untraced=untraced)
 
     def execute(self, action: Action) -> str:
         return self._get_window().gate.execute(action)[0]
@@ -992,6 +1022,7 @@ class Michel(Adw.Application):
             self._speech,
             self._keys,
             self.usage,
+            self.journal,
             self.data_dir,
             self.change_language,
         )
@@ -1046,6 +1077,17 @@ class Michel(Adw.Application):
 
 
 def main() -> int:
+    show = sys.excepthook
+
+    def crashed(kind, error, trace) -> None:
+        journal.crashed(kind, error, trace)
+        show(kind, error, trace)
+
+    def lost(args) -> None:
+        if args.exc_value:
+            crashed(args.exc_type, args.exc_value, args.exc_traceback)
+
+    sys.excepthook, threading.excepthook = crashed, lost
     return Michel().run(sys.argv)
 
 
