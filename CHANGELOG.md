@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.12.0](https://github.com/mitchou10/michel/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### Features
+
+* choose an AI or dictation provider by its name ([3bef140](https://github.com/mitchou10/michel/commit/3bef140b1731e16b1179185a7d01ca511ec21665))
+* send a key only to the service it was given for ([e9c180d](https://github.com/mitchou10/michel/commit/e9c180d4c4f2373c485f21229f7b7c8d75dc1d2a))
+* use the models of Anthropic ([187a646](https://github.com/mitchou10/michel/commit/187a646493d6e67a5a3879178174b5001576763c))
+
+
+### Bug Fixes
+
+* hide Groq and Google keys before sending ([2a63279](https://github.com/mitchou10/michel/commit/2a63279794a47d6880517a6bef6006528ff1ea85))
+* show the reasons given by other AI services ([3ab9717](https://github.com/mitchou10/michel/commit/3ab9717e003c4f86fa6e16d759ecc881c38893b1))
+
 ## [0.11.0](https://github.com/mitchou10/michel/compare/v0.10.0...v0.11.0) (2026-12-25)
 
 
