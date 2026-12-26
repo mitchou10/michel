@@ -215,3 +215,9 @@ Montre les réglages de la lecture à voix haute. Voir [le tutoriel](../lecture/
 Montre une réponse en cours de lecture. Voir [le tutoriel](../lecture/README.md).
 
 ![La barre pendant une lecture](35-ecouter.png)
+
+## 36-journal
+
+Montre les réglages du journal de sécurité. Voir [le tutoriel](../journal/README.md).
+
+![Les réglages du journal de sécurité](36-journal.png)

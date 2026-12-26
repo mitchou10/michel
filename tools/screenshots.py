@@ -350,6 +350,13 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     yield 700
     capture(window, "34-lecture.png")
     michel.preferences.reading.set_enable_expansion(False)
+    michel.preferences.journal.set_subtitle("~/.local/share/michel/journal")
+    michel.preferences.journal.set_expanded(True)
+    yield 700
+    michel.preferences.journal_check.grab_focus()
+    yield 700
+    capture(window, "36-journal.png")
+    michel.preferences.journal.set_expanded(False)
     fake_history(michel.usage)
     michel.preferences.close()
     yield 600

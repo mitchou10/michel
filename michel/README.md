@@ -36,6 +36,7 @@
 | [chats.py](chats.py) | conversations gardées sur le disque |
 | [vision.py](vision.py), [picture.py](picture.py) | images montrées à l'IA : essai du modèle, recadrage, zones cachées |
 | [redact.py](redact.py) | masque les secrets avant un envoi |
+| [journal.py](journal.py) | journal de sécurité : écrire, limiter, vérifier |
 | [actions.py](actions.py) | actions, et l'autorisation qui les protège |
 | [settings.py](settings.py) | réglages |
 | [i18n.py](i18n.py), [locales](locales/README.md) | choix de la langue, et une traduction par fichier |
@@ -64,6 +65,8 @@
 - Une voix ne donne jamais un accord : toute demande d'accord coupe d'abord le micro.
 - Michel ne parle jamais pendant que le micro est ouvert, ni par un service que l'utilisateur n'a pas
   accepté.
+- Une action, un accord ou un envoi laisse une trace par `journal`, qui ne garde jamais un contenu privé
+  tel quel : le passer dans `content`. Rien ne relit le journal pour décider.
 - Un texte affiché passe par `t(…)`, pour être traduit.
 
 ## Ajouter une règle

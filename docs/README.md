@@ -25,5 +25,6 @@ score de confiance. Il peut aussi agir, mais seulement avec ton accord.
 18. [Dicter au lieu d'écrire](voix/README.md) : choisir le service qui comprend ta voix, puis parler dans la barre
 19. [Reconnaître ta voix sur ta machine](voix-locale/README.md) : facultatif, pour que le son ne parte pas en ligne
 20. [Écouter les réponses](lecture/README.md) : Michel lit à voix haute, avec la voix de ta machine ou d'un service
+21. [Garder un journal de sécurité](journal/README.md) : revoir ce que Michel a fait, demandé et envoyé
 
 Pour modifier Michel : [le code](../michel/README.md), [publier une version](releases/README.md) et [les captures](images/README.md).
