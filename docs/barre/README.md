@@ -28,7 +28,7 @@ Tape `/` pour voir la liste, puis clique ou complète avec Tab :
 | `/nouveau` | commence une nouvelle conversation |
 | `/historique` | montre tes conversations |
 | `/capture` | [capture l'écran](../capture/README.md) pour l'analyser |
-| `/verifier`, `/processus`, `/reglages` | ouvrent ces pages |
+| `/verifier`, `/processus`, `/journal`, `/reglages` | ouvrent ces pages |
 | `/aide` | rappelle ce que Michel sait faire |
 
 Un début de nom suffit, comme `/mod`, et les accents sont facultatifs. Ces commandes ne sont
@@ -56,6 +56,7 @@ et la croix ferme la barre :
 | Vérifier | tes analyses, et de quoi en lancer une |
 | Processus | [ce qui tourne](../processus/README.md) |
 | Consommation | [les tokens et le coût](../consommation/README.md) |
+| Journal de sécurité | [ce que Michel a fait, demandé et envoyé](../journal/README.md) |
 | Réglages | [l'IA](../ia/README.md), la langue et les prompts |
 
 La version de Michel est écrite en bas du menu, et tout en bas des réglages.
