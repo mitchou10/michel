@@ -10,7 +10,7 @@ _PATTERNS = [
         MASK,
     ),
     (r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b", MASK),
-    (r"\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-)[\w-]{16,}", MASK),
+    (r"\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-|gsk_|AIza)[\w-]{16,}", MASK),
     (r"\beyJ[\w-]+\.[\w-]+\.[\w-]+", MASK),
     (r"(?i)\b(bearer|basic|token)\s+[\w.~+/=-]{16,}", rf"\1 {MASK}"),
     (
