@@ -72,12 +72,19 @@ def read_object(raw: bytes) -> dict:
 
 
 def _http_reason(error: urllib.error.HTTPError) -> str:
-    known = {401: t("clé API refusée"), 404: t("adresse ou modèle introuvable")}
+    known = {
+        401: t("clé API refusée"),
+        402: t("ce compte n'a pas de crédit chez ce service"),
+        404: t("adresse ou modèle introuvable"),
+    }
     if error.code in known:
         return known[error.code]
     try:
-        detail = json.loads(error.read(10_000))["error"]["message"]
-    except (OSError, ValueError, LookupError, TypeError):
+        data = json.loads(error.read(10_000))
+        data = data[0] if isinstance(data, list) else data
+        data = data.get("error", data)
+        detail = data.get("message") or data.get("detail") or ""
+    except (OSError, ValueError, LookupError, AttributeError):
         detail = ""
     reason = t("erreur {code} du service.", code=error.code)
     return f"{reason} {redact(str(detail))[:200]}".strip()

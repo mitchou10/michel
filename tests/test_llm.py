@@ -102,6 +102,23 @@ def test_models_with_a_refused_key(brain, server):
         brain.models()
 
 
+@pytest.mark.parametrize(
+    ("status", "body", "reason"),
+    [
+        (402, "{}", "crédit"),
+        (400, '{"error": {"message": "trop long"}}', "trop long"),
+        (400, '[{"error": {"message": "sans modèle"}}]', "sans modèle"),  # Gemini
+        (422, '{"message": "champ inconnu"}', "champ inconnu"),  # Mistral
+        (400, '{"error": "x"}', "erreur 400"),
+        (400, "[]", "erreur 400"),
+    ],
+)
+def test_reasons_given_by_other_services(brain, server, status, body, reason):
+    server.status, server.answer = status, body
+    with pytest.raises(LLMError, match=reason):
+        brain.models()
+
+
 def test_chat(brain, server):
     server.answer = "Salut."
     assert brain.chat("comment vas-tu ?").text == "Salut."

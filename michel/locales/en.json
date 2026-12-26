@@ -520,5 +520,6 @@
   "D'accord, ta voix ira à cette adresse.": "OK, your voice will go to this address.",
   "D'accord, le micro reste coupé.": "OK, the microphone stays off.",
   "Envoyer ta voix à ce service ?": "Send your voice to this service?",
-  "Accepter et parler": "Accept and speak"
+  "Accepter et parler": "Accept and speak",
+  "ce compte n'a pas de crédit chez ce service": "this account has no credit with this service"
 }
