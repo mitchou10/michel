@@ -1,4 +1,6 @@
-"""Fournisseurs d'IA connus de Michel. Tous acceptent le format d'OpenAI.
+"""Fournisseurs d'IA connus de Michel.
+
+Tous acceptent le format d'OpenAI, sauf Anthropic : voir `anthropic.py`.
 
 Rien n'est envoyé d'ici : c'est un carnet d'adresses pour les réglages.
 """
@@ -6,6 +8,7 @@ Rien n'est envoyé d'ici : c'est un carnet d'adresses pour les réglages.
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from michel import anthropic
 from michel.i18n import N, t
 
 FREE = N("gratuit")
@@ -48,6 +51,7 @@ PROVIDERS = (
     Provider("whisper.cpp", "http://127.0.0.1:8910/v1", FREE, hears=True, tried=True),
     Provider("Speaches", "http://127.0.0.1:8000/v1", FREE, hears=True),
     Provider("OpenAI", "https://api.openai.com/v1", PAID, chats=True, hears=True),
+    Provider("Anthropic", f"https://{anthropic.HOST}/v1", PAID, chats=True),
     Provider("Mistral", "https://api.mistral.ai/v1", PAID, chats=True, hears=True),
     Provider(
         "Google Gemini",

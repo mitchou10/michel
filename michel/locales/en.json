@@ -530,5 +530,6 @@
   "En ligne, {cost}, avec une clé": "Online, {cost}, with a key",
   "Pas encore essayé avec Michel": "Not tried with Michel yet",
   "choisis d'abord l'adresse du service": "choose the address of the service first",
-  "ce compte n'a pas de crédit chez ce service": "this account has no credit with this service"
+  "ce compte n'a pas de crédit chez ce service": "this account has no credit with this service",
+  "ce modèle a refusé de répondre à cette demande": "this model refused to answer this request"
 }

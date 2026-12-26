@@ -35,8 +35,12 @@ def reach(
     body: bytes | None = None,
     kind: str = "application/json",
     seconds: int = 45,
+    own: dict[str, str] | None = None,
 ):
-    """Appelle le service (POST avec `body`, GET sinon) et donne sa réponse à lire."""
+    """Appelle le service (POST avec `body`, GET sinon) et donne sa réponse à lire.
+
+    `own` : les en-têtes d'un service qui n'attend pas la clé là où OpenAI la met.
+    """
     try:
         url = urlsplit(address)
         local = url.hostname in {"localhost", "127.0.0.1", "::1"}
@@ -47,7 +51,9 @@ def reach(
     ):
         raise ServiceError(t("l'adresse du service doit commencer par https://"))
     headers = {"Content-Type": kind, "User-Agent": "michel"}
-    if key:
+    if own is not None:
+        headers.update(own)
+    elif key:
         headers["Authorization"] = f"Bearer {key}"
     try:
         request = urllib.request.Request(
