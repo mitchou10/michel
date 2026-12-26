@@ -1,12 +1,15 @@
 """Appels à un service compatible OpenAI, avec les mêmes précautions pour tous."""
 
+import itertools
 import json
+import time
 import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from http.client import HTTPException
 from urllib.parse import urlsplit
 
+from michel import journal
 from michel.i18n import t
 from michel.redact import redact
 
@@ -35,6 +38,29 @@ def host(address: str) -> str:
         return ""
 
 
+_calls = itertools.count(1)
+# Une redirection, que Michel ne suit pas, ou une clé refusée.
+_SUSPICIOUS = {*range(300, 400), 401, 403}
+
+
+def _sent(path: str, body: bytes) -> dict:
+    """Ce qui part, sans son contenu : l'usage, la taille, le modèle."""
+    kind = {
+        "audio/transcriptions": "voice",
+        "speech-to-text": "voice",
+        "audio/speech": "text-to-read",
+    }.get(path, "text-to-read" if path.startswith("text-to-speech/") else "question")
+    facts: dict = {"kind": kind, "size": len(body)}
+    if kind == "question":
+        if b'"image_url"' in body or b'"type": "image"' in body:
+            facts["kind"] = "image"
+        try:
+            facts["model"] = json.loads(body).get("model")
+        except (ValueError, AttributeError):
+            pass
+    return facts
+
+
 @contextmanager
 def reach(
     address: str,
@@ -49,6 +75,46 @@ def reach(
 
     `own` : les en-têtes d'un service qui n'attend pas la clé là où OpenAI la met.
     """
+    facts = {"call": next(_calls), "address": address, "path": path}
+    if body:  # avant l'envoi : un arrêt brutal ne doit pas le cacher
+        facts |= _sent(path, body)
+        journal.write("network", "sending", with_key=bool(key), **facts)
+    start, status = time.monotonic(), 0
+    problems: list[str] = []
+    try:
+        with _reach(address, key, path, body, kind, seconds, own) as response:
+            status = response.status
+            yield response
+    except Exception as error:
+        problems.append(str(error))
+        status = getattr(error, "status", 0) or status
+        raise
+    finally:
+        journal.write(
+            "network",
+            "failed" if problems else "done",
+            security=status in _SUSPICIOUS or _refused() in problems,
+            status=status,
+            problem="".join(problems),
+            seconds=round(time.monotonic() - start, 2),
+            **facts,
+        )
+
+
+def _refused() -> str:
+    return t("l'adresse du service doit commencer par https://")
+
+
+@contextmanager
+def _reach(
+    address: str,
+    key: str,
+    path: str,
+    body: bytes | None,
+    kind: str,
+    seconds: int,
+    own: dict[str, str] | None,
+):
     try:
         url = urlsplit(address)
         local = url.hostname in {"localhost", "127.0.0.1", "::1"}
@@ -57,7 +123,7 @@ def reach(
     if not url.hostname or not (
         url.scheme == "https" or (url.scheme == "http" and local)
     ):
-        raise ServiceError(t("l'adresse du service doit commencer par https://"))
+        raise ServiceError(_refused())
     headers = {"Content-Type": kind, "User-Agent": "michel"}
     if own is not None:
         headers.update(own)

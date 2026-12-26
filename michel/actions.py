@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from michel import journal
 from michel.i18n import N, t
 from michel.models import Event
 from michel.platforms import system
@@ -32,6 +33,10 @@ REMEMBERABLE = {"quarantine", "clear-clipboard"}
 
 class ActionError(Exception):
     pass
+
+
+class Suspicious(ActionError):
+    """Un refus qui mérite un regard dans le journal."""
 
 
 @dataclass(frozen=True)
@@ -79,24 +84,83 @@ class Gate:
         self._clear_clipboard = clear_clipboard
         self._granted: list[Action] = []
         self._session: set[str] = set()
+        self._untraced: list[Action] = []
 
-    def grant(self, action: Action, remember: bool = False) -> None:
-        """À n'appeler qu'en réponse à un accord explicite de l'utilisateur."""
+    def grant(
+        self, action: Action, remember: bool = False, untraced: bool = False
+    ) -> None:
+        """À n'appeler qu'en réponse à un accord explicite de l'utilisateur.
+
+        `untraced` : il sait que le journal ne peut pas s'écrire, et accepte quand même.
+        """
         self._granted.append(action)
+        if untraced:
+            self._untraced.append(action)
         if remember and action.name in REMEMBERABLE:
             self._session.add(action.name)
 
     def allowed(self, action: Action) -> bool:
-        return action in self._granted or action.name in self._session
+        if action in self._granted:
+            return True
+        # Sans trace possible, un accord donné d'avance ne suffit plus.
+        return action.name in self._session and journal.ready()
 
     def execute(self, action: Action) -> tuple[str, Event]:
         """Renvoie le compte rendu et l'événement à jour."""
+        facts = {"action": action.name, "item": action.event.id}
         if not self.allowed(action):
+            journal.write(
+                "action",
+                "blocked",
+                security=True,
+                **{**journal.about(action.event), **facts},
+            )
             raise ActionError(t("action non autorisée"))
+        self._trace(action, facts)
+        start = time.monotonic()
+        problem, message = "", ""
+        security = False
         try:
-            return self._execute(action)
+            message, event = self._execute(action)
+            return message, event
         except Unsupported as error:
-            raise ActionError(str(error)) from error
+            problem = str(error)
+            raise ActionError(problem) from error
+        except Exception as error:
+            problem = str(error) or type(error).__name__
+            security = isinstance(error, Suspicious)
+            raise
+        finally:
+            first, _, output = message.partition("\n")
+            private = {"content": output} if output else {}
+            journal.write(
+                "action",
+                "failed" if problem else "done",
+                security=security,
+                result=problem or first,
+                seconds=round(time.monotonic() - start, 2),
+                **facts,
+                **private,
+            )
+
+    def _trace(self, action: Action, facts: dict) -> None:
+        """Note l'action avant de la faire. Sans trace, il faut un accord qui le dit."""
+        accord = "once" if action in self._granted else "session"
+        about = {**journal.about(action.event), **facts, "allowed": accord}
+        warned = action in self._untraced
+        if warned:
+            self._untraced.remove(action)
+        if journal.write("action", "started", **about) or warned:
+            return
+        if action in self._granted:
+            self._granted.remove(action)
+        raise ActionError(
+            t(
+                "le journal ne peut pas s'écrire ({why}) : rien n'a été fait, "
+                "recommence pour décider",
+                why=journal.problem(),
+            )
+        )
 
     def _execute(self, action: Action) -> tuple[str, Event]:
         if action in self._granted:
@@ -131,7 +195,7 @@ class Gate:
         source = Path(event.subject)
         try:
             if source.is_symlink() or digest(source) != event.digest:
-                raise ActionError(t("le fichier a changé depuis l'analyse, relance-la"))
+                raise Suspicious(t("le fichier a changé depuis l'analyse, relance-la"))
             self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
             target = self.folder / event.digest
             if target.exists():
@@ -186,7 +250,7 @@ def _kill(event: Event) -> str:
 
 def _run(command: str) -> str:
     if clean(command) != command:
-        raise ActionError(t("la commande contient des caractères invisibles"))
+        raise Suspicious(t("la commande contient des caractères invisibles"))
     try:
         process = system().start(command)
     except (OSError, ValueError) as error:

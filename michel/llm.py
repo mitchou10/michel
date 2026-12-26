@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from michel import analysis, anthropic, reading, settings, vision
+from michel import analysis, anthropic, journal, reading, settings, vision
 from michel.catalog import Model, read_models
 from michel.i18n import meta, t
 from michel.models import Event, Spent
@@ -367,7 +367,7 @@ def _with_opinion(event: Event, trust: int | None, opinion: str, used: Spent) ->
     # Un deuxième avis part lui aussi du score des règles, pas du premier avis.
     rules = event.trust if event.rules_trust is None else event.rules_trust
     highest = min(rules + MAX_RAISE, event.cap, MAX_TRUST)
-    return analysis.advised(
+    advised = analysis.advised(
         replace(
             event,
             trust=rules if trust is None else min(trust, highest),
@@ -377,6 +377,10 @@ def _with_opinion(event: Event, trust: int | None, opinion: str, used: Spent) ->
             spent=used,
         )
     )
+    limited = trust is not None and trust > highest
+    facts = journal.about(advised) | {"limited": limited, "model": used.model}
+    journal.write("analysis", "ai-opinion", **facts)
+    return advised
 
 
 def known(event: Event) -> list[tuple[str, str]]:
@@ -478,15 +482,21 @@ class Brain:
         return urlsplit(self._load().base_url).hostname or "?"
 
     def command(self, text: str) -> Event:
-        return self._refine(analysis.analyse_command(text), text)
+        return self._noted(analysis.analyse_command(text), text)
 
     def clipboard(self, text: str) -> Event:
-        return self._refine(analysis.analyse_clipboard(text), text)
+        return self._noted(analysis.analyse_clipboard(text), text)
 
     def file(self, path: Path) -> Event:
         event = analysis.analyse_file(path)
         content = self._file_text(path) if event.level == "douteux" else ""
-        return self._refine(event, content)
+        return self._noted(event, content)
+
+    def _noted(self, event: Event, content: str) -> Event:
+        event = self._refine(event, content)
+        serious = event.level == "dangereux"
+        journal.write("analysis", "checked", security=serious, **journal.about(event))
+        return event
 
     @staticmethod
     def _file_text(path: Path) -> str:
@@ -606,9 +616,18 @@ class Brain:
         try:
             title, _, content = reading.read(path).partition("\n")
         except reading.Refused as error:
+            journal.write(
+                "file",
+                "refused-to-ai",
+                security=reading.sensitive(path),
+                path=path,
+                why=str(error),
+            )
             return t("Michel n'a pas lu ce fichier : {reason}.", reason=error)
         if looks_like_password(content):
+            journal.write("file", "refused-to-ai", security=True, path=path)
             return t("Michel n'a pas lu ce fichier : {reason}.", reason=t("secret"))
+        journal.write("file", "read-for-ai", path=path, title=title, content=content)
         # Masqué avant d'être coupé : la moitié d'une clé ne se reconnaît plus.
         return _shorten(redact(reading.short(f"{title}\n{content}")), MAX_PROMPT - 500)
 
@@ -705,6 +724,9 @@ class Brain:
             or analysis.analyse_command(command).level == "dangereux"
             or reading.names_secret(command)
         ):
+            journal.write(
+                "analysis", "ai-command-dropped", security=True, target=command
+            )
             raise LLMError(t("l'IA propose une commande dangereuse, je l'ai écartée"))
         return replace(reply, command=command)
 
