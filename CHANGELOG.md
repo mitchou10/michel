@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.13.0](https://github.com/mitchou10/michel/compare/v0.12.0...v0.13.0) (2026-12-26)
+
+
+### Features
+
+* read the answers aloud on macOS and Windows ([656d948](https://github.com/mitchou10/michel/commit/656d948b7b2f9cea9dd9ffc5f395df3afde18da8))
+* read the answers of the bar aloud ([08a3fb4](https://github.com/mitchou10/michel/commit/08a3fb4c96ba032dbfd333f818f30892f3177619))
+* turn text into speech with the machine or a service ([192e389](https://github.com/mitchou10/michel/commit/192e389a55a23de03c6ee4f810cae59378695384))
+
+
+### Dependencies
+
+* recommend the voice packages of Ubuntu ([52766fe](https://github.com/mitchou10/michel/commit/52766fe84f23fd7b9a9d2cf9ecbad657325e8ae3))
+
 ## [0.12.0](https://github.com/mitchou10/michel/compare/v0.11.0...v0.12.0) (2026-12-26)
 
 
