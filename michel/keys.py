@@ -5,6 +5,7 @@ Peut bloquer : à appeler hors du fil GTK.
 
 from urllib.parse import urlsplit
 
+from michel import journal
 from michel.i18n import t
 from michel.platforms.base import AI_KEY, VOICE_KEY
 from michel.settings import Settings
@@ -52,7 +53,9 @@ class Keys:
         if not places:
             raise ValueError(t("choisis d'abord l'adresse du service"))
         self._keyring.store(key, places[0])
+        journal.write("settings", "key-added", place=places[0])
 
     def delete(self, role: str, config: Settings) -> None:
         for name in self._places(role, config):
             self._keyring.delete(name)
+            journal.write("settings", "key-deleted", place=name)

@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
+from michel import journal
 from michel.i18n import N
 from michel.platforms import system
 
@@ -67,6 +68,10 @@ class Settings:
     speech_model: str = ""
     speech_tone: str = ""  # voix du service
     speech_agreed: str = ""  # adresse à qui l'utilisateur accepte d'envoyer le texte
+    journal_enabled: bool = True  # un audit a besoin de ce qui précède le problème
+    journal_days: int = 90
+    journal_size: int = 50  # Mo
+    journal_detailed_until: float = 0.0  # le contenu aussi, jusqu'à cette heure
     # Adresses des clés gardées avant qu'elles portent le nom de leur serveur.
     old_key_for: str = ""
     old_voice_key_for: str = ""
@@ -106,8 +111,42 @@ def load(path: Path | None = None) -> Settings:
     return found
 
 
+_ADDRESSES = {"base_url", "voice_url", "speech_url", "voice_agreed", "speech_agreed"}
+_PRIVATE = {"analysis_prompt", "chat_prompt"}
+_WATCHES = {"watch_processes", "watch_downloads", "journal_enabled"}
+
+
+def _weaker(name: str, new: object) -> bool:
+    """Une protection en moins, ou un nouveau destinataire."""
+    return bool(
+        (name in _ADDRESSES and new)
+        or (name in _WATCHES and not new)
+        or (name == "clipboard" and new == "off")
+        or name in {"journal_days", "journal_size", "journal_detailed_until"}
+    )
+
+
+def _note(before: Settings, after: Settings) -> None:
+    for name, new in asdict(after).items():
+        old = getattr(before, name)
+        if new != old and not name.startswith("old_"):
+            shown = {} if name in _PRIVATE else {"before": old, "after": new}
+            journal.write(
+                "settings",
+                name,
+                security=_weaker(name, new),
+                force=before.journal_enabled,  # la coupure doit laisser une trace
+                **shown,
+            )
+
+
 def save(settings: Settings, path: Path | None = None) -> None:
-    path = path or config_path()
+    before = load(path)
+    _write(settings, path or config_path())
+    _note(before, settings)
+
+
+def _write(settings: Settings, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(
