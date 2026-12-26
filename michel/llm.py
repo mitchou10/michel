@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from michel import analysis, reading, settings, vision
+from michel import analysis, anthropic, reading, settings, vision
 from michel.catalog import Model, read_models
 from michel.i18n import meta, t
 from michel.models import Event, Spent
@@ -142,9 +142,7 @@ def _ignore(_model: str, _usage: object, _price: tuple[float, float] | None) -> 
 
 
 def _open(config: Settings, key: str, path: str, body: dict | None = None):
-    # Une image demande plus de temps, surtout à un modèle local.
-    seen = body and vision.pictured(body["messages"])
-    seconds = 120 if seen else 45 if body else 15
+    seconds = _patience(body["messages"]) if body else 15
     data = json.dumps(body).encode() if body else None
     return reach(config.base_url, key, path, data, seconds=seconds)
 
@@ -186,14 +184,27 @@ def _pieces(response, on_text: OnText) -> tuple[str, object, object]:
                 piece = (choice.get("delta") or {}).get("content")
                 if isinstance(piece, str) and piece:
                     text += piece
-                    # Une commande proposée se montre entière, jamais en morceaux.
-                    shown = not text.lstrip().startswith(("{", "`"))
-                    if shown and text.strip() and not on_text(text):
+                    if not on_text(text):
                         return text, usage, model  # plus personne n'attend la suite
         line = response.readline(MAX_RESPONSE)
     if not finished:
         raise LLMError(t("la réponse a été coupée, repose ta question"))
     return text, usage, model
+
+
+def _careful(on_text: OnText) -> OnText:
+    """Une commande proposée se montre entière, jamais en morceaux."""
+
+    def show(text: str) -> bool:
+        shown = text.strip() and not text.lstrip().startswith(("{", "`"))
+        return on_text(text) if shown else True
+
+    return show
+
+
+def _patience(messages: list[dict]) -> int:
+    """Une image demande plus de temps, surtout à un modèle local."""
+    return 120 if vision.pictured(messages) else 45
 
 
 def _streamed(
@@ -224,6 +235,17 @@ def complete(
     body = {"model": config.model, "messages": messages}
     start = time.monotonic()
     if on_text:
+        on_text = _careful(on_text)
+    if anthropic.speaks(config.base_url):
+        text, usage, served = anthropic.answer(
+            config.base_url,
+            key,
+            config.model,
+            messages,
+            on_text or (lambda _text: True),
+            _patience(messages),
+        )
+    elif on_text:
         text, usage, served = _streamed(config, key, body, on_text)
     else:
         text, usage, served = _whole(_call(config, key, "chat/completions", body))
@@ -237,7 +259,11 @@ def complete(
 
 
 def list_models(config: Settings, key: str) -> list[Model]:
-    models = read_models(_call(config, key, "models"))
+    if anthropic.speaks(config.base_url):
+        data = anthropic.models(config.base_url, key)
+    else:
+        data = _call(config, key, "models")
+    models = read_models(data)
     if not models:
         raise LLMError(t("ce service n'annonce aucun modèle, écris son nom"))
     return models
