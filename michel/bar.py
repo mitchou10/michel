@@ -6,6 +6,7 @@ Une commande peut y être autorisée et lancée. Les autres actions passent par 
 import re
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +19,7 @@ from gi.repository import Adw, Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from michel import __version__, icon, settings, slash  # noqa: E402
 from michel.actions import Action, actions_for  # noqa: E402
+from michel.aloud import Aloud  # noqa: E402
 from michel.analysis import analyse_command, analyse_picture  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.chats import ME, MICHEL, Chat  # noqa: E402
@@ -29,6 +31,7 @@ from michel.models import Event, Spent  # noqa: E402
 from michel.picture import SUFFIXES, BadImage, Canvas, Editor, decode, export, load  # noqa: E402
 from michel.platforms import system  # noqa: E402
 from michel.render import clean  # noqa: E402
+from michel.speech import Speech  # noqa: E402
 from michel.usage import Total  # noqa: E402
 from michel.usage_page import describe, money  # noqa: E402
 from michel.voice import Voice  # noqa: E402
@@ -121,6 +124,12 @@ VOICE_GOES = N(
     "avant de l'envoyer. Je ne redemanderai que si l'adresse change."
 )
 
+SPEECH_GOES = N(
+    "Le texte des réponses que tu écoutes sera envoyé à {address} pour devenir une "
+    "voix. Les secrets reconnus sont masqués, mais ce filtre peut en manquer. Je ne "
+    "redemanderai que si l'adresse change."
+)
+
 # Demandes qui ouvrent autre chose au lieu de répondre dans la conversation.
 _OPENS = {"window", "capture", "chats", "settings", "usage", "processes"}
 _HEIGHT, _TALL = 400, 600  # la conversation, puis avec une image à relire
@@ -186,7 +195,13 @@ def _sentence(text: str) -> str:
 
 
 class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
-    def __init__(self, application: Adw.Application, brain: Brain, voice: Voice):
+    def __init__(
+        self,
+        application: Adw.Application,
+        brain: Brain,
+        voice: Voice,
+        speech: Speech,
+    ):
         super().__init__(
             application=application,
             title="Michel",
@@ -200,6 +215,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         self._app = application
         self._brain = brain
         self._voice = voice
+        self._speech = speech
         self._request = 0
         self._reply: Reply | None = None  # dernière réponse de l'IA
         self._pending: Gtk.Button | None = None  # accord attendu
@@ -231,7 +247,12 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         line.append(self.orb)
         line.append(self.entry)
         self.entry.get_delegate().connect("paste-clipboard", self._on_paste)
-        self.dictation = Dictation(voice, self.entry, self._occupied, self._ask_voice)
+        self.dictation = Dictation(
+            voice, self.entry, self._occupied, self._ask_voice, self._hush
+        )
+        self.aloud = Aloud(
+            speech, self._listening, self._ask_speech, self.dictation.tell
+        )
         line.append(self.dictation.button)
         self.camera = Gtk.Button(
             icon_name="camera-photo-symbolic",
@@ -394,6 +415,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             if not self._brain.configured and not settings.load().ai_declined:
                 self._invite(t("Veux-tu me brancher une IA ?"), decline=True)
         self.dictation.refresh()
+        self.aloud.refresh()
         self.present()
         self.entry.grab_focus()
 
@@ -402,6 +424,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         if self._running:
             return
         self._request += 1
+        self.aloud.stop()
         self._show_thread()
         self._reply = self._pending = self._last = self.chat = self._case = None
         self._exchange = None
@@ -421,6 +444,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
     def _on_hide(self, *_args) -> None:
         self._closed = time.monotonic()
         self.dictation.cancel()
+        self.aloud.stop()
 
     def _invite(self, title: str, decline: bool = False) -> None:
         buttons = [(t("Configurer l'IA"), lambda: self._show_settings("ai"))]
@@ -441,7 +465,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _on_key(self, _controller, key, _code, _state) -> bool:
         if key == Gdk.KEY_Escape:
-            if self.dictation.cancel():
+            if self.dictation.cancel() or self.aloud.stop():
                 return True  # la barre reste ouverte
             self.set_visible(False)
             return True
@@ -558,6 +582,40 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         text = t(VOICE_GOES, address=address)
         self.say(t("Envoyer ta voix à ce service ?"), text, keep=False)
         self._wait_consent([(t("Accepter et parler"), accept), (t("Annuler"), refuse)])
+
+    # Lire à voix haute
+
+    def _hush(self) -> None:
+        self.aloud.stop()
+
+    def _listening(self) -> str:
+        """Ce qui empêche Michel de parler."""
+        if self.dictation.listening:
+            return t("Le micro est ouvert : finis d'abord ta dictée.")
+        return ""
+
+    def _ask_speech(self, read: Callable[[], None]) -> None:
+        """La première fois, dit où part le texte et attend l'accord."""
+        if self._pending or self._running or self.orb.has_css_class("thinking"):
+            self.dictation.tell(t("Finissons d'abord ce qui est en cours."))
+            return
+        address = self._speech.address
+
+        def accept() -> None:
+            try:
+                self._speech.agree(address)
+            except OSError as error:
+                self._failed(str(error))
+                return
+            self.say("", t("D'accord, le texte ira à cette adresse."), keep=False)
+            read()
+
+        def refuse() -> None:
+            self.say("", t("D'accord, je n'envoie rien."), keep=False)
+
+        text = t(SPEECH_GOES, address=address)
+        self.say(t("Envoyer le texte à ce service ?"), text, keep=False)
+        self._wait_consent([(t("Accepter et lire"), accept), (t("Annuler"), refuse)])
 
     # Discuter d'une analyse : elle ne part avec la question qu'une fois montrée
 
@@ -886,8 +944,10 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                 self._state("")
                 self._set_spent(reply.spent)
                 self._log(MICHEL, "", text, reply.spent)
+                self.aloud.show(self.listen_button)
             else:
                 self.say("", text, spent=reply.spent)
+            self.aloud.automatic(self.listen_button)
 
     # Commande : rien ne part sans un clic sur « Autoriser », ou un « oui » écrit
 
@@ -978,6 +1038,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             self.text_label.set_label(clean(text[:4000]))  # tel quel
             self.text_label.set_visible(bool(text))
             self._log(MICHEL, title, text[:4000])
+            self.aloud.show(self.listen_button)
 
         def followed(following: Reply) -> None:
             more = t("Il me faut autre chose pour répondre.")
@@ -1020,6 +1081,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             badges=badges(event),
         )
         self._subject = None if explored else event
+        self.aloud.automatic(self.listen_button)
 
     def _consult(self, event: Event) -> None:
         """Avis de l'IA en un seul envoi."""
@@ -1314,6 +1376,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
 
     def _append(self, child: Gtk.Widget, new: bool = False) -> None:
         """Ajoute un message à l'échange en cours, ou à un nouveau, placé en haut."""
+        self.aloud.stop()
         self._show_thread()
         # Un ancien bouton ne doit plus pouvoir agir sur une demande dépassée.
         if self._last and (self._pending or self._context):
@@ -1530,14 +1593,23 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
         )
         self._set_spent(spent)
         foot = Gtk.Box(spacing=4)
+        self.time_label.set_wrap(False)
         foot.append(self.time_label)
         foot.append(self.more)
+        head = [title, *(label for _style, label, _tip in badges)]
+        body = self.text_label
+        self.listen_button = self.aloud.button(
+            lambda: "\n".join([*head, body.get_label()])
+        )
+        foot.append(self.listen_button)
         self.badges = badge_row(badges)
         parts = (self.title_label, self.badges, self.text_label, self.buttons, foot)
         for child in parts:
             box.append(child)
         self._add_buttons(buttons)
         self._append(box)
+        if keep or when is not None:  # ni une attente, ni une demande d'accord
+            self.aloud.show(self.listen_button)
         if keep:
             self._log(MICHEL, title, text, spent, badges)
 
