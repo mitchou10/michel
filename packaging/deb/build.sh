@@ -41,6 +41,7 @@ Architecture: all
 Maintainer: mitchou10 <mitchou10@users.noreply.github.com>
 Installed-Size: $(du -ks "$root/usr" | cut -f1)
 Depends: python3 (>= 3.13), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, gir1.2-secret-1, gir1.2-gstreamer-1.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libglib2.0-bin, librsvg2-common
+Recommends: speech-dispatcher, speech-dispatcher-espeak-ng
 Section: utils
 Priority: optional
 Homepage: https://github.com/mitchou10/michel
