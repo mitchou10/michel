@@ -1,6 +1,6 @@
 """Journal de sécurité : ce que Michel a analysé, demandé, fait et envoyé.
 
-Il reste sur la machine, et Michel ne le relit jamais pour décider. Une ligne de JSON
+Il reste sur la machine, et Michel ne le relit que pour le montrer. Une ligne de JSON
 par entrée, où les secrets reconnus sont masqués. Chacune porte l'empreinte de la
 précédente : une ligne changée ou retirée au milieu se voit. Un programme qui a les
 droits de l'utilisateur peut quand même réécrire tout le journal, ou en couper la fin.
@@ -16,7 +16,7 @@ import traceback
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +46,15 @@ class Report:
     problems: tuple[Problem, ...]
 
 
+@dataclass(frozen=True)
+class Content:
+    """Ce qu'un export contiendrait."""
+
+    entries: int
+    types: dict[str, int]
+    detailed: bool  # des contenus gardés par le mode détaillé
+
+
 def _safe(value: Any) -> Any:
     """Sans secret reconnu, et sans texte interminable."""
     if isinstance(value, str):
@@ -70,15 +79,18 @@ def _digest(entry: dict) -> str:
     return hashlib.sha256(_packed(rest)).hexdigest()
 
 
-def _read(path: Path) -> Iterator[tuple[int, dict | None]]:
+def _parsed(line: bytes) -> dict | None:
+    try:
+        entry = json.loads(line)
+    except (ValueError, RecursionError):  # un journal modifié peut tout contenir
+        return None
+    return entry if isinstance(entry, dict) else None
+
+
+def _read(data: bytes) -> Iterator[tuple[int, dict | None]]:
     """Chaque ligne et son numéro, ou None si elle est illisible."""
-    with path.open("rb") as file:
-        for number, line in enumerate(file, 1):
-            try:
-                entry = json.loads(line)
-            except ValueError:
-                entry = None
-            yield number, entry if isinstance(entry, dict) else None
+    for number, line in enumerate(data.splitlines(), 1):
+        yield number, _parsed(line)
 
 
 class Journal:
@@ -107,6 +119,17 @@ class Journal:
     def files(self) -> list[Path]:
         """Du plus ancien au plus récent."""
         return sorted(self.folder.glob("????-??-??-???.jsonl"))
+
+    def _data(self, path: Path) -> bytes:
+        """Jamais pendant une écriture : une ligne à moitié écrite semblerait abîmée."""
+        with self._lock:
+            return path.read_bytes()
+
+    def _since(self, first: date | None) -> list[Path]:
+        """Les fichiers à partir de ce jour."""
+        with self._lock:
+            files = self.files()
+        return [p for p in files if not first or p.name[:10] >= first.isoformat()]
 
     # Écrire
 
@@ -180,7 +203,7 @@ class Journal:
         if known and known[-1].read_bytes()[-1:] in {b"", b"\n"}:
             self._file = known[-1]  # sinon, un arrêt brutal a coupé sa dernière ligne
         for path in reversed(known):
-            entries = [entry for _, entry in _read(path) if entry]
+            entries = [entry for _, entry in _read(path.read_bytes()) if entry]
             if entries:
                 latest = entries[-1]
                 self._number = int(latest.get("n") or 0)
@@ -265,7 +288,7 @@ class Journal:
             del sizes[path]
         if not removed:
             return
-        ends = [entry for _, entry in _read(removed[-1]) if entry]
+        ends = [entry for _, entry in _read(removed[-1].read_bytes()) if entry]
         for path in removed:
             path.unlink()
         self._add(
@@ -300,7 +323,7 @@ class Journal:
             if self._file and self._file not in files:
                 problems.append(Problem(self._file.name, 0, "missing"))
         for path in files:
-            for number, entry in _read(path):
+            for number, entry in _read(self._data(path)):
                 if entry is None:
                     problems.append(Problem(path.name, number, "unreadable"))
                     continue
@@ -318,6 +341,88 @@ class Journal:
         if first and first[1] not in removed:
             problems.insert(0, Problem(first[0], 1, "missing"))
         return Report(count, tuple(problems))
+
+    # Relire, pour montrer. Tout est à appeler hors du fil GTK.
+
+    def search(
+        self,
+        wanted: Callable[[dict], bool],
+        limit: int,
+        first: date | None = None,
+        needle: bytes = b"",
+    ) -> tuple[list[dict], bool]:
+        """Les plus récentes d'abord, et s'il en reste.
+
+        `needle` : ce que la ligne contient forcément, pour ne pas toutes les décoder.
+        """
+        found: list[dict] = []
+        for path in reversed(self._since(first)):
+            try:
+                lines = self._data(path).splitlines()
+            except FileNotFoundError:
+                continue  # trop ancien, retiré entre-temps
+            for line in reversed(lines):
+                if needle not in line:
+                    continue
+                entry = _parsed(line)
+                if entry is None or not wanted(entry):
+                    continue
+                if len(found) == limit:
+                    return found, True
+                found.append(entry)
+        return found, False
+
+    def story(self, entry: dict, limit: int = 100) -> list[dict]:
+        """Ce qui concerne le même élément, ou le même envoi, dans l'ordre."""
+        session = entry.get("session")
+        keys = [name for name in ("item", "call") if entry.get(name) is not None]
+        if not session or not keys:
+            return []
+
+        def same(other: dict) -> bool:
+            return other.get("session") == session and any(
+                other.get(name) == entry[name] for name in keys
+            )
+
+        found, _ = self.search(same, limit, needle=json.dumps(session).encode())
+        return found[::-1]
+
+    def content(self, first: date | None = None) -> Content:
+        types: dict[str, int] = {}
+        detailed = False
+        for path in self._since(first):
+            for _, entry in _read(self._data(path)):
+                kind = str(entry.get("type")) if entry else ""
+                types[kind] = types.get(kind, 0) + 1
+                detailed |= bool(entry and entry.get("content") not in (None, MASK))
+        return Content(sum(types.values()), types, detailed)
+
+    def export(self, target: Path, first: date | None = None) -> int:
+        """Copie les lignes telles quelles : leurs empreintes restent vérifiables."""
+        if target.resolve().parent == self.folder.resolve():
+            raise OSError(t("choisis un autre dossier que celui du journal"))
+        draft = target.with_name(f".{target.name}.{uuid.uuid4().hex[:8]}")
+        count = 0
+        try:
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+            with open(os.open(draft, flags, 0o600), "wb") as file:
+                for path in self._since(first):
+                    lines = self._data(path).splitlines()
+                    count += len(lines)
+                    file.writelines(line + b"\n" for line in lines)
+            draft.replace(target)
+        finally:
+            draft.unlink(missing_ok=True)
+        since = first.isoformat() if first else ""
+        self.write(
+            "app",
+            "log-exported",
+            security=True,
+            path=target,
+            entries=count,
+            since=since,
+        )
+        return count
 
 
 class _Long(str):
