@@ -26,6 +26,9 @@
 | [keys.py](keys.py) | clé de chaque service, qui ne part que vers son serveur |
 | [voice.py](voice.py) | transforme un son en texte, par un service choisi à part |
 | [dictation.py](dictation.py) | micro de la barre : écoute, puis texte à relire |
+| [speech.py](speech.py) | lit un texte à voix haute, par la machine ou un service choisi à part |
+| [elevenlabs.py](elevenlabs.py) | le format d'ElevenLabs, pour parler et pour écouter |
+| [aloud.py](aloud.py) | haut-parleur sous chaque réponse : écouter, puis faire taire |
 | [reading.py](reading.py) | lit un fichier demandé par l'IA, et refuse les emplacements sensibles |
 | [catalog.py](catalog.py) | lit la liste des modèles du service |
 | [usage.py](usage.py), [usage_page.py](usage_page.py) | tokens utilisés, ressources de Michel, et leur page |
@@ -59,6 +62,8 @@
 - Aucun texte ne part sur le réseau sans passer par `redact`. Une image ou un son ne peut pas
   l'être.
 - Une voix ne donne jamais un accord : toute demande d'accord coupe d'abord le micro.
+- Michel ne parle jamais pendant que le micro est ouvert, ni par un service que l'utilisateur n'a pas
+  accepté.
 - Un texte affiché passe par `t(…)`, pour être traduit.
 
 ## Ajouter une règle

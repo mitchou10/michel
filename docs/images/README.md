@@ -203,3 +203,15 @@ Montre la barre pendant une dictée. Voir [le tutoriel](../voix/README.md).
 Montre le choix du fournisseur d'IA. Voir [le tutoriel](../fournisseurs/README.md).
 
 ![Mistral choisi comme fournisseur, avec son adresse](33-fournisseur.png)
+
+## 34-lecture
+
+Montre les réglages de la lecture à voix haute. Voir [le tutoriel](../lecture/README.md).
+
+![Les réglages de la lecture à voix haute](34-lecture.png)
+
+## 35-ecouter
+
+Montre une réponse en cours de lecture. Voir [le tutoriel](../lecture/README.md).
+
+![La barre pendant une lecture](35-ecouter.png)
