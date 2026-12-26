@@ -38,6 +38,9 @@ service s'il le donne.
 
 ## Les boutons
 
+Sous une réponse, le haut-parleur sert à [l'écouter](../lecture/README.md), si tu as activé la lecture à
+voix haute.
+
 À droite du champ, le micro sert à [dicter](../voix/README.md), si tu as activé la reconnaissance
 vocale. L'appareil photo fait une [capture](../capture/README.md), le menu mène au reste
 et la croix ferme la barre :

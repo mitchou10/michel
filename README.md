@@ -124,8 +124,9 @@ it understands.
 
 ## Your data
 
-- **Local by default.** Nothing goes over the network until you turn on the AI or
-  [speech recognition](docs/voix/README.md).
+- **Local by default.** Nothing goes over the network until you turn on the AI,
+  [speech recognition](docs/voix/README.md) or an online voice for
+  [reading aloud](docs/lecture/README.md).
 - **Your choice of service.** [Pick a provider](docs/fournisseurs/README.md), online or on your
   machine, or type the address of any OpenAI-compatible API.
 - **What the AI receives** is limited: doubtful items, your questions, and what you agree to send
@@ -134,6 +135,8 @@ it understands.
   black out parts before sending.
 - **Your voice**: the microphone only opens when you click it. The sound goes to the
   service you accepted, and is never written to the disk.
+- **Reading aloud**: off at first, Linux only for now. It uses the voice of your machine unless you
+  choose a service.
 - **API keys**: kept in the keyring of your system, never in a file.
 
 | | Linux | macOS | Windows |

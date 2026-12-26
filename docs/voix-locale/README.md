@@ -142,4 +142,4 @@ Puis coupe la reconnaissance vocale dans les réglages de Michel.
 
 ---
 
-[← Dicter au lieu d'écrire](../voix/README.md) · [Sommaire](../README.md)
+[← Dicter au lieu d'écrire](../voix/README.md) · [Sommaire](../README.md) · [Écouter les réponses →](../lecture/README.md)
