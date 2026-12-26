@@ -2,6 +2,7 @@
 
 import subprocess
 import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 from michel import __version__, icon, providers, settings, voice  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
+from michel.journal import DETAILED, Journal  # noqa: E402
 from michel.keys import Keys  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.platforms import system  # noqa: E402
@@ -44,6 +46,7 @@ class Preferences(Adw.PreferencesDialog):
         reader: Speech,
         keys: Keys,
         usage: Usage,
+        log: Journal,
         data_dir: Path,
         on_language,
     ):
@@ -52,6 +55,7 @@ class Preferences(Adw.PreferencesDialog):
         self._speech = speech
         self._reader = reader
         self._keys = keys
+        self._journal = log
         current = settings.load()
         self._first_model = not current.model
         page = Adw.PreferencesPage(
@@ -222,6 +226,7 @@ class Preferences(Adw.PreferencesDialog):
             css_classes=["property"],
         )
         about.add(self.version)
+        page.add(self._journal_group(current))
         page.add(about)
         self.connect("closed", self._on_closed)
 
@@ -322,6 +327,127 @@ class Preferences(Adw.PreferencesDialog):
         )
         self.voice_same.connect("notify::active", show)
         return group
+
+    # Journal de sécurité
+
+    def _journal_group(self, current: settings.Settings) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=t("Journal de sécurité"),
+            description=t(
+                "Note ce que Michel analyse, ce que tu acceptes ou refuses, ce qu'il "
+                "fait et ce qu'il envoie. Il reste sur ta machine. Les secrets "
+                "reconnus y sont masqués, mais ce filtre peut en manquer."
+            ),
+        )
+        self.journal = Adw.ExpanderRow(
+            title=t("Garder un journal"),
+            subtitle=str(self._journal.folder),
+            use_markup=False,
+            show_enable_switch=True,
+            enable_expansion=current.journal_enabled,
+            expanded=False,
+        )
+        group.add(self.journal)
+        self.journal_days, self._days = self._choice(
+            t("Durée"),
+            [(n, t("{n} jours", n=n)) for n in (30, 90, 365)],
+            current.journal_days,
+        )
+        self.journal_size, self._sizes = self._choice(
+            t("Taille maximale"),
+            [(n, t("{n} Mo", n=n)) for n in (10, 50, 200)],
+            current.journal_size,
+        )
+        self._detailed, self._until = self._journal.detailed, None
+        self.journal_detailed = Adw.SwitchRow(
+            title=t("Garder aussi le contenu pendant 24 heures"),
+            subtitle=t(
+                "Les textes copiés, les fichiers lus par l'IA et les résultats des "
+                "commandes. Se coupe tout seul."
+            ),
+            active=self._detailed,
+        )
+        for row in (self.journal_days, self.journal_size, self.journal_detailed):
+            self.journal.add_row(row)
+        check = Adw.ActionRow(
+            title=t("Vérifier le journal"),
+            subtitle=t("Cherche une ligne changée ou retirée"),
+        )
+        self.journal_check = Gtk.Button(label=t("Vérifier"), valign=Gtk.Align.CENTER)
+        self.journal_check.connect("clicked", self._on_journal_check)
+        check.add_suffix(self.journal_check)
+        group.add(check)
+        delete = Adw.ActionRow(
+            title=t("Supprimer le journal"),
+            subtitle=t("Le nouveau commencera par noter cette suppression"),
+        )
+        button = Gtk.Button(label=t("Supprimer…"), valign=Gtk.Align.CENTER)
+        button.connect("clicked", self._on_journal_delete)
+        delete.add_suffix(button)
+        group.add(delete)
+        return group
+
+    @staticmethod
+    def _choice(title: str, choices: list, chosen: int):
+        """`choices` : valeur et texte. Garde aussi une valeur écrite à la main."""
+        if chosen not in [value for value, _ in choices]:
+            choices = [*choices, (chosen, str(chosen))]
+        row = Adw.ComboRow(
+            title=title, model=Gtk.StringList.new([text for _, text in choices])
+        )
+        values = [value for value, _ in choices]
+        row.set_selected(values.index(chosen))
+        return row, values
+
+    def _journal_values(self) -> dict:
+        found = {
+            "journal_enabled": self.journal.get_enable_expansion(),
+            "journal_days": self._days[self.journal_days.get_selected()],
+            "journal_size": self._sizes[self.journal_size.get_selected()],
+        }
+        detailed = self.journal_detailed.get_active()
+        if detailed != self._detailed:  # sinon, l'heure de fin ne bouge pas
+            self._detailed = detailed
+            self._until = time.time() + DETAILED if detailed else 0.0
+        if self._until is not None:
+            found["journal_detailed_until"] = self._until
+        return found
+
+    def _on_journal_check(self, _button) -> None:
+        self.journal_check.set_sensitive(False)
+
+        def check() -> str:
+            report = self._journal.check()
+            if not report.problems:
+                return t("Journal intact : {n} entrées.", n=report.entries)
+            first = report.problems[0]
+            return t(
+                "Attention, {n} anomalie(s). La première : {file}, ligne {line}.",
+                n=len(report.problems),
+                file=first.file,
+                line=first.line,
+            )
+
+        self._background(check, "")
+
+    def _on_journal_delete(self, _button) -> None:
+        dialog = Adw.AlertDialog(
+            heading=t("Supprimer le journal ?"),
+            body=t("Un audit ne pourra plus voir ce qui s'est passé avant."),
+        )
+        dialog.add_response("keep", t("Annuler"))
+        dialog.add_response("delete", t("Supprimer"))
+        dialog.set_default_response("keep")
+        dialog.set_close_response("keep")
+        dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
+
+        def answered(_dialog, response: str) -> None:
+            if response == "delete":
+                self._background(self._journal.delete, t("Journal supprimé."))
+
+        dialog.connect("response", answered)
+        dialog.present(self)
+        self.dialog = dialog
 
     # Lecture à voix haute
 
@@ -785,6 +911,7 @@ class Preferences(Adw.PreferencesDialog):
             voice_model=self.voice_model.get_text().strip(),
             voice_language=self._spoken[self.voice_language.get_selected()],
             **self._reading_values(),
+            **self._journal_values(),
         )
 
     def _reading_values(self) -> dict:
@@ -860,6 +987,7 @@ class Preferences(Adw.PreferencesDialog):
         self.voice_test.set_sensitive(True)
         self.choose.set_sensitive(True)
         self.voice_choose.set_sensitive(True)
+        self.journal_check.set_sensitive(True)
         if system().speaks:
             for button in (self.reading_test, *self.reading_buttons):
                 button.set_sensitive(True)
