@@ -521,5 +521,6 @@
   "D'accord, le micro reste coupé.": "OK, the microphone stays off.",
   "Envoyer ta voix à ce service ?": "Send your voice to this service?",
   "Accepter et parler": "Accept and speak",
-  "ce compte n'a pas de crédit chez ce service": "this account has no credit with this service"
+  "ce compte n'a pas de crédit chez ce service": "this account has no credit with this service",
+  "choisis d'abord l'adresse du service": "choose the address of the service first"
 }

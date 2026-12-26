@@ -57,6 +57,9 @@ class Settings:
     voice_model: str = ""
     voice_language: str = ""  # vide : celle de Michel ; sinon voir `voice.LANGUAGES`
     voice_agreed: str = ""  # adresse à qui l'utilisateur accepte d'envoyer sa voix
+    # Adresses des clés gardées avant qu'elles portent le nom de leur serveur.
+    old_key_for: str = ""
+    old_voice_key_for: str = ""
 
     @property
     def price(self) -> tuple[float, float] | None:
@@ -84,7 +87,13 @@ def load(path: Path | None = None) -> Settings:
     for name in ("analysis_prompt", "chat_prompt"):
         if name in valid:
             valid[name] = _OLD_PROMPTS.get(valid[name], valid[name])
-    return Settings(**valid)
+    found = Settings(**valid)
+    # Ces clés appartiennent aux services réglés à ce moment-là, et à aucun autre.
+    if "old_key_for" not in data:
+        found.old_key_for = found.base_url
+    if "old_voice_key_for" not in data:
+        found.old_voice_key_for = found.voice_url
+    return found
 
 
 def save(settings: Settings, path: Path | None = None) -> None:

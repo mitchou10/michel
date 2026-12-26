@@ -9,7 +9,7 @@ gi.require_version("Secret", "1")
 from gi.repository import GLib, Secret  # noqa: E402
 
 from michel.i18n import t  # noqa: E402
-from michel.platforms.base import AI_KEY, KEY_LABELS  # noqa: E402
+from michel.platforms.base import AI_KEY, key_label  # noqa: E402
 
 _SCHEMA = Secret.Schema.new(
     "io.github.mitchou10.Michel",
@@ -39,7 +39,7 @@ def store(key: str, name: str = AI_KEY) -> None:
         Secret.password_store_sync,
         name,
         Secret.COLLECTION_DEFAULT,
-        KEY_LABELS[name],
+        key_label(name),
         key,
     )
 

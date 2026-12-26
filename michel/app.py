@@ -44,6 +44,7 @@ from michel.bar import (  # noqa: E402
 from michel.bar import CSS as BAR_CSS  # noqa: E402
 from michel.chats import Chat, Chats  # noqa: E402
 from michel.i18n import set_language, t  # noqa: E402
+from michel.keys import Keys  # noqa: E402
 from michel.llm import Brain, LLMError, known, note  # noqa: E402
 from michel.models import Alert, Event  # noqa: E402
 from michel.platforms import system  # noqa: E402
@@ -690,10 +691,10 @@ class Michel(Adw.Application):
         set_language(settings.load().language)
         self.data_dir = data_dir or _data_dir()
         keyring = keyring or system().keyring()
-        self._keyring = keyring
+        self._keys = Keys(keyring)
         self.usage = Usage(self.data_dir / "usage.json")
-        self._brain = Brain(keyring.get, record=self.usage.record)
-        self._voice = Voice(keyring.get, self.usage.record)
+        self._brain = Brain(self._keys.get, record=self.usage.record)
+        self._voice = Voice(self._keys.get, self.usage.record)
         self.chats = Chats(self.data_dir / "chats")
         self._window: Window | None = None
         self._bar: Bar | None = None
@@ -986,7 +987,7 @@ class Michel(Adw.Application):
         self.preferences = Preferences(
             self._brain,
             self._voice,
-            self._keyring,
+            self._keys,
             self.usage,
             self.data_dir,
             self.change_language,

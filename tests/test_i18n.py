@@ -8,7 +8,6 @@ import translate
 from michel import i18n, settings
 from michel.i18n import LOCALES, available, day, number, set_language, t
 from michel.intent import understand
-from michel.settings import Settings
 
 CODES = sorted(path.stem for path in LOCALES.glob("*.json"))
 
@@ -102,4 +101,6 @@ def test_previous_default_prompts_follow_the_language(tmp_path):
     path.write_text(
         json.dumps({"chat_prompt": old, "analysis_prompt": "à moi"}), encoding="utf-8"
     )
-    assert settings.load(path) == Settings(analysis_prompt="à moi")
+    found = settings.load(path)
+    assert found.analysis_prompt == "à moi"
+    assert found.chat_prompt == settings.CHAT_PROMPT

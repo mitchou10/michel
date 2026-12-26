@@ -14,6 +14,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 from michel import __version__, icon, settings, voice  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
+from michel.keys import Keys  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.platforms import system  # noqa: E402
 from michel.platforms.base import AI_KEY, VOICE_KEY  # noqa: E402
@@ -38,7 +39,7 @@ class Preferences(Adw.PreferencesDialog):
         self,
         brain: Brain,
         speech: voice.Voice,
-        keyring,
+        keys: Keys,
         usage: Usage,
         data_dir: Path,
         on_language,
@@ -46,7 +47,7 @@ class Preferences(Adw.PreferencesDialog):
         super().__init__(title=t("Réglages"))
         self._brain = brain
         self._speech = speech
-        self._keyring = keyring
+        self._keys = keys
         current = settings.load()
         page = Adw.PreferencesPage(
             title=t("Réglages"), name="settings", icon_name="emblem-system-symbolic"
@@ -546,13 +547,15 @@ class Preferences(Adw.PreferencesDialog):
                 keys[name] = key
             row.set_text("")
 
+        values = self.values()
+
         def work():
             for name, key in keys.items():
-                self._keyring.store(key, name)
+                self._keys.store(name, values, key)
             return then() if then else None
 
         try:
-            settings.save(self.values())
+            settings.save(values)
         except OSError as error:
             self._ready()
             self._toast(t("Réglages non enregistrés : {error}", error=error))
@@ -565,7 +568,8 @@ class Preferences(Adw.PreferencesDialog):
         self.save(lambda: self._brain.test() and t("Connexion réussie."))
 
     def _on_delete(self, _button, name: str) -> None:
-        self._background(lambda: self._keyring.delete(name), t("Clé supprimée."))
+        values = self.values()
+        self._background(lambda: self._keys.delete(name, values), t("Clé supprimée."))
 
     def _background(self, work, message: str) -> None:
         def target():
