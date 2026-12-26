@@ -14,6 +14,7 @@ COMMANDS = (
     ("check", N("/verifier"), N("ouvrir la page Vérifier")),
     ("capture", N("/capture"), N("capturer l'écran pour l'analyser")),
     ("processes", N("/processus"), N("voir ce qui tourne")),
+    ("journal", N("/journal"), N("revoir ce que Michel a fait")),
     ("settings", N("/reglages"), N("ouvrir les réglages")),
     ("help", N("/aide"), N("ce que je sais faire")),
 )
