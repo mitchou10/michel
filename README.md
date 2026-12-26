@@ -135,7 +135,7 @@ it understands.
   black out parts before sending.
 - **Your voice**: the microphone only opens when you click it. The sound goes to the
   service you accepted, and is never written to the disk.
-- **Reading aloud**: off at first, Linux only for now. It uses the voice of your machine unless you
+- **Reading aloud**: off at first. It uses the voice of your machine unless you
   choose a service.
 - **API keys**: kept in the keyring of your system, never in a file.
 

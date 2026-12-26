@@ -87,6 +87,14 @@ Note la version de Windows, puis coche. Raconte le résultat dans
 - [ ] Paramètres, « Confidentialité et sécurité », « Microphone » : couper l'accès des applications de
       bureau. Michel explique où l'autoriser
 
+**Lecture à voix haute**
+
+- [ ] Réglages, « Lire les réponses à voix haute » : les voix de la langue apparaissent, et « Tester »
+      se fait entendre
+- [ ] Le haut-parleur sous une réponse la lit. Un second clic l'arrête aussitôt, et Échap aussi
+- [ ] Ouvrir le micro fait taire Michel
+- [ ] Avec un service, le son se fait entendre jusqu'à la fin, puis le bouton revient
+
 **Réglages**
 
 - [ ] Enregistrer une clé API, fermer Michel, le rouvrir : la clé est encore là

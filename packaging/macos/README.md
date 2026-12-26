@@ -78,6 +78,14 @@ Note la version de macOS et le modèle, puis coche. Raconte le résultat dans
 - [ ] Échap, puis fermer la barre : le point orange disparaît aussitôt
 - [ ] Micro refusé dans Réglages Système : Michel explique où l'autoriser
 
+**Lecture à voix haute**
+
+- [ ] Réglages, « Lire les réponses à voix haute » : les voix de la langue apparaissent, et « Tester »
+      se fait entendre
+- [ ] Le haut-parleur sous une réponse la lit. Un second clic l'arrête aussitôt, et Échap aussi
+- [ ] Ouvrir le micro fait taire Michel
+- [ ] Avec un service, le son se fait entendre jusqu'à la fin, puis le bouton revient
+
 **Lancement avec la session**
 
 - [ ] `Michel.app/Contents/MacOS/Michel --setup`, puis fermer et rouvrir la session
