@@ -29,11 +29,13 @@ class Dictation:
         entry: Gtk.Entry,
         busy: Callable[[], str],
         ask: Callable[[], None],
+        hush: Callable[[], object],
     ):
         self._voice = voice
         self._entry = entry
         self._busy = busy  # ce qui empêche d'écouter maintenant, ou « »
         self._ask = ask  # demande l'accord pour ce service
+        self._hush = hush  # fait taire Michel : le micro l'entendrait
         self._mic = None  # micro ouvert
         self._turn = 0  # une réponse arrivée après une annulation est ignorée
         self._start = 0.0
@@ -100,6 +102,7 @@ class Dictation:
     def listen(self) -> None:
         """À n'appeler qu'en réponse à un clic, une fois l'accord donné."""
         self.cancel()
+        self._hush()
         try:
             self._mic = system().microphone()(self._broken)
         except OSError as error:

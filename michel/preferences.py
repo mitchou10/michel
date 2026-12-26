@@ -17,8 +17,10 @@ from michel.i18n import available, meta, t  # noqa: E402
 from michel.keys import Keys  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.platforms import system  # noqa: E402
-from michel.platforms.base import AI_KEY, VOICE_KEY  # noqa: E402
+from michel.platforms.base import AI_KEY, SPEECH_KEY, VOICE_KEY  # noqa: E402
 from michel.render import clean  # noqa: E402
+from michel.speech import SPEEDS, Speech, local_voices  # noqa: E402
+from michel.speech import language as speech_language  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 from michel.usage_page import UsagePage  # noqa: E402
 
@@ -39,6 +41,7 @@ class Preferences(Adw.PreferencesDialog):
         self,
         brain: Brain,
         speech: voice.Voice,
+        reader: Speech,
         keys: Keys,
         usage: Usage,
         data_dir: Path,
@@ -47,6 +50,7 @@ class Preferences(Adw.PreferencesDialog):
         super().__init__(title=t("Réglages"))
         self._brain = brain
         self._speech = speech
+        self._reader = reader
         self._keys = keys
         current = settings.load()
         self._first_model = not current.model
@@ -193,6 +197,8 @@ class Preferences(Adw.PreferencesDialog):
         check.add_suffix(self.test_button)
         service.add(check)
         page.add(self._voice_group(current))
+        if system().speaks:
+            page.add(self._reading_group(current))
 
         self.analysis = self._prompt(
             page,
@@ -217,7 +223,12 @@ class Preferences(Adw.PreferencesDialog):
         )
         about.add(self.version)
         page.add(about)
-        self.connect("closed", lambda *_: self.replaced or self.save())
+        self.connect("closed", self._on_closed)
+
+    def _on_closed(self, _dialog) -> None:
+        self._reader.stop()
+        if not self.replaced:
+            self.save()
 
     # Reconnaissance vocale
 
@@ -311,6 +322,167 @@ class Preferences(Adw.PreferencesDialog):
         )
         self.voice_same.connect("notify::active", show)
         return group
+
+    # Lecture à voix haute
+
+    def _reading_group(self, current: settings.Settings) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=t("Lecture à voix haute"),
+            description=t(
+                "Facultative. Un haut-parleur apparaît sous chaque réponse de la "
+                "barre. Avec la voix de ta machine, le texte n'en sort pas."
+            ),
+        )
+        self.reading = Adw.ExpanderRow(
+            title=t("Lire les réponses à voix haute"),
+            show_enable_switch=True,
+            enable_expansion=current.speech_enabled,
+            expanded=current.speech_enabled,
+        )
+        group.add(self.reading)
+        self.reading_auto = Adw.SwitchRow(
+            title=t("Lire chaque réponse sans attendre un clic"),
+            active=current.speech_auto,
+        )
+        self._tongues = ["", *voice.LANGUAGES]
+        self.reading_language = Adw.ComboRow(
+            title=t("Langue lue"),
+            model=Gtk.StringList.new([t("Celle de Michel"), *voice.LANGUAGES.values()]),
+            use_markup=False,
+        )
+        if current.speech_language in self._tongues:
+            place = self._tongues.index(current.speech_language)
+            self.reading_language.set_selected(place)
+        self.reading_speed = Adw.ComboRow(
+            title=t("Vitesse"),
+            model=Gtk.StringList.new(
+                [t("Lente"), t("Normale"), t("Rapide"), t("Très rapide")]
+            ),
+        )
+        near = min(SPEEDS, key=lambda speed: abs(speed - current.speech_speed))
+        self.reading_speed.set_selected(SPEEDS.index(near))
+        self.reading_online = Adw.SwitchRow(
+            title=t("Utiliser un service au lieu de la voix de ta machine"),
+            subtitle=t("Souvent plus naturel, mais le texte lui est envoyé"),
+            active=current.speech_online,
+        )
+        self._voices = ["", *filter(None, [current.speech_voice])]
+        self.reading_voice = Adw.ComboRow(title=t("Voix"), use_markup=False)
+        self._show_voices(self._voices, current.speech_voice)
+        self.reading_provider = Adw.ComboRow(title=t("Fournisseur"), use_markup=False)
+        self.reading_url = Adw.EntryRow(
+            title=t("Adresse (compatible OpenAI)"), text=current.speech_url
+        )
+        self.reading_key = Adw.PasswordEntryRow(
+            title=t("Nouvelle clé API (inutile pour un service local)")
+        )
+        self.reading_model = Adw.EntryRow(
+            title=t("Modèle qui parle"), text=current.speech_model
+        )
+        self.reading_tone = Adw.EntryRow(title=t("Voix"), text=current.speech_tone)
+        self.reading_buttons = []
+        for row, find in (
+            (self.reading_model, self._reader.models),
+            (self.reading_tone, self._reader.tones),
+        ):
+            button = Gtk.Button(label=t("Choisir…"), valign=Gtk.Align.CENTER)
+            button.connect("clicked", self._on_find, row, find)
+            row.add_suffix(button)
+            self.reading_buttons.append(button)
+        stored = Adw.ActionRow(
+            title=t("Stockage de la clé"), subtitle=t(system().key_place)
+        )
+        delete = Gtk.Button(label=t("Supprimer"), valign=Gtk.Align.CENTER)
+        delete.connect("clicked", self._on_delete, SPEECH_KEY)
+        stored.add_suffix(delete)
+        check = Adw.ActionRow(
+            title=t("Écouter un essai"), subtitle=t("Une courte phrase de Michel")
+        )
+        self.reading_test = Gtk.Button(label=t("Tester"), valign=Gtk.Align.CENTER)
+        self.reading_test.connect("clicked", self._on_reading_test)
+        check.add_suffix(self.reading_test)
+        service = (
+            self.reading_provider,
+            self.reading_key,
+            self.reading_model,
+            self.reading_tone,
+            stored,
+        )
+        for row in (
+            self.reading_auto,
+            self.reading_language,
+            self.reading_speed,
+            self.reading_online,
+            self.reading_voice,
+            self.reading_provider,
+            self.reading_url,
+            *service[1:],
+            check,
+        ):
+            self.reading.add_row(row)
+        sync = GObject.BindingFlags.SYNC_CREATE
+        for row in service:
+            self.reading_online.bind_property("active", row, "visible", sync)
+        self.reading_online.bind_property(
+            "active",
+            self.reading_voice,
+            "visible",
+            sync | GObject.BindingFlags.INVERT_BOOLEAN,
+        )
+        show = self._offer(
+            self.reading_provider,
+            providers.SPEAKING,
+            self.reading_url,
+            self.reading_key,
+            (self.reading_model, self.reading_tone),
+            self.reading_online.get_active,
+        )
+        self.reading_online.connect("notify::active", show)
+        self.reading_language.connect("notify::selected", self._find_voices)
+        self.reading.connect("notify::enable-expansion", self._find_voices)
+        self._find_voices()
+        return group
+
+    def _show_voices(self, names: list[str], chosen: str) -> None:
+        self._voices = names
+        shown = [t("Celle du système"), *names[1:]]
+        self.reading_voice.set_model(Gtk.StringList.new(shown))
+        self.reading_voice.set_selected(names.index(chosen) if chosen in names else 0)
+
+    def _find_voices(self, *_args) -> None:
+        """Demande à la machine ses voix pour cette langue, hors du fil GTK."""
+        if not self.reading.get_enable_expansion():
+            return
+        code = self._tongues[self.reading_language.get_selected()]
+        wanted = speech_language(replace(settings.load(), speech_language=code))
+
+        def work() -> None:
+            try:
+                names, problem = local_voices(wanted), ""
+            except OSError as error:
+                names, problem = [], str(error)
+            GLib.idle_add(found, names, problem)
+
+        def found(names: list[str], problem: str) -> None:
+            if code != self._tongues[self.reading_language.get_selected()]:
+                return  # une autre langue a été choisie entre-temps
+            if not names and not problem:
+                problem = t("aucune voix pour cette langue")
+            self.reading_voice.set_subtitle(clean(problem))
+            chosen = self._voices[self.reading_voice.get_selected()]
+            self._show_voices(["", *names], chosen)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_find(self, _button, row: Adw.EntryRow, find) -> None:
+        for button in self.reading_buttons:
+            button.set_sensitive(False)
+        self._target = row
+        self.save(find)
+
+    def _on_reading_test(self, _button) -> None:
+        self.reading_test.set_sensitive(False)
+        self.save(lambda: self._reader.test() or t("Lecture terminée."))
 
     @staticmethod
     def _offer(row, among, url, key, details, wanted=lambda: True):
@@ -577,7 +749,9 @@ class Preferences(Adw.PreferencesDialog):
         )
         view.add_top_bar(Adw.HeaderBar())
         view.add_top_bar(self.search)
-        self.push_subpage(Adw.NavigationPage(title=t("Choisir un modèle"), child=view))
+        tones = system().speaks and target is self.reading_tone
+        title = t("Choisir une voix") if tones else t("Choisir un modèle")
+        self.push_subpage(Adw.NavigationPage(title=title, child=view))
 
     def _set_price(self, price: tuple[float, float] | None) -> None:
         sent, received = price or (0.0, 0.0)
@@ -610,12 +784,31 @@ class Preferences(Adw.PreferencesDialog):
             voice_url=self.voice_url.get_text().strip(),
             voice_model=self.voice_model.get_text().strip(),
             voice_language=self._spoken[self.voice_language.get_selected()],
+            **self._reading_values(),
         )
+
+    def _reading_values(self) -> dict:
+        if not system().speaks:
+            return {}
+        return {
+            "speech_enabled": self.reading.get_enable_expansion(),
+            "speech_auto": self.reading_auto.get_active(),
+            "speech_language": self._tongues[self.reading_language.get_selected()],
+            "speech_speed": SPEEDS[self.reading_speed.get_selected()],
+            "speech_online": self.reading_online.get_active(),
+            "speech_voice": self._voices[self.reading_voice.get_selected()],
+            "speech_url": self.reading_url.get_text().strip(),
+            "speech_model": self.reading_model.get_text().strip(),
+            "speech_tone": self.reading_tone.get_text().strip(),
+        }
 
     def save(self, then=None) -> None:
         """Enregistre, puis lance `then` hors du fil GTK."""
         keys = {}
-        for row, name in ((self.key, AI_KEY), (self.voice_key, VOICE_KEY)):
+        rows = [(self.key, AI_KEY), (self.voice_key, VOICE_KEY)]
+        if system().speaks:
+            rows.append((self.reading_key, SPEECH_KEY))
+        for row, name in rows:
             if key := row.get_text().strip():
                 keys[name] = key
             row.set_text("")
@@ -667,6 +860,9 @@ class Preferences(Adw.PreferencesDialog):
         self.voice_test.set_sensitive(True)
         self.choose.set_sensitive(True)
         self.voice_choose.set_sensitive(True)
+        if system().speaks:
+            for button in (self.reading_test, *self.reading_buttons):
+                button.set_sensitive(True)
 
     def _toast(self, text: str) -> None:
         toast = Adw.Toast(use_markup=False)

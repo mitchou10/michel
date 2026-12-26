@@ -53,6 +53,7 @@ from michel.preferences import Preferences  # noqa: E402
 from michel.process_view import ProcessView, details, facts  # noqa: E402
 from michel.processes import Process  # noqa: E402
 from michel.render import clean  # noqa: E402
+from michel.speech import Speech  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 from michel.voice import Voice  # noqa: E402
 from michel.watch import (  # noqa: E402
@@ -695,6 +696,7 @@ class Michel(Adw.Application):
         self.usage = Usage(self.data_dir / "usage.json")
         self._brain = Brain(self._keys.get, record=self.usage.record)
         self._voice = Voice(self._keys.get, self.usage.record)
+        self._speech = Speech(self._keys.get, self.usage.record)
         self.chats = Chats(self.data_dir / "chats")
         self._window: Window | None = None
         self._bar: Bar | None = None
@@ -883,7 +885,7 @@ class Michel(Adw.Application):
     def _get_bar(self) -> Bar:
         self.stay()
         if self._bar is None:
-            self._bar = Bar(self, self._brain, self._voice)
+            self._bar = Bar(self, self._brain, self._voice, self._speech)
             if self._resume:
                 self._bar.open_chat(self._resume)
                 self._resume = None
@@ -987,6 +989,7 @@ class Michel(Adw.Application):
         self.preferences = Preferences(
             self._brain,
             self._voice,
+            self._speech,
             self._keys,
             self.usage,
             self.data_dir,
