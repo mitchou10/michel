@@ -16,6 +16,7 @@ from michel import __version__, icon, providers, settings, voice  # noqa: E402
 from michel.catalog import Model  # noqa: E402
 from michel.i18n import available, meta, t  # noqa: E402
 from michel.journal import DETAILED, Journal  # noqa: E402
+from michel.journal_page import JournalPage  # noqa: E402
 from michel.keys import Keys  # noqa: E402
 from michel.llm import Brain  # noqa: E402
 from michel.platforms import system  # noqa: E402
@@ -63,6 +64,8 @@ class Preferences(Adw.PreferencesDialog):
         )
         self.add(page)
         self.add(UsagePage(usage, data_dir))
+        self.log = JournalPage(log, self._toast, self.push_subpage)
+        self.add(self.log)
 
         self._on_language = on_language
         self._codes = ["", *available()]
@@ -369,14 +372,14 @@ class Preferences(Adw.PreferencesDialog):
         )
         for row in (self.journal_days, self.journal_size, self.journal_detailed):
             self.journal.add_row(row)
-        check = Adw.ActionRow(
-            title=t("Vérifier le journal"),
-            subtitle=t("Cherche une ligne changée ou retirée"),
+        read = Adw.ActionRow(
+            title=t("Lire le journal"),
+            subtitle=t("Chercher, vérifier, exporter"),
+            activatable=True,
         )
-        self.journal_check = Gtk.Button(label=t("Vérifier"), valign=Gtk.Align.CENTER)
-        self.journal_check.connect("clicked", self._on_journal_check)
-        check.add_suffix(self.journal_check)
-        group.add(check)
+        read.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        read.connect("activated", lambda _row: self.set_visible_page(self.log))
+        group.add(read)
         delete = Adw.ActionRow(
             title=t("Supprimer le journal"),
             subtitle=t("Le nouveau commencera par noter cette suppression"),
@@ -412,23 +415,6 @@ class Preferences(Adw.PreferencesDialog):
         if self._until is not None:
             found["journal_detailed_until"] = self._until
         return found
-
-    def _on_journal_check(self, _button) -> None:
-        self.journal_check.set_sensitive(False)
-
-        def check() -> str:
-            report = self._journal.check()
-            if not report.problems:
-                return t("Journal intact : {n} entrées.", n=report.entries)
-            first = report.problems[0]
-            return t(
-                "Attention, {n} anomalie(s). La première : {file}, ligne {line}.",
-                n=len(report.problems),
-                file=first.file,
-                line=first.line,
-            )
-
-        self._background(check, "")
 
     def _on_journal_delete(self, _button) -> None:
         dialog = Adw.AlertDialog(
@@ -987,7 +973,6 @@ class Preferences(Adw.PreferencesDialog):
         self.voice_test.set_sensitive(True)
         self.choose.set_sensitive(True)
         self.voice_choose.set_sensitive(True)
-        self.journal_check.set_sensitive(True)
         if system().speaks:
             for button in (self.reading_test, *self.reading_buttons):
                 button.set_sensitive(True)

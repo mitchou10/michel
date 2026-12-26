@@ -294,6 +294,11 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
                     t("Consommation"),
                     lambda: self._show_settings("usage"),
                 ),
+                (
+                    "text-x-generic-symbolic",
+                    t("Journal de sécurité"),
+                    lambda: self._show_settings("journal"),
+                ),
                 ("emblem-system-symbolic", t("Réglages"), self._show_settings),
             )
         ]
@@ -731,6 +736,7 @@ class Bar(Gtk.ApplicationWindow):  # Adw impose 200 px de haut
             "check": self._leave,
             "capture": self._app.capture,
             "processes": self._show_processes,
+            "journal": lambda: self._show_settings("journal"),
             "settings": self._show_settings,
         }
         if key in opens:
