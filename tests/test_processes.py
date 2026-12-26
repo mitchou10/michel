@@ -8,6 +8,7 @@ import pytest
 from michel.actions import ActionError, Gate, actions_for
 from michel.analysis import score
 from michel.origin import Origin
+from michel.platforms import system
 from michel.processes import Sentry, check_process, scan
 
 proc = pytest.importorskip("michel.platforms.linux.proc")
@@ -172,6 +173,9 @@ def test_sentry_reports_existing_then_new_only_once(tmp_path):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("michel.processes.os.getpid", lambda: 0)
         running = [start("un")]
+        # Sans ceux de la machine : une autre suite de tests peut lancer les mêmes.
+        only = lambda _system: {process.pid for process in running}  # noqa: E731
+        patch.setattr(type(system()), "pids", only)
         sentry = Sentry()
         assert mine(sentry.check()) == {running[0].pid}
         assert mine(sentry.check(everything=True)) == set()

@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import warnings
 from pathlib import Path
@@ -30,8 +31,10 @@ from michel.platforms.macos import (
     microphone,
     objc,
     pasteboard,
+    player,
     proc,
     signatures,
+    speaker,
     windows,
 )
 from michel.processes import scan
@@ -667,3 +670,87 @@ def test_real_microphone():
     sound = mic.close()
     warnings.warn(f"micro : {len(sound)} octets", stacklevel=1)
     assert 16_000 < len(sound) < 64_000
+
+
+# Voix
+
+LISTED = """Amélie              fr_CA    # Bonjour ! Je m’appelle Amélie.
+Bad News            en_US    # Hello! My name is Bad News.
+Eddy (Français (France)) fr_FR    # Bonjour ! Je m’appelle Eddy.
+Samantha            en_US    # Hello! My name is Samantha.
+Thomas              fr_FR    # Bonjour ! Je m’appelle Thomas.
+Majed               ar_001   # مرحبًا
+"""
+
+
+def test_voices_are_listed_by_language():
+    names = ["Amélie", "Thomas", "Eddy (Français (France))"]
+    assert speaker.read_voices(LISTED, "fr") == names
+    assert speaker.read_voices(LISTED, "ar") == ["Majed"]
+    assert speaker.read_voices(LISTED, "de") == []
+
+
+@pytest.mark.parametrize(
+    ("language", "asked", "voice"),
+    [
+        ("fr", "", "Thomas"),
+        ("fr", "Amélie", "Amélie"),
+        ("fr", "-o /tmp/x", "Thomas"),
+        ("en", "Thomas", "Samantha"),
+        ("ar", "", "Majed"),
+    ],
+)
+def test_the_text_is_not_in_the_command(monkeypatch, language, asked, voice):
+    calls = []
+    mouth = speaker.Speaker()
+    voices = lambda code: speaker.read_voices(LISTED, code)  # noqa: E731
+    monkeypatch.setattr(mouth, "voices", voices)
+    monkeypatch.setattr(mouth, "run", lambda *call: calls.append(call) or 0)
+    mouth.say("secret [[slnc 9]]", language, asked, 1.5)
+    line = ["/usr/bin/say", "-v", voice, "-r", "270", "-f", "-"]
+    assert calls == [(line, b"secret [ [slnc 9]]")]
+    monkeypatch.setattr(mouth, "run", lambda *_: 1)
+    with pytest.raises(OSError, match="arrêté"):
+        mouth.say("bonjour", language, asked, 1)
+    with pytest.raises(OSError, match="aucune voix pour cette langue"):
+        mouth.say("hallo", "de", "", 1)
+
+
+@pytest.mark.macos
+def test_real_voices():
+    assert speaker.Speaker().voices("en")
+
+
+@pytest.mark.macos
+@pytest.mark.skipif("CI" not in os.environ, reason="ne fait pas de bruit chez toi")
+def test_real_voice_is_heard():
+    """Les machines de GitHub n'ont pas toutes un haut-parleur."""
+    with speaker.Speaker() as mouth:
+        late = threading.Timer(20, mouth.stop)
+        late.start()
+        start = time.monotonic()
+        try:
+            mouth.say("Hello, I am Michel.", "en", "", 1)
+            warnings.warn(f"voix : {time.monotonic() - start:.1f} s", stacklevel=1)
+        except OSError as error:
+            warnings.warn(f"voix : {error}", stacklevel=1)
+        late.cancel()
+
+
+@pytest.mark.macos
+def test_real_sound_ends_and_stops(silence):
+    """Un silence. Sans haut-parleur, le refus doit être clair."""
+    for wait, limit in ((0, 2.9), (0.3, 1)):
+        heard = player.Player()
+        if wait:
+            threading.Timer(wait, heard.stop).start()
+        start = time.monotonic()
+        try:
+            heard.play(silence(1 if not wait else 5))
+        except OSError as error:
+            warnings.warn(f"son : {error}", stacklevel=1)
+        spent = time.monotonic() - start
+        warnings.warn(f"son : {spent:.1f} s", stacklevel=1)
+        assert spent < limit
+    with pytest.raises(OSError, match="jouer"):
+        player.Player().play(b"pas un son")

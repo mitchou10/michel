@@ -30,6 +30,7 @@ _LOCAL = {
     "rhvoice",
 }
 _BEGIN, _END, _CANCELED = "701", "702", "703"
+_HUSHED = "210"  # l'arrêt est fait : raccrocher avant pourrait le perdre
 _PATIENCE = 20  # secondes sans aucune réponse
 
 
@@ -145,14 +146,14 @@ class Speaker:
                 return
             self._ask("SPEAK")
             self._link.sendall("\r\n".join([*lines, ".", ""]).encode())
-        while not self._stopped:
+        while True:
             line = self._line()
             if line[:1] in "345":
                 why = line[4:]
                 raise OSError(t("le programme de voix refuse : {why}", why=why))
             if line.startswith(f"{_BEGIN} "):
                 self._link.settimeout(None)  # un long texte prend son temps
-            elif line.startswith((f"{_END} ", f"{_CANCELED} ")):
+            elif line.startswith((f"{_END} ", f"{_CANCELED} ", f"{_HUSHED} ")):
                 return
 
     def stop(self) -> None:

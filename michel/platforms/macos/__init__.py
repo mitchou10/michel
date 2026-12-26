@@ -18,9 +18,11 @@ from michel.platforms.macos import (
     keychain,
     microphone,
     pasteboard,
+    player,
     proc,
     shortcuts,
     signatures,
+    speaker,
     startup,
     windows,
 )
@@ -108,6 +110,16 @@ class MacOS(Posix):
 
     def microphone(self) -> Any:
         return microphone.Microphone
+
+    @property
+    def speaks(self) -> bool:
+        return True
+
+    def speaker(self) -> Any:
+        return speaker.Speaker()
+
+    def player(self) -> Any:
+        return player.Player()
 
     def keyring(self) -> Any:
         return keychain
