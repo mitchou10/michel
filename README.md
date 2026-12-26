@@ -137,6 +137,8 @@ it understands.
   service you accepted, and is never written to the disk.
 - **Reading aloud**: off at first. It uses the voice of your machine unless you
   choose a service.
+- **Security log**: what Michel checks, asks, does and sends is [recorded](docs/journal/README.md) on
+  your machine, known secrets hidden. Private content is only measured. On at first, 90 days at most.
 - **API keys**: kept in the keyring of your system, never in a file.
 
 | | Linux | macOS | Windows |

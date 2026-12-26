@@ -89,4 +89,4 @@ Elle n'a pas de haut-parleur : la commande exacte se lit à l'écran, puis tu cl
 
 ---
 
-[← Reconnaître ta voix sur ta machine](../voix-locale/README.md) · [Sommaire](../README.md)
+[← Reconnaître ta voix sur ta machine](../voix-locale/README.md) · [Sommaire](../README.md) · [Garder un journal de sécurité →](../journal/README.md)
