@@ -33,6 +33,7 @@ from michel.origin import Origin  # noqa: E402
 from michel.picture import Editor  # noqa: E402
 from michel.platforms import system  # noqa: E402
 from michel.platforms.linux.microphone import Microphone  # noqa: E402
+from michel.providers import CHATTING, HEARING  # noqa: E402
 from michel.usage import Usage  # noqa: E402
 
 QUESTION = "Combien de place reste-t-il sur mon disque ?"
@@ -297,10 +298,17 @@ def scenario(michel: app.Michel, folder: Path, service_url: str):
     michel.open_settings()
     yield 1000
     capture(window, "07-reglages.png")
+    chosen = michel.preferences.provider.get_selected()
+    names = [provider.name for provider in CHATTING]
+    michel.preferences.provider.set_selected(names.index("Mistral"))
+    michel.preferences.test_button.grab_focus()  # la page défile jusque-là
+    yield 700
+    capture(window, "33-fournisseur.png")
+    michel.preferences.provider.set_selected(chosen)
     michel.preferences.voice.set_enable_expansion(True)
     michel.preferences.voice.set_expanded(True)
-    michel.preferences.voice_model.set_text("whisper-1")
-    michel.preferences.voice_url.set_text("http://localhost:8080/v1")
+    names = [provider.name for provider in HEARING]
+    michel.preferences.voice_provider.set_selected(names.index("whisper.cpp"))
     yield 700
     michel.preferences.voice_test.grab_focus()  # la page défile jusque-là
     yield 700
