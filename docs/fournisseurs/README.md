@@ -33,6 +33,7 @@ parvient, [secrets reconnus masqués](../ia/README.md#ce-qui-part-vers-le-servic
 | Fournisseur | Questions | Dictée | Prix | Essayé avec Michel |
 |---|---|---|---|---|
 | [OpenAI](https://platform.openai.com/docs) | oui | oui | payant | pas encore |
+| [Anthropic](https://platform.claude.com/docs) | oui | non | payant | pas encore |
 | [Mistral](https://docs.mistral.ai/) | oui | oui | payant | pas encore |
 | [Google Gemini](https://ai.google.dev/gemini-api/docs/openai) | oui | non | payant, ou gratuit avec des limites | pas encore |
 | [Groq](https://console.groq.com/docs/openai) | oui | oui | payant, ou gratuit avec des limites | pas encore |
@@ -45,8 +46,12 @@ Gratuit ne veut pas dire privé. Google, par exemple, [indique](https://ai.googl
 que ce qui est envoyé avec l'offre gratuite peut servir à améliorer ses produits. Lis les
 conditions avant de choisir.
 
-Anthropic et ElevenLabs ne sont pas dans la liste : ils demandent leur propre format, que Michel ne
-connaît pas encore.
+Anthropic a son propre format, que Michel traduit. Certains de ses modèles peuvent refuser une
+demande qu'ils jugent risquée, ce qui arrive aussi en sécurité informatique : Michel l'affiche, et
+n'essaie pas un autre modèle à ta place.
+
+ElevenLabs n'est pas dans la liste : il demande aussi son propre format, que Michel ne connaît pas
+encore.
 
 ## Une clé ne part que vers son fournisseur
 

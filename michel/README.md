@@ -21,6 +21,7 @@
 | [analysis.py](analysis.py) | transforme ces signes en score |
 | [llm.py](llm.py) | avis de l'IA et ses garde-fous |
 | [service.py](service.py) | appels au service : adresse vérifiée, redirections refusées, erreurs lisibles |
+| [anthropic.py](anthropic.py) | traduit vers le format d'Anthropic, et retour |
 | [providers.py](providers.py) | fournisseurs connus : adresse, prix, ce qu'ils savent faire |
 | [keys.py](keys.py) | clé de chaque service, qui ne part que vers son serveur |
 | [voice.py](voice.py) | transforme un son en texte, par un service choisi à part |
