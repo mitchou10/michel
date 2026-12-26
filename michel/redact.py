@@ -3,6 +3,7 @@
 import re
 
 MASK = "[SECRET]"
+# Des répétitions bornées : un très long mot ne doit pas bloquer Michel.
 _PATTERNS = [
     (
         r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----"
@@ -14,12 +15,13 @@ _PATTERNS = [
     (r"\beyJ[\w-]+\.[\w-]+\.[\w-]+", MASK),
     (r"(?i)\b(bearer|basic|token)\s+[\w.~+/=-]{16,}", rf"\1 {MASK}"),
     (
-        r"(?i)([\w-]*(?:password|passwd|pwd|mot de passe|secret|token|api[_-]?key)"
-        r"[\w-]*[\"']?\s*[=:]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s&;|]+)",
+        r"(?i)(?<![\w-])"
+        r"([\w-]*(?:password|passwd|pwd|mot de passe|secret|token|api[_-]?key)"
+        r"[\w-]{0,100}[\"']?\s{0,100}[=:]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s&;|]+)",
         rf"\1{MASK}",
     ),
     (r"(?i)(--(?:password|token|secret|api-key)\s+)\S+", rf"\1{MASK}"),
-    (r"(\b[a-z][a-z0-9+.-]*://[^/\s:@]*:)[^@\s/]+@", rf"\1{MASK}@"),
+    (r"(\b[a-z][a-z0-9+.-]{0,30}://[^/\s:@]*:)[^@\s/]+@", rf"\1{MASK}@"),
     (r"(\s(?:-u|--user)\s+[\w.@-]+:)\S+", rf"\1{MASK}"),
     (r"(\bsshpass\s+-p\s*)\S+", rf"\1{MASK}"),
 ]

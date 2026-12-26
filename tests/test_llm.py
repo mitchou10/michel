@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -159,6 +160,18 @@ def test_settings_roundtrip(tmp_path):
 )
 def test_redact(text):
     assert MASK in redact(text)
+
+
+@pytest.mark.parametrize("piece", ["a", "a-", "token", "eyJ-", "a://", "password "])
+def test_a_trapped_text_does_not_freeze_the_filter(piece):
+    start = time.monotonic()
+    redact(piece * (8000 // len(piece)))
+    assert time.monotonic() - start < 2  # il fallait plus d'une minute
+
+
+def test_a_secret_after_a_long_word_is_hidden():
+    word = "a" * 5000
+    assert "azerty" not in redact(f"{word}_password=azerty {word} my-token: azerty")
 
 
 def test_password_detection():
