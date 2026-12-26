@@ -4,7 +4,7 @@ import pytest
 
 from michel import settings
 from michel.keys import Keys, origin
-from michel.platforms.base import AI_KEY, VOICE_KEY, key_label
+from michel.platforms.base import AI_KEY, SPEECH_KEY, VOICE_KEY, key_label
 from michel.settings import Settings
 
 OPENAI = "https://api.openai.com/v1"
@@ -42,6 +42,8 @@ def test_a_key_only_goes_to_its_own_server(ring):
         assert keys.get(AI_KEY, Settings(base_url=other)) == ""
     # Ni vers la dictée, même au même endroit.
     assert keys.get(VOICE_KEY, Settings(voice_url=OPENAI)) == ""
+    # Ni vers la lecture à voix haute.
+    assert keys.get(SPEECH_KEY, Settings(speech_url=OPENAI)) == ""
 
 
 def test_going_back_finds_the_key_again(ring):

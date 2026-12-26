@@ -11,6 +11,7 @@ from michel.i18n import t
 from michel.redact import redact
 
 MAX_RESPONSE = 1_000_000
+MAX_SOUND = 40_000_000
 
 
 class ServiceError(Exception):
@@ -25,6 +26,13 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _opener = urllib.request.build_opener(_NoRedirect)
+
+
+def host(address: str) -> str:
+    try:
+        return urlsplit(address).hostname or ""
+    except ValueError:
+        return ""
 
 
 @contextmanager

@@ -6,7 +6,7 @@ Peut bloquer : à appeler hors du fil GTK.
 from urllib.parse import urlsplit
 
 from michel.i18n import t
-from michel.platforms.base import AI_KEY
+from michel.platforms.base import AI_KEY, VOICE_KEY
 from michel.settings import Settings
 
 
@@ -31,8 +31,10 @@ class Keys:
         """Noms où chercher la clé, la plus récente d'abord."""
         if role == AI_KEY:
             address, former = config.base_url, config.old_key_for
-        else:
+        elif role == VOICE_KEY:
             address, former = config.voice_url, config.old_voice_key_for
+        else:
+            address, former = config.speech_url, ""
         server = origin(address)
         if not server:
             return []

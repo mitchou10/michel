@@ -6,11 +6,10 @@ https://platform.claude.com/docs/en/api/messages
 import json
 from collections.abc import Callable
 from datetime import datetime
-from urllib.parse import urlsplit
 
 from michel.i18n import t
 from michel.redact import redact
-from michel.service import MAX_RESPONSE, ServiceError, reach, read_object
+from michel.service import MAX_RESPONSE, ServiceError, host, reach, read_object
 
 HOST = "api.anthropic.com"
 _VERSION = "2026-10-21"
@@ -19,10 +18,7 @@ _LONGEST = 16_000  # tokens de la réponse, réflexion comprise ; le service l'e
 
 def speaks(address: str) -> bool:
     """Ce service attend-il ce format ?"""
-    try:
-        return urlsplit(address).hostname == HOST
-    except ValueError:
-        return False
+    return host(address) == HOST
 
 
 def _headers(key: str) -> dict[str, str]:

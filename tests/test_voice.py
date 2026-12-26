@@ -211,3 +211,16 @@ def test_models_that_hear(voice, server, config):
     server.status = 401
     with pytest.raises(ServiceError, match="clé API refusée"):
         voice.models()
+
+
+def test_elevenlabs_has_its_own_way(voice, config, server, monkeypatch):
+    monkeypatch.setattr("michel.elevenlabs.HOST", "127.0.0.1")
+    config.voice_model = ""
+    assert [model.name for model in voice.models()] == ["scribe_v2"]
+    assert server.seen == []  # le service ne dit pas lesquels écoutent
+    assert voice.transcribe(b"son") == "Bonjour Michel."
+    path, authorization, _ = server.seen[0]
+    assert (path, authorization) == ("/v1/speech-to-text", None)
+    assert server.heads[0]["Xi-Api-Key"] == "cle-voix"
+    fields = {"model_id": b"scribe_v2", "language_code": b"fr", "file": b"son"}
+    assert sent(server) == fields

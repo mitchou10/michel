@@ -17,6 +17,7 @@ _NOT_CHAT = re.compile(
     re.I,
 )
 _HEARS = re.compile(r"whisper|transcri|voxtral|parakeet|canary|\bstt\b", re.I)
+_ALOUD = re.compile(r"tts|speech|kokoro|piper|orpheus", re.I)
 _CONTEXT = ("context_length", "context_window", "max_context_length", "max_model_len")
 
 
@@ -55,6 +56,10 @@ def _talks(entry: dict) -> bool:
 
 def hears(entry: dict) -> bool:
     return bool(_HEARS.search(entry["id"]))
+
+
+def talks_aloud(entry: dict) -> bool:
+    return bool(_ALOUD.search(entry["id"]))
 
 
 def _sees(entry: dict) -> bool | None:
