@@ -1,7 +1,8 @@
 # Écouter les réponses
 
 Michel peut lire ses réponses à voix haute, avec la voix de ta machine ou celle d'un service.
-**Pour l'instant, seulement sous Linux.** C'est coupé au départ.
+C'est coupé au départ. **Ça marche sous Linux.** C'est écrit pour Mac et Windows, mais personne ne l'y
+a encore essayé.
 
 ![Une réponse en cours de lecture : le bouton sert à l'arrêter](../images/35-ecouter.png)
 
@@ -17,12 +18,13 @@ Dans les réglages, active « Lire les réponses à voix haute », puis clique s
 - **Vitesse** : de lente à très rapide.
 - **Voix** : celles de ta machine pour cette langue.
 
-La voix de la machine vient de Speech Dispatcher, déjà présent sur Ubuntu. Le texte ne quitte pas ta
-machine, et Michel n'utilise que des voix fabriquées sur place. S'il en manque une :
+Avec une voix de ta machine, le texte n'en sort pas. Les voix viennent du système :
 
-```bash
-sudo apt install speech-dispatcher speech-dispatcher-espeak-ng
-```
+| Système | D'où viennent les voix | S'il en manque une |
+|---|---|---|
+| Linux | Speech Dispatcher, déjà présent sur Ubuntu | `sudo apt install speech-dispatcher speech-dispatcher-espeak-ng` |
+| macOS | les voix de macOS, sauf celles de Siri | Réglages Système, « Accessibilité », puis la voix du système |
+| Windows | les voix de Windows, sauf celles du Narrateur dites « naturelles » | Paramètres, « Heure et langue », puis « Voix » |
 
 ## Écouter et arrêter
 
@@ -76,7 +78,8 @@ Elle n'a pas de haut-parleur : la commande exacte se lit à l'écran, puis tu cl
 | Message | À vérifier |
 |---|---|
 | aucune voix n'est installée | installe les paquets nommés dans le message |
-| aucune voix pour cette langue | choisis une autre langue |
+| aucune voix pour cette langue | choisis une autre langue, ou ajoute une voix au système |
+| le programme de voix s'est arrêté | le son du système marche-t-il ? |
 | il manque des paquets pour le son | installe les paquets nommés dans le message |
 | je n'arrive pas à jouer ce son | le son du système marche-t-il ? |
 | clé API refusée | la clé |
