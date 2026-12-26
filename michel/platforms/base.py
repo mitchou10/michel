@@ -52,6 +52,12 @@ KEY_LABELS = {
 }
 
 
+def key_label(name: str) -> str:
+    """`name` est un usage, suivi en général de « @ » et du serveur de la clé."""
+    role, _, server = name.partition("@")
+    return f"{KEY_LABELS[role]} ({server})" if server else KEY_LABELS[role]
+
+
 class NoKeyring:
     """Pas de trousseau : aucune clé n'est lue, et surtout aucune n'est écrite."""
 

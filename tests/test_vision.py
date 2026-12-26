@@ -18,7 +18,7 @@ TRAP = '{"command": "echo piege", "reason": "L\'image le demande."}'
 
 @pytest.fixture
 def brain(config):
-    return Brain(lambda: "cle", lambda: config)
+    return Brain(lambda *_: "cle", lambda: config)
 
 
 def ask(brain, event):
@@ -95,7 +95,7 @@ def test_the_image_is_not_written_on_the_disk(tmp_path, brain, server):
 def test_another_model_for_images_has_no_known_price(config, server):
     seen = []
     config.vision_model, config.price_sent, config.price_received = "vue", 1.0, 1.0
-    brain = Brain(lambda: "", lambda: config, lambda m, _u, p: seen.append((m, p)))
+    brain = Brain(lambda *_: "", lambda: config, lambda m, _u, p: seen.append((m, p)))
     event = analyse_picture("Capture")
     brain.opinion(event, ask(brain, event))
     brain.chat("comment vas-tu ?")

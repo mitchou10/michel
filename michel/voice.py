@@ -118,12 +118,12 @@ def _address(config: Settings) -> str:
 class Voice:
     def __init__(
         self,
-        get_key: Callable[[str], str],
+        get_key: Callable[[str, Settings], str],
         record: Recorder,
         load: Callable[[], Settings] = settings.load,
         save: Callable[[Settings], None] = settings.save,
     ):
-        self._get_key = get_key  # reçoit le nom de la clé
+        self._get_key = get_key  # reçoit l'usage et les réglages
         self._record = record
         self._load = load
         self._save = save
@@ -160,7 +160,7 @@ class Voice:
             raise ServiceError(t("la reconnaissance vocale est coupée"))
         # La clé de l'IA ne part que vers l'adresse de l'IA.
         address = _address(config)
-        key = self._get_key(AI_KEY if config.voice_same else VOICE_KEY)
+        key = self._get_key(AI_KEY if config.voice_same else VOICE_KEY, config)
         fields = {
             "model": config.voice_model,
             "language": spoken(config),

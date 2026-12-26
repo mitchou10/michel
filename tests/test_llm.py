@@ -18,7 +18,7 @@ def brain(config, monkeypatch):
     # Sans dépendre des paquets de la machine de test.
     known = origin.Origin("package", "x")
     monkeypatch.setattr(origin, "of_command", lambda command: known)
-    return Brain(lambda: "cle", lambda: config)
+    return Brain(lambda *_: "cle", lambda: config)
 
 
 def test_opinion_cannot_waive_the_risk_confirmation(brain, server):
@@ -54,7 +54,7 @@ def test_only_doubtful_items_are_sent(brain, server, tmp_path):
 
 def test_disabled_by_default(server):
     config = Settings(base_url=f"http://127.0.0.1:{server.server_port}", model="m")
-    Brain(lambda: "cle", lambda: config).command(DOUBTFUL)
+    Brain(lambda *_: "cle", lambda: config).command(DOUBTFUL)
     assert server.seen == []
 
 
@@ -128,7 +128,7 @@ def test_chat(brain, server):
 
 @pytest.mark.parametrize("url", ["http://exemple.fr/v1", "file:///etc/passwd", "", "x"])
 def test_unsafe_url(url):
-    brain = Brain(lambda: "cle", lambda: Settings(True, url, "m"))
+    brain = Brain(lambda *_: "cle", lambda: Settings(True, url, "m"))
     with pytest.raises(LLMError):
         brain.test()
 
@@ -141,7 +141,8 @@ def test_settings_roundtrip(tmp_path):
     if system().posix_shell:
         assert path.stat().st_mode & 0o777 == 0o600
     path.write_text('{"enabled": "oui", "model": "m", "inconnu": 1}', encoding="utf-8")
-    assert settings.load(path) == Settings(model="m")
+    expected = Settings(model="m", old_key_for=settings.OPENAI_URL)
+    assert settings.load(path) == expected
     path.write_text("cassé", encoding="utf-8")
     assert settings.load(path) == Settings()
 
@@ -174,7 +175,7 @@ def test_tokens_are_recorded_and_never_block_the_answer(config, server):
 
     server.answer = "Salut."
     config.price_sent, config.price_received = 2.0, 8.0
-    brain = Brain(lambda: "cle", lambda: config, record)
+    brain = Brain(lambda *_: "cle", lambda: config, record)
     assert brain.chat("comment vas-tu ?").text == "Salut."
     counts = {"prompt_tokens": 9, "completion_tokens": 2}
     assert seen == [("modele", counts, (2.0, 8.0))]
@@ -194,7 +195,7 @@ def test_price_needs_both_values():
 
 
 def test_configured_only_once_a_model_is_chosen(config):
-    brain = Brain(lambda: "", lambda: config)
+    brain = Brain(lambda *_: "", lambda: config)
     assert brain.configured
     config.model = ""
     assert not brain.configured
@@ -297,7 +298,9 @@ def test_answer_arrives_in_pieces(config, server):
     end = json.dumps({"choices": [], "usage": usage})
     server.events = [piece("Il "), piece("reste"), piece(" 90 Go."), end, "[DONE]"]
     seen, counts = [], []
-    brain = Brain(lambda: "", lambda: config, lambda _m, used, _p: counts.append(used))
+    brain = Brain(
+        lambda *_: "", lambda: config, lambda _m, used, _p: counts.append(used)
+    )
     reply = brain.chat("place ?", None, collect(seen))
     assert reply.text == "Il reste 90 Go."
     assert seen == ["Il ", "Il reste", "Il reste 90 Go."]

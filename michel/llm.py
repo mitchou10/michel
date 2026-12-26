@@ -17,6 +17,7 @@ from michel.catalog import Model, read_models
 from michel.i18n import meta, t
 from michel.models import Event, Spent
 from michel.platforms import system
+from michel.platforms.base import AI_KEY
 from michel.redact import looks_like_password, redact
 from michel.service import MAX_RESPONSE, reach, read_object
 from michel.service import ServiceError as LLMError
@@ -382,13 +383,13 @@ class Brain:
 
     def __init__(
         self,
-        get_key: Callable[[], str],
+        get_key: Callable[[str, Settings], str],
         load: Callable[[], Settings] = settings.load,
         record: Recorder = _ignore,
     ):
         self._record = record
         self._shown_to = ""  # à qui la dernière image a été montrée
-        self._get_key = get_key
+        self._get_key = get_key  # reçoit l'usage et les réglages
         self._load = load
 
     @property
@@ -436,7 +437,9 @@ class Brain:
         messages = [{"role": "user", "content": vision.content(vision.PUZZLE, picture)}]
         config = self._seeing(self._load())
         try:
-            answer, _ = complete(config, self._get_key(), messages, self._record)
+            answer, _ = complete(
+                config, self._get_key(AI_KEY, config), messages, self._record
+            )
         except LLMError as error:
             if error.status in {400, 415, 422}:  # le service refuse l'image
                 return False
@@ -644,7 +647,7 @@ class Brain:
         on_text: OnText | None,
         deep: bool,
     ) -> Reply:
-        key = self._get_key()
+        key = self._get_key(AI_KEY, config)
         looking = vision.pictured(messages)
         config = self._seeing(config) if looking else config
         answer, used = complete(config, key, messages, self._record, on_text)
@@ -680,14 +683,15 @@ class Brain:
         return replace(reply, command=command)
 
     def models(self) -> list[Model]:
-        return list_models(self._load(), self._get_key())
+        config = self._load()
+        return list_models(config, self._get_key(AI_KEY, config))
 
     def test(self) -> str:
         return self._ask(self._load(), "Réponds : ok", "ok ?")[0]
 
     def _ask(self, config: Settings, system: str, user: str) -> tuple[str, Spent]:
         messages = _messages(system, user)
-        return complete(config, self._get_key(), messages, self._record)
+        return complete(config, self._get_key(AI_KEY, config), messages, self._record)
 
     def _refine(self, event: Event, content: str) -> Event:
         config = self._load()
@@ -711,7 +715,7 @@ class Brain:
         if picture := inquiry.picture:
             messages = _messages(system + _PICTURE, user)
             messages[1]["content"] = vision.content(user, picture)
-            key, config = self._get_key(), self._seeing(config)
+            key, config = self._get_key(AI_KEY, config), self._seeing(config)
             answer, used = complete(config, key, messages, self._record)
         else:
             answer, used = self._ask(config, system, user)

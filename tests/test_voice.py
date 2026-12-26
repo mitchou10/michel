@@ -14,6 +14,10 @@ from michel.voice import AUTO, MAX_TEXT, Voice, beep, heard, spoken, wav
 KEYS = {AI_KEY: "cle-ia", VOICE_KEY: "cle-voix"}
 
 
+def key(role, _config):
+    return KEYS[role]
+
+
 @pytest.fixture
 def config(server):
     server.answer = '{"text": "Bonjour Michel."}'
@@ -34,9 +38,7 @@ def calls():
 
 @pytest.fixture
 def voice(config, calls):
-    return Voice(
-        lambda name: KEYS[name], lambda *call: calls.append(call), lambda: config
-    )
+    return Voice(key, lambda *call: calls.append(call), lambda: config)
 
 
 def sent(server) -> dict:
@@ -73,7 +75,7 @@ def test_off_by_default_and_sends_nothing(voice, config, server):
 def test_local_service_without_key_or_model(config, server, calls):
     config.voice_model = ""
     record = lambda *call: calls.append(call)  # noqa: E731
-    assert Voice(lambda name: "", record, lambda: config).transcribe(b"x")
+    assert Voice(lambda *_: "", record, lambda: config).transcribe(b"x")
     assert server.seen[0][1] is None
     assert "model" not in sent(server)
     assert calls == [("127.0.0.1", None, None)]
@@ -109,16 +111,16 @@ def test_a_voice_only_goes_to_an_accepted_address(voice, config, server):
 
 def test_agreement_is_kept_for_the_address_shown(config):
     kept = []
-    voice = Voice(KEYS.__getitem__, lambda *_: None, lambda: config, kept.append)
+    voice = Voice(key, lambda *_: None, lambda: config, kept.append)
     shown = voice.address
     config.voice_url = "https://nouvelle.exemple/v1"
     voice.agree(shown)
     assert kept[0].voice_agreed == shown and kept[0].voice_model == "whisper-1"
-    assert not Voice(KEYS.__getitem__, lambda *_: None, lambda: kept[0]).agreed
+    assert not Voice(key, lambda *_: None, lambda: kept[0]).agreed
 
 
 def test_no_address_is_never_accepted():
-    assert not Voice(KEYS.__getitem__, lambda *_: None, lambda: Settings()).agreed
+    assert not Voice(key, lambda *_: None, lambda: Settings()).agreed
 
 
 @pytest.mark.parametrize(
@@ -186,7 +188,7 @@ def test_call_is_counted_and_never_blocks_the_text(voice, config, server, calls)
     def broken(*_call):
         raise OSError
 
-    assert Voice(KEYS.__getitem__, broken, lambda: config).transcribe(b"x") == "ok"
+    assert Voice(key, broken, lambda: config).transcribe(b"x") == "ok"
 
 
 def test_spoken_language(monkeypatch):

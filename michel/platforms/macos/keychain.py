@@ -10,7 +10,7 @@ import ctypes
 from typing import Any
 
 from michel.i18n import t
-from michel.platforms.base import AI_KEY, KEY_LABELS
+from michel.platforms.base import AI_KEY, key_label
 
 _SERVICE = "io.github.mitchou10.Michel"
 _NOT_FOUND = -25300
@@ -143,7 +143,7 @@ def store(key: str, name: str = AI_KEY) -> None:
     value = {"kSecValueData": key.encode()}
     status = _open().call("SecItemUpdate", _query(name), value)
     if status == _NOT_FOUND:
-        label = {"kSecAttrLabel": KEY_LABELS[name]}
+        label = {"kSecAttrLabel": key_label(name)}
         status = _open().call("SecItemAdd", _query(name) | label | value)
     _check(status)
 
