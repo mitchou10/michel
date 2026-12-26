@@ -183,7 +183,9 @@ def test_deleting_leaves_a_trace(log):
 @pytest.mark.parametrize("detailed", [False, True])
 def test_no_known_secret_is_written(log, config, facts, detailed):
     config.journal_detailed_until = time.time() + 60 if detailed else 0.0
-    log.write("consent", "yes", **facts)
+    for kind in ("analysis", "consent", "action", "network", "file", "alert", "app"):
+        log.write(kind, "x", **facts)
+    assert len(entries(log)) == 7
     assert "sk-proj" not in raw(log)
 
 

@@ -20,7 +20,7 @@ from michel.render import clean
 from michel.rules import digest
 
 TIMEOUT = 300
-_LABELS = {
+LABELS = {
     "run": N("Exécuter"),
     "quarantine": N("Mettre en quarantaine"),
     "restore": N("Restaurer"),
@@ -46,7 +46,7 @@ class Action:
 
     @property
     def label(self) -> str:
-        return t(_LABELS[self.name])
+        return t(LABELS[self.name])
 
     @property
     def risky(self) -> bool:
